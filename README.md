@@ -1,0 +1,46 @@
+# Lacrosse Arcade
+
+A 3D arcade lacrosse game for Unity 6 (6000.7, URP, new Input System). The idea: easy to pick up, hard to master, in the spirit of *Just Volleyball*, while following PLL lacrosse rules and real lacrosse skills as closely as an arcade game can.
+
+Everything on the field (players, goals, lines, stands, UI) is built at runtime from code and primitives. The scene is empty; the `Lacrosse` menu starts the game.
+
+## Open and play
+1. Open the project in Unity 6000.7 (URP).
+2. Menu **Lacrosse -> Open Game Scene And Play (Main Menu)**.
+3. Main menu: **Play Now** (3v3, 4v4, 5v5, 6v6) or **Practice** (you + a goalie).
+Menu **Lacrosse -> Practice Field - Open And Play** skips the menu.
+
+## Controls (PlayStation controller first; keyboard + mouse supported)
+| Action | Controller | Keyboard / mouse |
+|---|---|---|
+| Move / aim passes | Left stick | WASD / mouse cursor |
+| Wind up and shoot | Right stick back, then forward (quick flick = quick stick) | Hold left click, release (tap = quick) |
+| Place the shot in the goal | Left stick during the short aim window | WASD |
+| Bounce shot | Hold L1 when releasing | Hold V |
+| Pass / switch player | R2 or Square / R2 | Right click / Q, Tab |
+| Fake a shot | Circle | G |
+| Stick check | R1 or Triangle | F |
+| Sticks up (block high throws) / set a screen when your team has the ball | L1 | V |
+| Defensive stance (back-pedal, shuffle) | L2 | Ctrl / C |
+| Dash | Cross | Space |
+| Switch stick hand | L3 / R3 | E |
+| Reset (practice) / back to menu | Options / Share | R / Esc |
+
+## Code map (`Assets/Scripts/Lacrosse/`)
+- `Bootstrap.cs`: starts the menu or match when the scene is named `Lacrosse`; input settings.
+- `MainMenu.cs`: main menu, mode select.
+- `LacrosseMatch.cs`: game flow: face-offs, score (first to 7, sudden death), shot clock, out of bounds, HUD, practice mode.
+- `Athlete.cs`: players and goalies: movement, stick, checks, throwing, shooting, bot AI, goalie logic.
+- `TeamDefense.cs`: bot team defense: man assignment, slides and rotation, press / force / soft modes, screen switches.
+- `Ball.cs`, `Goal.cs`, `FieldBuilder.cs`, `CameraRig.cs`, `AimGuide.cs`, `Controls.cs`, `Mats.cs`, `Sfx.cs`.
+- `Editor/`: Lacrosse menu and input-focus fix.
+
+## Design rules we have settled on
+- PLL-style: two-point arch, 30 s shot clock (simplified), first to 7, sudden death, square 2.4 m goal.
+- Out of bounds: pass = turnover; shot or loose ball goes to the nearest player at the end line; carrier out = dead ball.
+- Offense: dodges, fakes, shot aiming in the goal (NHL-style right stick), "to and through" passing (planned).
+- Defense: stance, stick checks, sticks-up, man defense with slides and rotation, screens and switches.
+- Goalie: fixed dominant hand, stick follows the ball in 3D, bounce shots must be read.
+
+## Status
+Work in progress, built iteratively. See `Lacrosse_Ideas.md` for the done / wanted checklist and tuning numbers.

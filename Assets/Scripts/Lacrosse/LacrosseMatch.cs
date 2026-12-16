@@ -1,0 +1,715 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Crosse
+{
+    /// <summary>Owns the whole match: builds the world, runs the clock and score, swaps human control, draws the HUD.</summary>
+    public class LacrosseMatch : MonoBehaviour
+    {
+        // team size (field players per side, plus a goalie): 3v3 .. 6v6. The field grows with it.
+        public const string SizePref = "LacrosseTeamSize";
+        public static int TeamSize { get { return Mathf.Clamp(PlayerPrefs.GetInt(SizePref, 3), 3, 6); } }
+        public static float HalfWid { get { return 19f + (TeamSize - 3) * 2.5f; } }   // 3v3: 38 m wide ... 6v6: 53 m wide
+        public static float HalfLen { get { return 32f + (TeamSize - 3) * 2f; } }
+        public static float GoalZ { get { return HalfLen - 7f; } }   // goal sits well in front of the end line so you can play behind the net      // goal sits well in front of the end boards so you can play behind the net
+        public const float CreaseR = 2.74f;  // 9 ft crease radius
+        const float MatchSeconds = 150f;
+        const int WinScore = 7;
+
+        public enum Phase { Countdown, Playing, GoalPause, GameOver }
+
+        public Phase phase = Phase.Countdown;
+        public float phaseTimer = 3f;
+        public float timeLeft = MatchSeconds;
+        public bool overtime;
+        public int[] score = new int[2];
+        /// <summary>0..1, how sharp the bots are. Raise it for a harder game.</summary>
+        public float botSkill = 0.6f;
+
+        public readonly List<Athlete> athletes = new List<Athlete>();
+        public Ball ball;
+        public CameraRig cam;
+        public Athlete controlled;
+        float playStartedAt;
+        [System.NonSerialized] public TeamDefense[] defense;
+
+        // ---- practice field: just you and the goalie, no clock, no score limit ----
+        public const string PracticePref = "LacrossePractice";
+        public static bool Practice { get { return PlayerPrefs.GetInt(PracticePref, 0) == 1; } }
+        int pGoals, pShots, pSaves;
+        bool pWasShot;
+        float pGoalieHoldAt = -1f, pLooseSince = -1f;
+        Athlete pPlayer, pGoalie;
+
+        float controlLockUntil;
+        string banner = "GET READY";
+        float bannerExpire = -1f; // when > 0 the banner fades out and disappears at that time
+        string flashText = "";
+        float flashUntil;
+
+        // out-of-bounds restarts: only the awarded player may pick the ball up for a moment
+        /// <summary>Radius of the two-point arch around each goal (PLL: 13 yd, scaled to this smaller field).</summary>
+        public const float ArchR = 9.5f;
+
+        public bool OutsideArch(Vector3 p, int shooterTeam)
+        {
+            Vector3 d = p - GoalPos(1 - shooterTeam);
+            d.y = 0f;
+            return d.magnitude > ArchR;
+        }
+
+        // shot clock (PLL style): keep attacking or lose the ball
+        public const float ShotClockSecs = 30f;
+        public float shotClock = ShotClockSecs;
+        public int possTeam = -1;
+
+        void UpdateShotClock()
+        {
+            Athlete h = ball.holder;
+            float dt = Time.deltaTime;
+            if (h != null)
+            {
+                if (h.team != possTeam) { possTeam = h.team; shotClock = ShotClockSecs; }
+                if (h.isGoalie) shotClock = ShotClockSecs; // a keeper clearing it has his own 4-second limit
+                else shotClock -= dt;
+            }
+            else if (ball.lastKind == Ball.ThrowKind.Pass) shotClock -= dt;      // a pass in the air still counts
+            else if (ball.lastKind == Ball.ThrowKind.Shot) { possTeam = -1; shotClock = ShotClockSecs; } // a shot starts a fresh possession
+
+            if (possTeam >= 0 && shotClock <= 0f)
+            {
+                Vector3 p = h != null ? h.Pos : ball.transform.position;
+                Vector3 spot = new Vector3(Mathf.Clamp(p.x, -HalfWid + 1.2f, HalfWid - 1.2f), 0.4f, Mathf.Clamp(p.z, -HalfLen + 1.5f, HalfLen - 1.5f));
+                Athlete other = NearestFieldPlayer(spot, 1 - possTeam);
+                if (h != null) h.cantPickupUntil = Time.time + 1.5f;
+                ball.ResetTo(spot);
+                ballAward = other;
+                awardUntil = Time.time + 2.5f;
+                Flash("SHOT CLOCK - TURNOVER", 1.5f);
+                Sfx.Play(Sfx.Whistle);
+                possTeam = -1;
+                shotClock = ShotClockSecs;
+            }
+        }
+
+        /// <summary>Face-off: the two centres line up at midfield and the ball is popped up between them.</summary>
+        void FaceOffPop()
+        {
+            ball.ResetTo(new Vector3(0f, 0.4f, 0f));
+            ball.Release(new Vector3(Random.Range(-1f, 1f) * 5f, 4.5f, Random.Range(-1f, 1f) * 2f));
+        }
+
+        public Athlete ballAward;
+        float awardUntil;
+        float nextOutCheck;
+        public bool AwardActive { get { return ballAward != null && Time.time < awardUntil && ball != null && ball.holder == null; } }
+        public void ClearAward() { ballAward = null; }
+
+        Athlete NearestFieldPlayer(Vector3 spot, int onlyTeam)
+        {
+            Athlete best = null;
+            float bd = 1e9f;
+            foreach (var a in athletes)
+            {
+                if (a.isGoalie || !a.hasStick) continue;
+                if (onlyTeam >= 0 && a.team != onlyTeam) continue;
+                Vector3 d = a.Pos - spot;
+                d.y = 0f;
+                if (d.sqrMagnitude < bd) { bd = d.sqrMagnitude; best = a; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// A pass that leaves the field is a turnover (nearest player of the other team gets it).
+        /// A shot (or loose ball) that leaves goes to the nearest player at the end line on the side it went out.
+        /// </summary>
+        /// <summary>Restart: the player who gets the ball is put on the field right beside it, so he can't pick it up from outside the line and trigger another out-of-bounds.</summary>
+        void PlaceAwardee(Athlete a, Vector3 spot)
+        {
+            if (a == null) return;
+            Vector3 inward = new Vector3(-Mathf.Sign(spot.x) * 0.3f, 0f, -Mathf.Sign(spot.z) * 1.0f);
+            Vector3 pos = spot + inward;
+            pos.x = Mathf.Clamp(pos.x, -HalfWid + 1f, HalfWid - 1f);
+            pos.z = Mathf.Clamp(pos.z, -HalfLen + 1f, HalfLen - 1f);
+            pos.y = 0f;
+            Vector3 face = new Vector3(0f, 0f, -Mathf.Sign(spot.z));
+            a.Teleport(pos, face);
+        }
+
+        void CheckOutOfBounds()
+        {
+            if (phase != Phase.Playing || Time.time < nextOutCheck) return;
+
+            // a carrier who steps over the line: dead ball, the other team gets it
+            Athlete carrier = ball.holder;
+            if (carrier != null)
+            {
+                Vector3 cp = carrier.Pos;
+                if (Mathf.Abs(cp.x) <= HalfWid && Mathf.Abs(cp.z) <= HalfLen) return;
+                Vector3 cs = new Vector3(Mathf.Clamp(cp.x, -HalfWid + 1.2f, HalfWid - 1.2f), 0.4f, Mathf.Clamp(cp.z, -HalfLen + 1.5f, HalfLen - 1.5f));
+                Athlete other = NearestFieldPlayer(cs, 1 - carrier.team);
+                ball.ResetTo(cs);
+                carrier.cantPickupUntil = Time.time + 1.5f;
+                ballAward = other;
+                awardUntil = Time.time + 2.5f;
+                nextOutCheck = Time.time + 1.5f;
+                PlaceAwardee(other, cs);
+                Sfx.Play(Sfx.Whistle);
+                Flash(other != null ? "OUT OF BOUNDS - " + (other.team == 0 ? "BLUE" : "ORANGE") + " BALL" : "OUT OF BOUNDS", 1.5f);
+                return;
+            }
+
+            Vector3 p = ball.transform.position;
+            if (Mathf.Abs(p.x) < HalfWid - 0.25f && Mathf.Abs(p.z) < HalfLen - 0.25f) return;
+
+            Vector3 spot;
+            Athlete awardee;
+            Athlete thrower = ball.lastThrower;
+            if (ball.lastKind == Ball.ThrowKind.Pass && thrower != null)
+            {
+                spot = new Vector3(Mathf.Clamp(p.x, -HalfWid + 1.2f, HalfWid - 1.2f), 0.4f, Mathf.Clamp(p.z, -HalfLen + 1.5f, HalfLen - 1.5f));
+                awardee = NearestFieldPlayer(spot, 1 - thrower.team);
+            }
+            else
+            {
+                float endZ = thrower != null ? thrower.AttackDir.z * (HalfLen - 1.5f) : Mathf.Sign(p.z) * (HalfLen - 1.5f);
+                spot = new Vector3(Mathf.Clamp(p.x, -HalfWid + 2f, HalfWid - 2f), 0.4f, endZ);
+                awardee = NearestFieldPlayer(spot, -1);
+            }
+
+            ball.ResetTo(spot);
+            ballAward = awardee;
+            awardUntil = Time.time + 2.5f;
+            nextOutCheck = Time.time + 1.5f;
+            PlaceAwardee(awardee, spot);
+            Sfx.Play(Sfx.Whistle);
+            Flash(awardee != null ? "OUT OF BOUNDS - " + (awardee.team == 0 ? "BLUE" : "ORANGE") + " BALL" : "OUT OF BOUNDS", 1.5f);
+        }
+
+        // In the Editor, Unity only passes gamepad input to the game while the Game view has focus. Ask it not to.
+        static void ConfigureInput()
+        {
+            try
+            {
+                var settings = UnityEngine.InputSystem.InputSystem.settings;
+                if (settings == null) return;
+                SetEnumProperty(settings, "editorInputBehaviorInPlayMode", "AllDeviceInputAlwaysGoesToGameView");
+                SetEnumProperty(settings, "backgroundBehavior", "IgnoreFocus");
+                var lim = settings.GetType().GetProperty("maxEventBytesPerUpdate");
+                if (lim != null && lim.CanWrite) lim.SetValue(settings, 0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[Lacrosse] Could not adjust input focus settings: " + e.Message);
+            }
+        }
+
+        static void SetEnumProperty(object target, string property, string value)
+        {
+            var p = target.GetType().GetProperty(property);
+            if (p == null || !p.CanWrite) return;
+            p.SetValue(target, System.Enum.Parse(p.PropertyType, value));
+        }
+
+        /// <summary>Short pop-up message (BIG HIT!, YARD SALE!).</summary>
+        public void Flash(string text, float seconds)
+        {
+            flashText = text;
+            flashUntil = Time.time + seconds;
+        }
+        GUIStyle bigStyle, midStyle, smallStyle;
+
+        // ---------------------------------------------------------------- setup
+
+        void Awake()
+        {
+            Application.targetFrameRate = 120;
+            defense = new TeamDefense[] { new TeamDefense(this, 0), new TeamDefense(this, 1) };
+            ConfigureInput();
+            Sfx.Init(gameObject);
+
+            var world = new GameObject("World").transform;
+            world.SetParent(transform, false);
+
+            // light + sky
+            var sun = new GameObject("Sun");
+            sun.transform.SetParent(transform, false);
+            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            var l = sun.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.intensity = 1.15f;
+            l.color = new Color(1f, 0.96f, 0.88f);
+            l.shadows = LightShadows.Soft;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
+
+            FieldBuilder.Build(world, this);
+            ball = Ball.Create(world);
+            cam = CameraRig.Create(this);
+            AimGuide.Create(this);
+
+            for (int t = 0; t < 2; t++)
+            {
+                for (int i = 0; i <= TeamSize; i++) // 0..TeamSize-1 field players, TeamSize = goalie
+                {
+                    bool gk = i == TeamSize;
+                    if (Practice && !((t == 0 && i == 0) || (t == 1 && gk))) continue; // practice: you + the opposing goalie only
+                    Vector3 p = SpawnPos(t, i, gk);
+                    var a = Athlete.Create(this, world, t, i, p, gk);
+                    athletes.Add(a);
+                }
+            }
+
+            if (Practice)
+            {
+                foreach (var a in athletes) { if (a.team == 0) pPlayer = a; else pGoalie = a; }
+                controlled = null;
+                PracticeReset();
+                return;
+            }
+            ResetKickoff();
+            controlled = null;
+            UpdateControlled();
+        }
+
+        // ---------------------------------------------------------------- practice mode
+
+        void PracticeReset()
+        {
+            Vector3 spot = new Vector3(0f, 0f, 9f);
+            pGoalie.Teleport(pGoalie.homePos, pGoalie.AttackDir);
+            pPlayer.Teleport(spot, Vector3.forward);
+            ball.ResetTo(spot + Vector3.up * 0.5f);
+            ball.Pickup(pPlayer);
+            ballAward = null;
+            possTeam = -1;
+            pGoalieHoldAt = -1f;
+            pLooseSince = -1f;
+            pWasShot = false;
+            if (controlled != pPlayer) SwitchTo(pPlayer);
+            phase = Phase.Playing;
+            banner = "";
+        }
+
+        void PracticeUpdate()
+        {
+            KeepBallInPlay();
+            if (Controls.RestartPressed()) { PracticeReset(); return; }
+
+            if (phase == Phase.GoalPause)
+            {
+                phaseTimer -= Time.deltaTime;
+                if (phaseTimer <= 0f) PracticeReset();
+                return;
+            }
+
+            // count shots when one leaves the stick
+            bool inFlight = ball.holder == null && ball.lastKind == Ball.ThrowKind.Shot;
+            if (inFlight && !pWasShot) pShots++;
+            pWasShot = inFlight;
+
+            // the goalie made the save: after a moment the ball comes back to you
+            if (ball.holder != null && ball.holder.isGoalie)
+            {
+                if (pGoalieHoldAt < 0f) pGoalieHoldAt = Time.time;
+                else if (Time.time - pGoalieHoldAt > 1.2f) { pSaves++; Flash("SAVED", 0.8f); PracticeReset(); return; }
+            }
+            else pGoalieHoldAt = -1f;
+
+            // a loose ball that has died on the grass: back to you
+            if (ball.holder == null && ball.Velocity.magnitude < 0.6f)
+            {
+                if (pLooseSince < 0f) pLooseSince = Time.time;
+                else if (Time.time - pLooseSince > 2.5f) PracticeReset();
+            }
+            else pLooseSince = -1f;
+
+            UpdateControlled();
+        }
+
+        Vector3 SpawnPos(int team, int index, bool goalie)
+        {
+            if (goalie) // goalie starts just in front of his goal
+                return GoalPos(team) + (team == 0 ? Vector3.forward : Vector3.back) * 1.2f;
+            int n = TeamSize;
+            float span = HalfWid * 0.6f;
+            float x = n <= 1 ? 0f : Mathf.Lerp(-span, span, index / (float)(n - 1));
+            float z = 5f + (index % 3) * 3f;
+            return new Vector3(x, 0f, team == 0 ? -z : z);
+        }
+
+        public Vector3 GoalPos(int defendingTeam)
+        {
+            return new Vector3(0f, 0f, defendingTeam == 0 ? -GoalZ : GoalZ);
+        }
+
+        // ---------------------------------------------------------------- helpers used by athletes
+
+        public Athlete ChaserFor(int team)
+        {
+            Athlete best = null;
+            float bd = 1e9f;
+            Vector3 bp = ball.transform.position;
+            foreach (var a in athletes)
+            {
+                if (a.team != team || a.Stunned || a.isGoalie) continue;
+                Vector3 d = a.Pos - bp;
+                d.y = 0f;
+                float m = d.sqrMagnitude;
+                if (m < bd) { bd = m; best = a; }
+            }
+            return best;
+        }
+
+        public void SwitchTo(Athlete a)
+        {
+            if (a == null || a == controlled) return;
+            if (controlled != null)
+            {
+                controlled.isControlled = false;
+                controlled.ring.SetActive(false);
+                controlled.CancelShot(false);
+            }
+            controlled = a;
+            a.isControlled = true;
+            a.ring.SetActive(true);
+            controlLockUntil = Time.time + 1.0f;
+        }
+
+        void UpdateControlled()
+        {
+            Vector3 bp = ball.transform.position;
+
+            // manual switch: LB / Q / Tab picks the teammate nearest the ball (other than the current one)
+            if (Controls.SwitchPressed(controlled != null && controlled.HasBall))
+            {
+                Athlete pick = null;
+                float pd = 1e9f;
+                foreach (var a in athletes)
+                {
+                    if (a.team != 0 || a.isGoalie || a == controlled) continue;
+                    Vector3 d = a.Pos - bp;
+                    d.y = 0f;
+                    if (d.magnitude < pd) { pd = d.magnitude; pick = a; }
+                }
+                if (pick != null)
+                {
+                    SwitchTo(pick);
+                    controlLockUntil = Time.time + 2.0f;
+                }
+                return;
+            }
+
+            // after going out of bounds, hand control to the player who was awarded the ball
+            if (AwardActive && ballAward.team == 0)
+            {
+                SwitchTo(ballAward);
+                return;
+            }
+
+            Athlete want = controlled;
+            if (ball.holder != null && ball.holder.team == 0 && !ball.holder.isGoalie)
+            {
+                want = ball.holder;
+            }
+            else if (controlled == null || controlled.Stunned || Time.time > controlLockUntil)
+            {
+                Athlete best = null;
+                float bd = 1e9f;
+                float curDist = 1e9f;
+                foreach (var a in athletes)
+                {
+                    if (a.team != 0 || a.isGoalie || a.Stunned) continue;
+                    Vector3 d = a.Pos - bp;
+                    d.y = 0f;
+                    float m = d.magnitude;
+                    if (a == controlled) curDist = m;
+                    if (m < bd) { bd = m; best = a; }
+                }
+                // only auto-switch when a teammate is clearly closer, and never while we're already near the ball
+                bool curOk = controlled != null && !controlled.Stunned;
+                if (best != null && (!curOk || (curDist > 5f && bd < curDist - 4f))) want = best;
+            }
+            SwitchTo(want);
+        }
+
+        // Safety net: if the ball ever escapes the field, put it back near where it left.
+        void KeepBallInPlay()
+        {
+            if (ball.holder != null) return;
+            Vector3 p = ball.transform.position;
+            bool outside = Mathf.Abs(p.x) > HalfWid + 5f || Mathf.Abs(p.z) > HalfLen + 5f || p.y > 12f || p.y < -2f;
+            if (!outside) return;
+            p.x = Mathf.Clamp(p.x, -HalfWid + 2f, HalfWid - 2f);
+            p.z = Mathf.Clamp(p.z, -20f, 20f);
+            p.y = 0.5f;
+            ball.ResetTo(p);
+        }
+
+        // ---------------------------------------------------------------- flow
+
+        void Update()
+        {
+            if (Controls.PracticeTogglePressed())
+            {
+                PlayerPrefs.SetInt(Bootstrap.MenuPref, 1); // back to the main menu
+                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+                return;
+            }
+            if (Controls.TeamSizePressed())
+            {
+                int ns = TeamSize >= 6 ? 3 : TeamSize + 1;
+                PlayerPrefs.SetInt(SizePref, ns);
+                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+                return;
+            }
+            if (Practice) { PracticeUpdate(); return; }
+            if (Controls.RestartPressed()) { Restart(); return; }
+            KeepBallInPlay();
+
+            switch (phase)
+            {
+                case Phase.Countdown:
+                    phaseTimer -= Time.deltaTime;
+                    banner = phaseTimer > 0f ? Mathf.CeilToInt(phaseTimer).ToString() : "GO!";
+                    if (phaseTimer <= 0f)
+                    {
+                        phase = Phase.Playing;
+                        playStartedAt = Time.time;
+                        banner = "";
+                        FaceOffPop();
+                        Sfx.Play(Sfx.Whistle);
+                    }
+                    break;
+
+                case Phase.Playing:
+                    if (!overtime)
+                    {
+                        timeLeft -= Time.deltaTime;
+                        if (timeLeft <= 0f)
+                        {
+                            timeLeft = 0f;
+                            if (score[0] == score[1]) { overtime = true; banner = "SUDDEN DEATH!"; bannerExpire = Time.time + 2.5f; }
+                            else EndMatch();
+                        }
+                    }
+                    CheckOutOfBounds();
+                    UpdateShotClock();
+                    UpdateControlled();
+                    break;
+
+                case Phase.GoalPause:
+                    phaseTimer -= Time.deltaTime;
+                    if (phaseTimer <= 0f) ResetKickoff();
+                    break;
+            }
+        }
+
+        public void OnGoal(int defendingTeam)
+        {
+            if (phase != Phase.Playing) return;
+            Debug.Log("[Lacrosse] Goal on team " + defendingTeam + "'s net. lastKind=" + ball.lastKind + " thrower=" + (ball.lastThrower != null ? ball.lastThrower.name : "none") + " t=" + (Time.time - playStartedAt).ToString("F2") + "s after play started");
+            // a ball nobody has thrown can't score right after a face-off (guards against a rolling or popped ball counting)
+            if (ball.lastThrower == null && Time.time - playStartedAt < 4f) return;
+            if (Practice)
+            {
+                pGoals++;
+                Sfx.Play(Sfx.Horn);
+                cam.Shake(0.3f);
+                bool two2 = ball.lastKind == Ball.ThrowKind.Shot && ball.shotFromArc;
+                banner = two2 ? "GOAL! (2 pts)" : "GOAL!";
+                bannerExpire = Time.time + 1.5f;
+                phase = Phase.GoalPause;
+                phaseTimer = 1.6f;
+                return;
+            }
+            int scorer = 1 - defendingTeam;
+            bool two = ball.lastKind == Ball.ThrowKind.Shot && ball.shotFromArc && ball.lastThrower != null && ball.lastThrower.team == scorer;
+            score[scorer] += two ? 2 : 1;
+            Sfx.Play(Sfx.Horn);
+            cam.Shake(0.5f);
+
+            if (overtime || score[scorer] >= WinScore)
+            {
+                EndMatch();
+                return;
+            }
+            phase = Phase.GoalPause;
+            phaseTimer = 2.5f;
+            banner = (scorer == 0 ? "BLUE" : "ORANGE") + (two ? " SCORES 2!" : " SCORES!");
+        }
+
+        void EndMatch()
+        {
+            phase = Phase.GameOver;
+            string w = score[0] > score[1] ? "BLUE WINS!" : "ORANGE WINS!";
+            banner = w + "\nPress R / Start to play again";
+        }
+
+        void ResetKickoff()
+        {
+            foreach (var a in athletes)
+            {
+                a.Teleport(a.homePos, a.AttackDir);
+                // face-off: one centre from each team at midfield, facing each other
+                if (!a.isGoalie && a.index == 0) a.Teleport(new Vector3(0f, 0f, a.team == 0 ? -1.4f : 1.4f), a.AttackDir);
+            }
+            possTeam = -1;
+            shotClock = ShotClockSecs;
+            ballAward = null;
+            ball.ResetTo(new Vector3(0f, 0.4f, 0f));
+            phase = Phase.Countdown;
+            phaseTimer = 2.5f;
+            banner = "GET READY";
+        }
+
+        void Restart()
+        {
+            score[0] = 0;
+            score[1] = 0;
+            timeLeft = MatchSeconds;
+            overtime = false;
+            ResetKickoff();
+        }
+
+        // ---------------------------------------------------------------- HUD
+
+        void MakeStyles()
+        {
+            if (bigStyle != null) return;
+            bigStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            midStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            smallStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+        }
+
+        static void Shadowed(Rect r, string text, GUIStyle s, Color c)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.6f * c.a);
+            GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), text, s);
+            GUI.color = c;
+            GUI.Label(r, text, s);
+            GUI.color = Color.white;
+        }
+
+        void OnGUI()
+        {
+            MakeStyles();
+            float w = Screen.width, h = Screen.height;
+            bigStyle.fontSize = Mathf.RoundToInt(h / 11f);
+            midStyle.fontSize = Mathf.RoundToInt(h / 20f);
+            smallStyle.fontSize = Mathf.RoundToInt(h / 45f);
+
+            if (Practice)
+            {
+                Shadowed(new Rect(0f, 10f, w, h / 12f), "PRACTICE", midStyle, new Color(1f, 0.85f, 0.2f));
+                Shadowed(new Rect(0f, 10f + h / 14f, w, h / 30f), "Goals " + pGoals + "    Saved " + pSaves + "    Shots " + pShots + "      (R / Options: reset ball     Esc / Share: main menu)", smallStyle, Color.white);
+            }
+            else
+            {
+            // scoreboard
+            int secs = Mathf.CeilToInt(timeLeft);
+            string clock = overtime ? "OT" : (secs / 60) + ":" + (secs % 60).ToString("00");
+            Shadowed(new Rect(w * 0.5f - 300f, 10f, 220f, h / 12f), score[0].ToString(), midStyle, Mats.Blue);
+            Shadowed(new Rect(w * 0.5f - 100f, 10f, 200f, h / 12f), clock, midStyle, Color.white);
+            Shadowed(new Rect(w * 0.5f + 80f, 10f, 220f, h / 12f), score[1].ToString(), midStyle, Mats.Orange);
+            if (possTeam >= 0 && phase == Phase.Playing)
+            {
+                bool low = shotClock < 8f;
+                Color sc = low ? new Color(1f, 0.3f, 0.25f) : (possTeam == 0 ? Mats.Blue : Mats.Orange);
+                Shadowed(new Rect(w * 0.5f - 150f, 10f + h / 14f, 300f, h / 30f), "SHOT CLOCK  " + Mathf.CeilToInt(Mathf.Max(0f, shotClock)), smallStyle, sc);
+            }
+            if (overtime) Shadowed(new Rect(w * 0.5f - 150f, 10f + h / 14f + h / 28f, 300f, h / 30f), "SUDDEN DEATH", smallStyle, new Color(1f, 0.85f, 0.2f));
+            }
+
+            Shadowed(new Rect(12f, 8f, 360f, h / 30f), TeamSize + "v" + TeamSize + "   (T / D-pad up: change team size)", smallStyle, new Color(1f, 1f, 1f, 0.8f));
+
+            if (!Practice && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie && ball.holder.team == 0)
+                Shadowed(new Rect(12f, 8f + h / 30f, 460f, h / 30f), "Orange defense: " + defense[1].ModeLabel, smallStyle, new Color(1f, 0.75f, 0.35f, 0.95f));
+
+            // banner
+            if (!string.IsNullOrEmpty(banner))
+            {
+                float alpha = 1f;
+                if (bannerExpire > 0f)
+                {
+                    float left = bannerExpire - Time.time;
+                    if (left <= 0f) { banner = ""; bannerExpire = -1f; }
+                    else alpha = Mathf.Clamp01(left / 1f); // fade during the last second
+                }
+                if (!string.IsNullOrEmpty(banner))
+                    Shadowed(new Rect(0f, h * 0.28f, w, h * 0.3f), banner, bigStyle, new Color(1f, 1f, 1f, alpha));
+            }
+
+            // pop-up for big hits / yard sales
+            if (Time.time < flashUntil)
+                Shadowed(new Rect(0f, h * 0.16f, w, h * 0.14f), flashText, midStyle, new Color(1f, 0.85f, 0.2f));
+
+            // lost-stick prompt for the human player
+            if (controlled != null && !controlled.hasStick)
+                Shadowed(new Rect(0f, h * 0.62f, w, h * 0.1f), "GRAB YOUR STICK!", midStyle, Color.white);
+
+            // shot meter (only while winding up / aiming a shot)
+            if (controlled != null && controlled.HasBall && phase == Phase.Playing && controlled.shotPhase != Athlete.ShotPhase.None)
+            {
+                float bw = Mathf.Min(420f, w * 0.5f), bh = 20f;
+                float bx = w * 0.5f - bw * 0.5f, by = h - 150f;
+                Texture2D t = Texture2D.whiteTexture;
+                GUI.color = new Color(0f, 0f, 0f, 0.55f);
+                GUI.DrawTexture(new Rect(bx - 3f, by - 3f, bw + 6f, bh + 6f), t);
+                bool aimingNow = controlled.shotPhase == Athlete.ShotPhase.Aiming;
+                GUI.color = controlled.charge > 0.92f ? new Color(1f, 0.55f, 0.2f) : new Color(1f, 1f, 1f, 0.95f);
+                GUI.DrawTexture(new Rect(bx, by, bw * Mathf.Max(0.04f, controlled.charge), bh), t);
+                GUI.color = Color.white;
+                Shadowed(new Rect(bx, by - 28f, bw, 24f), aimingNow ? "AIM - left stick places the shot in the goal" : "Push the right stick forward to shoot", smallStyle, aimingNow ? new Color(0.3f, 1f, 0.45f) : Color.white);
+            }
+
+            // text sized to fit the window width, so small Game views don't clip
+            int hudSize = Mathf.Max(10, Mathf.RoundToInt(Mathf.Min(h / 45f, w / 95f)));
+            smallStyle.fontSize = hudSize;
+            float lineH = hudSize * 1.5f;
+
+            // input readout (shows what your controller reports; handy for diagnosing trigger problems)
+            Shadowed(new Rect(0f, 4f, w * 0.5f, lineH), Controls.DebugText(), smallStyle, new Color(1f, 1f, 1f, 0.7f));
+            if (controlled != null)
+            {
+                string st = "carrying=" + (controlled.HasBall ? "YES" : "no") + "  charging=" + (controlled.charging ? "YES" : "no")
+                            + "  charge=" + controlled.charge.ToString("F2") + "  " + Controls.ShootDebug();
+                Shadowed(new Rect(0f, 4f + lineH, w * 0.5f, lineH), st, smallStyle, new Color(1f, 1f, 1f, 0.7f));
+            }
+
+            // bottom bar: stick hand + controls for whichever device is in use
+            bool pad = UnityEngine.InputSystem.Gamepad.current != null;
+            string line1, line2;
+            if (pad)
+            {
+                if (Controls.IsPlayStation())
+                {
+                    line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    R2 / Square: Pass    Circle: Fake";
+                    line2 = "Defense - L2: Stance   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   R2: Switch player      Cross: Dash   L3/R3: Hand   Options: Restart";
+                }
+                else
+                {
+                    line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    RT / X: Pass    B: Fake";
+                    line2 = "Defense - LT: Stance   RB / Y: Stick check   LB: Sticks up / screen   RT: Switch player      A: Dash   L3/R3: Hand   Start: Restart";
+                }
+            }
+            else
+            {
+                line1 = "WASD: Move    Mouse: aim pass    Left click: hold to wind up, release to shoot (tap = quick)    Right click: Pass    G: Fake";
+                line2 = "Defense - Ctrl: Stance + back-pedal   F: Stick check   V: Sticks up / set screen      Space: Dash   Q: Switch   E: Hand   R: Restart";
+            }
+
+            float barH = lineH * 3f + 10f;
+            GUI.color = new Color(0f, 0f, 0f, 0.45f);
+            GUI.DrawTexture(new Rect(0f, h - barH, w, barH), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+
+            string hand = controlled != null ? "Stick hand: " + (controlled.rightHanded ? "RIGHT" : "LEFT") : "";
+            Shadowed(new Rect(0f, h - barH + 3f, w, lineH), hand, smallStyle, new Color(1f, 0.92f, 0.3f));
+            Shadowed(new Rect(0f, h - barH + 3f + lineH, w, lineH), line1, smallStyle, Color.white);
+            Shadowed(new Rect(0f, h - barH + 3f + lineH * 2f, w, lineH), line2, smallStyle, new Color(1f, 1f, 1f, 0.85f));
+        }
+    }
+}

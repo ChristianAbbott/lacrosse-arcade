@@ -1,0 +1,252 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Crosse
+{
+    /// <summary>
+    /// All player input in one place. Gamepad first (NHL "skill stick" style), keyboard + mouse as a fallback.
+    ///   Left stick / WASD   : move; also aims passes and, during a shot, the target in the goal
+    ///   Right stick         : pull back = wind up, push forward = shoot (power = how long/far you pull); quick flick forward = quick stick
+    ///   R2 / Square / RMB   : pass (with the ball) - switch player (without it)
+    ///   L2 / Ctrl           : defensive stance (two hands, back-pedal and shuffle)
+    ///   R1 / Triangle / F   : stick check
+    ///   L1 / V / RMB        : sticks up (block high throws)
+    ///   Cross / Space       : dash
+    ///   Circle / G          : cancel a shot = fake
+    ///   L3, R3 / E          : switch stick hand
+    ///   Mouse + keyboard    : hold left click to wind up, release to shoot (tap = quick stick)
+    /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    public static class Controls
+    {
+        static float lastAimTime = -99f;
+        static float lastMouseMove = -99f;
+
+        /// <summary>True for DualShock / DualSense / other PlayStation pads (labels in the on-screen hints).</summary>
+        public static bool IsPlayStation()
+        {
+            var g = Gamepad.current;
+            if (g == null) return false;
+            string n = ((g.displayName ?? "") + " " + (g.layout ?? "")).ToLowerInvariant();
+            return n.Contains("dualsense") || n.Contains("dualshock") || n.Contains("playstation") || n.Contains("wireless controller");
+        }
+
+        public static bool RecentlyAimed { get { return Time.time - lastAimTime < 2f; } }
+
+        public static Vector2 Move()
+        {
+            Vector2 v = Vector2.zero;
+            var g = Gamepad.current;
+            if (g != null) v = g.leftStick.ReadValue();
+
+            var k = Keyboard.current;
+            if (k != null)
+            {
+                Vector2 kv = Vector2.zero;
+                if (k.wKey.isPressed) kv.y += 1f;
+                if (k.sKey.isPressed) kv.y -= 1f;
+                if (k.dKey.isPressed) kv.x += 1f;
+                if (k.aKey.isPressed) kv.x -= 1f;
+                if (kv.sqrMagnitude > 0.01f) v = kv;
+            }
+            return Vector2.ClampMagnitude(v, 1f);
+        }
+
+        public static bool TryGetAim(Camera cam, Vector3 from, out Vector3 dir)
+        {
+            dir = Vector3.forward;
+            var g = Gamepad.current;
+
+            var m = Mouse.current;
+            if (m != null && m.delta.ReadValue().sqrMagnitude > 4f) lastMouseMove = Time.time;
+            bool mouseWanted = g == null || Time.time - lastMouseMove < 2f;
+            if (m != null && cam != null && mouseWanted)
+            {
+                Ray r = cam.ScreenPointToRay(m.position.ReadValue());
+                Plane p = new Plane(Vector3.up, Vector3.zero);
+                float e;
+                if (p.Raycast(r, out e))
+                {
+                    Vector3 d = r.GetPoint(e) - from;
+                    d.y = 0f;
+                    if (d.sqrMagnitude > 0.25f)
+                    {
+                        dir = d.normalized;
+                        lastAimTime = Time.time;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Shoot input is polled once per frame with hysteresis. A "press" only counts after the button/trigger has
+        // been seen released at least once, so a trigger that rests "down" (or was already held) never starts a shot.
+        static int shootFrame = -1;
+        static bool shootHeld;
+        static bool shootPressedEdge;
+        static bool shootSawUp;
+
+
+        static float ShootAxis()
+        {
+            var m = Mouse.current;
+            return m != null && m.leftButton.isPressed ? 1f : 0f;
+        }
+
+        /// <summary>Right stick on a gamepad (zero otherwise): the skill stick.</summary>
+        public static Vector2 SkillStick()
+        {
+            var g = Gamepad.current;
+            return g != null ? g.rightStick.ReadValue() : Vector2.zero;
+        }
+
+        /// <summary>L1 / V: modifier held while releasing a shot = bounce shot.</summary>
+        public static bool ModifierHeld()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.leftShoulder.isPressed) return true;
+            var k = Keyboard.current;
+            return k != null && k.vKey.isPressed;
+        }
+
+        public static bool CancelPressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.buttonEast.wasPressedThisFrame) return true;
+            var k = Keyboard.current;
+            return k != null && k.gKey.wasPressedThisFrame;
+        }
+
+        static void PollShoot()
+        {
+            if (shootFrame == Time.frameCount) return;
+            shootFrame = Time.frameCount;
+            float v = ShootAxis();
+            bool now = shootHeld ? v > 0.3f : v > 0.55f;
+            shootPressedEdge = now && !shootHeld;
+            if (shootPressedEdge) holdStart = Time.time;
+            shootHeld = now;
+        }
+
+        static float holdStart = -99f;
+
+        /// <summary>Seconds the shoot input has been continuously held (0 when not held).</summary>
+        public static float HoldTime() { PollShoot(); return shootHeld ? Time.time - holdStart : 0f; }
+
+        public static string ShootDebug()
+        {
+            PollShoot();
+            Vector2 rs = SkillStick();
+            return "RS=(" + rs.x.ToString("F2") + "," + rs.y.ToString("F2") + ")";
+        }
+
+        public static bool ShootPressed() { PollShoot(); return shootPressedEdge; }
+        public static bool ShootHeld() { PollShoot(); return shootHeld; }
+
+        public static string DebugText()
+        {
+            var g = Gamepad.current;
+            string s = g != null
+                ? "Pad: " + g.displayName + "   R2=" + g.rightTrigger.ReadValue().ToString("F2") + "   L2=" + g.leftTrigger.ReadValue().ToString("F2")
+                : "No gamepad detected (using mouse / keyboard)";
+            return s;
+        }
+
+        public static bool PassPressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && (g.rightTrigger.wasPressedThisFrame || g.buttonWest.wasPressedThisFrame)) return true;
+            var m = Mouse.current;
+            return m != null && m.rightButton.wasPressedThisFrame;
+        }
+
+        public static bool DashPressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.buttonSouth.wasPressedThisFrame) return true;
+            var k = Keyboard.current;
+            return k != null && (k.spaceKey.wasPressedThisFrame || k.leftShiftKey.wasPressedThisFrame);
+        }
+
+        /// <summary>Stick check: Y on a pad, F on the keyboard.</summary>
+        public static bool CheckPressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && (g.buttonNorth.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame)) return true;
+            var k = Keyboard.current;
+            return k != null && k.fKey.wasPressedThisFrame;
+        }
+
+        /// <summary>Hold to put your stick up and block high throws: L1 / V / right mouse (when you don't have the ball).</summary>
+        public static bool UpHeld()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.leftShoulder.isPressed) return true;
+            var k = Keyboard.current;
+            if (k != null && k.vKey.isPressed) return true;
+            var m = Mouse.current;
+            return m != null && m.rightButton.isPressed;
+        }
+
+        /// <summary>Hold for the defensive stance: left trigger, or Ctrl / C on the keyboard.</summary>
+        public static bool DefenseHeld()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.leftTrigger.ReadValue() > 0.5f) return true;
+            var k = Keyboard.current;
+            return k != null && (k.leftCtrlKey.isPressed || k.cKey.isPressed);
+        }
+
+        /// <summary>Change stick hand: click either thumbstick (L3 / R3), E, or middle mouse.</summary>
+        public static bool HandSwitchPressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && (g.leftStickButton.wasPressedThisFrame || g.rightStickButton.wasPressedThisFrame)) return true;
+            var k = Keyboard.current;
+            if (k != null && k.eKey.wasPressedThisFrame) return true;
+            var m = Mouse.current;
+            return m != null && m.middleButton.wasPressedThisFrame;
+        }
+
+        static int r2ConsumedFrame = -1;
+
+        /// <summary>Called when R2 was used for a pass, so it doesn't also switch players this frame.</summary>
+        public static void ConsumeR2() { r2ConsumedFrame = Time.frameCount; }
+
+        /// <summary>R2 switches player when you don't have the ball (it passes when you do); Q / Tab on the keyboard.</summary>
+        public static bool SwitchPressed(bool hasBall)
+        {
+            var g = Gamepad.current;
+            if (g != null && !hasBall && r2ConsumedFrame != Time.frameCount && g.rightTrigger.wasPressedThisFrame) return true;
+            var k = Keyboard.current;
+            return k != null && (k.qKey.wasPressedThisFrame || k.tabKey.wasPressedThisFrame);
+        }
+
+        /// <summary>Share / Create button, Esc or P: back to the main menu.</summary>
+        public static bool PracticeTogglePressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.selectButton.wasPressedThisFrame) return true;
+            var k = Keyboard.current;
+            return k != null && (k.pKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame);
+        }
+
+        /// <summary>T or D-pad up: cycle the team size (3v3 to 6v6).</summary>
+        public static bool TeamSizePressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.dpad.up.wasPressedThisFrame) return true;
+            var k = Keyboard.current;
+            return k != null && k.tKey.wasPressedThisFrame;
+        }
+
+        public static bool RestartPressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.startButton.wasPressedThisFrame) return true;
+            var k = Keyboard.current;
+            return k != null && k.rKey.wasPressedThisFrame;
+        }
+    }
+}

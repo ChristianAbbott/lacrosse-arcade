@@ -1,0 +1,154 @@
+using UnityEngine;
+
+namespace Crosse
+{
+    public class Ball : MonoBehaviour
+    {
+        public Rigidbody rb;
+        public SphereCollider col;
+        public Athlete holder;
+        /// <summary>Lighter than real gravity so shots stay flat and arcade-y.</summary>
+        public float gravityScale = 0.45f;
+
+        public Vector3 Velocity { get { return rb.linearVelocity; } }
+
+        /// <summary>A deliberate bounce shot: it skips off the grass once, keeping most of its pace, instead of dying on the ground.</summary>
+        public bool bounceShot;
+        public bool hasBounced;
+        public const float BounceUp = 0.72f, BounceFwd = 0.88f;
+
+        public static Ball Create(Transform parent)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "Ball";
+            go.transform.SetParent(parent, false);
+            go.transform.localScale = Vector3.one * 0.4f;
+            go.GetComponent<Renderer>().sharedMaterial = Mats.Get(Mats.BallColor, 0.5f);
+
+            var b = go.AddComponent<Ball>();
+            b.col = go.GetComponent<SphereCollider>();
+            b.rb = go.AddComponent<Rigidbody>();
+            b.rb.mass = 0.2f;
+            b.rb.linearDamping = 0.12f;
+            b.rb.angularDamping = 0.5f;
+            b.rb.interpolation = RigidbodyInterpolation.Interpolate;
+            b.rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
+            var pm = new PhysicsMaterial("BallMat");
+            pm.bounciness = 0.32f;
+            pm.dynamicFriction = 0.5f;
+            pm.staticFriction = 0.5f;
+            pm.bounceCombine = PhysicsMaterialCombine.Maximum;
+            b.col.sharedMaterial = pm;
+            return b;
+        }
+
+        void FixedUpdate()
+        {
+            if (holder == null && !rb.isKinematic)
+            {
+                rb.AddForce(Physics.gravity * (gravityScale - 1f), ForceMode.Acceleration);
+
+                // bounce shot: skip off the grass once
+                if (bounceShot && !hasBounced)
+                {
+                    Vector3 bv = rb.linearVelocity;
+                    if (bv.y < 0f && transform.position.y + bv.y * Time.fixedDeltaTime <= 0.21f)
+                    {
+                        hasBounced = true;
+                        Vector3 bp = transform.position; bp.y = 0.22f;
+                        rb.position = bp;
+                        rb.linearVelocity = new Vector3(bv.x * BounceFwd, -bv.y * BounceUp, bv.z * BounceFwd);
+                        Sfx.Play(Sfx.Hit, 0.3f);
+                    }
+                }
+
+                // Grass: a ball on the ground loses speed quickly and dies in place after a short roll.
+                if (transform.position.y < 0.3f && Mathf.Abs(rb.linearVelocity.y) < 2.5f)
+                {
+                    Vector3 v = rb.linearVelocity;
+                    Vector3 h = new Vector3(v.x, 0f, v.z);
+                    float sp = h.magnitude;
+                    if (sp > 0.001f)
+                    {
+                        float drop = (5.5f + sp * 1.4f) * Time.fixedDeltaTime;   // constant grass drag + speed-proportional drag
+                        float ns = sp - drop;
+                        if (ns < 0.35f) ns = 0f;                                   // settles instead of creeping forever
+                        h = h / sp * ns;
+                        rb.linearVelocity = new Vector3(h.x, v.y, h.z);
+                        if (ns == 0f) rb.angularVelocity = Vector3.zero;
+                        else rb.angularVelocity *= 0.9f;
+                    }
+                }
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (holder != null)
+            {
+                // cradling: the ball works side to side in the pocket while running
+                Vector3 off = Vector3.zero;
+                float sp = holder.velocity.magnitude;
+                if (sp > 2f)
+                {
+                    float k = Mathf.Clamp01(sp / 6f);
+                    off = holder.facingRoot.right * (Mathf.Sin(Time.time * 16f) * 0.06f * k) + Vector3.up * (Mathf.Sin(Time.time * 32f) * 0.02f * k);
+                }
+                transform.position = holder.pocket.position + off;
+            }
+        }
+
+        public enum ThrowKind { Loose, Pass, Shot }
+
+        /// <summary>Who last threw it and how: decides who gets the ball if it goes out of bounds.</summary>
+        public Athlete lastThrower;
+        public ThrowKind lastKind = ThrowKind.Loose;
+        /// <summary>True if the last shot was released from outside the two-point arch.</summary>
+        public bool shotFromArc;
+
+        public void Pickup(Athlete a)
+        {
+            holder = a;
+            bounceShot = false;
+            hasBounced = false;
+            lastThrower = null;
+            lastKind = ThrowKind.Loose;
+            rb.isKinematic = true;
+            col.enabled = false;
+        }
+
+        public void Release(Vector3 velocity)
+        {
+            Release(velocity, null, ThrowKind.Loose);
+        }
+
+        public void Release(Vector3 velocity, Athlete thrower, ThrowKind kind)
+        {
+            lastThrower = thrower;
+            lastKind = kind;
+            bounceShot = false;
+            hasBounced = false;
+            shotFromArc = kind == ThrowKind.Shot && thrower != null && thrower.match != null && thrower.match.OutsideArch(thrower.Pos, thrower.team);
+            holder = null;
+            col.enabled = true;
+            rb.isKinematic = false;
+            rb.linearVelocity = velocity;
+            rb.angularVelocity = Random.insideUnitSphere * 10f;
+        }
+
+        public void ResetTo(Vector3 position)
+        {
+            holder = null;
+            bounceShot = false;
+            hasBounced = false;
+            lastThrower = null;
+            lastKind = ThrowKind.Loose;
+            col.enabled = true;
+            rb.isKinematic = false;
+            transform.position = position;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+    }
+}
