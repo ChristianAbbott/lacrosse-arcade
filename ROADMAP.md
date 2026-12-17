@@ -1,0 +1,30 @@
+# Roadmap
+
+## Milestone 1: playable core (done)
+Field, goals, shooting, passing, checks, goalie, bots, face-offs, shot clock, menu, practice mode, 3v3-6v6.
+
+## Milestone 2: depth (in progress)
+- Team defense with slides and rotation (built, needs play-testing)
+- Screens and rolls (built, needs play-testing)
+- Goalie technique and guard pose (built, needs play-testing)
+- Confirm open bugs: repeated goal after face-off, out-of-bounds whistle, input error fix
+
+## Milestone 3: offense skills
+- Right-stick dodges and fakes (split, face, roll, bull, swim) with combos
+- "To and through" passing and receiver highlight
+- More bot offense sets (V-cut, backdoor, isolation)
+
+## Milestone 4: goalie and defense polish
+- Leg/body blocks, five-hole gap, short steps, hip turns, leaving the crease
+- Penalty box / man-up, more fouls
+- Fast-break outlet after saves
+
+## Milestone 5: look and camera
+- Selectable camera angles
+- Art pass: players, equipment, field (see `ART_DIRECTION.md`)
+- Animation polish
+
+## Milestone 6: modes
+- Practice dummies, more game modes, settings screen
+
+Detailed backlog and tuning numbers: `Lacrosse_Ideas.md`.

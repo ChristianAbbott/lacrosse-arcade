@@ -42,5 +42,8 @@ Menu **Lacrosse -> Practice Field - Open And Play** skips the menu.
 - Defense: stance, stick checks, sticks-up, man defense with slides and rotation, screens and switches.
 - Goalie: fixed dominant hand, stick follows the ball in 3D, bounce shots must be read.
 
+## For AI agents
+Start with `AGENTS.md`. Source of truth docs: `GAME_DESIGN.md`, `ART_DIRECTION.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `CHANGELOG.md`, `Lacrosse_Ideas.md`.
+
 ## Status
 Work in progress, built iteratively. See `Lacrosse_Ideas.md` for the done / wanted checklist and tuning numbers.
