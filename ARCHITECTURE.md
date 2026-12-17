@@ -29,8 +29,12 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 - Screens: `Athlete.screening / IsScreen / Screened`; bots use `AiScreenWork`.
 - Practice: `PlayerPrefs LacrossePractice`.
 
-## Adding art (plan)
+## Adding art (plan and field preview)
 Primitives stay as the fallback. To replace a part with an authored model, load it from `Resources/` or an `AssetReference` in `FieldBuilder` / `Athlete` model-building code and fall back to the primitive if missing. Keep colliders and the Athlete/Ball scripts unchanged. Materials go through `Mats`.
 
 ## Unity 6 notes
 `FindAnyObjectByType`, `rb.linearVelocity`, `PhysicsMaterial`. New Input System only. URP.
+
+## Authored field player preview (art branch)
+
+`Assets/Art/Runtime/BasePlayerFieldPreview.cs` installs a persistent visual-only driver that finds the runtime-built `LacrosseMatch`, reads its field athletes, and loads `Resources/Art/BasePlayer_v1_1` after creation. It validates bind markers/skin and hides only known legacy body renderers once the model is valid. The goalie is unchanged. LateUpdate uses existing solved glove/leg proxy transforms; the stick rig, pocket, gameplay root, colliders and all gameplay scripts remain untouched. Original body renderers are restored on opt-out or driver removal. Set `LacrosseAuthoredPlayerPreview` PlayerPrefs to 0 to disable this experiment. See [ArtSource/README.md](ArtSource/README.md) for testing and future work.

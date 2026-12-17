@@ -1,0 +1,420 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Crosse
+{
+    /// <summary>
+    /// Art-only field experiment. Retargets the existing runtime-generated athlete's visual
+    /// motion onto the authored v1.1 skeleton. Does not change movement, hitboxes, controls,
+    /// the stick/pocket transforms, goalie logic or scoring. If the model or expected
+    /// transforms are absent, the original renderers remain visible.
+    /// </summary>
+    [DefaultExecutionOrder(2000)] // Athlete.LateUpdate has already solved both hands.
+    public sealed class BasePlayerFieldPreview : MonoBehaviour
+    {
+        const string ModelPath = "Art/BasePlayer_v1_1";
+        const float PreviewHeight = 2.12f; // match the legacy helmet-top silhouette, not collider size.
+        const float MaxArmStretch = 2.2f;
+        readonly Dictionary<Athlete, Visual> visuals = new Dictionary<Athlete, Visual>();
+        readonly List<Athlete> stale = new List<Athlete>();
+        readonly HashSet<Athlete> rejected = new HashSet<Athlete>();
+        LacrosseMatch lastMatch;
+        GameObject model;
+        float nextScan;
+
+        // A scene-local match may be reconstructed by Bootstrap on every scene reload.
+        // One art-side driver lives across those reloads; it only observes the current match.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Install()
+        {
+            if (FindAnyObjectByType<BasePlayerFieldPreview>() != null) return;
+            var go = new GameObject("Authored player visual preview");
+            DontDestroyOnLoad(go);
+            go.AddComponent<BasePlayerFieldPreview>();
+        }
+
+        void Awake()
+        {
+            model = Resources.Load<GameObject>(ModelPath);
+            if (model == null) Debug.Log("Base player art preview: model unavailable; keeping original players.");
+        }
+
+        void LateUpdate()
+        {
+            if (model == null) return; // optional resource; original primitives are the fallback.
+
+            // Developer opt-out for comparing the two looks without touching gameplay.
+            // Set PlayerPrefs "LacrosseAuthoredPlayerPreview" to 0 to show primitives on this branch.
+            if (PlayerPrefs.GetInt("LacrosseAuthoredPlayerPreview", 1) == 0)
+            {
+                RestoreAll();
+                return;
+            }
+
+            stale.Clear();
+            foreach (var pair in visuals)
+            {
+                if (pair.Key == null || pair.Value.Model == null)
+                    stale.Add(pair.Key);
+                else
+                    pair.Value.Pose();
+            }
+            foreach (var athlete in stale)
+            {
+                visuals[athlete].Restore();
+                visuals.Remove(athlete);
+            }
+
+            // Athlete.Create runs during match Awake; do not depend on callback order or poll
+            // every player in the scene every frame. Practice and scene reloads use the same path.
+            if (Time.unscaledTime < nextScan) return;
+            nextScan = Time.unscaledTime + 0.3f;
+            var match = FindAnyObjectByType<LacrosseMatch>();
+            if (match == null) return;
+            if (match != lastMatch) { rejected.Clear(); lastMatch = match; }
+            foreach (var athlete in match.athletes)
+            {
+                if (athlete == null || athlete.isGoalie || athlete.facingRoot == null ||
+                    athlete.stickRig == null || visuals.ContainsKey(athlete) || rejected.Contains(athlete))
+                    continue;
+                var visual = Visual.TryCreate(athlete, model);
+                if (visual == null)
+                {
+                    rejected.Add(athlete);
+                    Debug.Log("Base player art preview: could not bind " + athlete.name + "; keeping primitives.");
+                    continue;
+                }
+                visuals.Add(athlete, visual);
+                visual.Pose();
+            }
+        }
+
+        void OnDestroy() => RestoreAll();
+
+        void RestoreAll()
+        {
+            foreach (var pair in visuals) pair.Value.Restore();
+            visuals.Clear();
+            rejected.Clear();
+            lastMatch = null;
+            nextScan = 0f;
+        }
+
+        sealed class BoneRest
+        {
+            public readonly Transform Bone;
+            readonly Vector3 position, scale;
+            readonly Quaternion rotation;
+
+            public BoneRest(Transform bone)
+            {
+                Bone = bone;
+                position = bone.localPosition;
+                rotation = bone.localRotation;
+                scale = bone.localScale;
+            }
+
+            public void Reset()
+            {
+                Bone.localPosition = position;
+                Bone.localRotation = rotation;
+                Bone.localScale = scale;
+            }
+
+            public void ScaleLength(int axis, float factor)
+            {
+                Vector3 s = scale;
+                s[axis] *= factor;
+                Bone.localScale = s;
+            }
+        }
+
+        sealed class Arm
+        {
+            readonly BoneRest upper, fore, hand;
+            readonly Transform grip, legacyGlove, legacyElbow, facing;
+            readonly int upperAxis, foreAxis;
+            readonly float side;
+
+            public Arm(Transform u, Transform f, Transform h, Transform g,
+                Transform oldElbow, Transform oldGlove, Transform face, float sign, Transform modelRoot)
+            {
+                // On the runtime clone only, keep arm deformation transforms independent.
+                // This permits visual-only axial stretch without inherited scale/shear.
+                // Skin bind matrices stay intact; the Blender/FBX source has a normal hierarchy.
+                u.SetParent(modelRoot, true);
+                f.SetParent(modelRoot, true);
+                h.SetParent(modelRoot, true);
+                upper = new BoneRest(u);
+                fore = new BoneRest(f);
+                hand = new BoneRest(h);
+                grip = g;
+                legacyElbow = oldElbow;
+                legacyGlove = oldGlove;
+                facing = face;
+                side = sign;
+                upperAxis = LengthAxis(u, f.position - u.position);
+                foreAxis = LengthAxis(f, h.position - f.position);
+            }
+
+            static int LengthAxis(Transform bone, Vector3 delta)
+            {
+                var d = bone.InverseTransformDirection(delta).normalized;
+                var x = Mathf.Abs(d.x);
+                var y = Mathf.Abs(d.y);
+                var z = Mathf.Abs(d.z);
+                return x >= y && x >= z ? 0 : y >= z ? 1 : 2;
+            }
+
+            public void Pose(bool holdingStick)
+            {
+                upper.Reset();
+                fore.Reset();
+                hand.Reset();
+                if (!holdingStick) return; // approved neutral gloves when the stick is dropped.
+                var u = upper.Bone;
+                var f = fore.Bone;
+                var h = hand.Bone;
+                Vector3 shoulder = u.position;
+                Vector3 elbow0 = f.position;
+                Vector3 wrist0 = h.position;
+                Vector3 grip0 = grip.position;
+                Quaternion u0 = u.rotation, f0 = f.rotation, h0 = h.rotation;
+                Vector3 upperRest = elbow0 - shoulder;
+                Vector3 foreRest = wrist0 - elbow0;
+                Vector3 handRest = grip0 - wrist0;
+                Vector3 lowerRest = grip0 - elbow0;
+                float l1 = upperRest.magnitude;
+                float lf = foreRest.magnitude;
+                float l2 = lowerRest.magnitude;
+                if (l1 < .001f || lf < .001f || l2 < .001f) return;
+
+                // Match the existing solved glove position (including its existing reach clamp).
+                // Model's compact arms need a little elastic reach for the old, large stick pose.
+                Vector3 d = legacyGlove.position - shoulder;
+                float distance = d.magnitude;
+                if (distance < .015f) return;
+                Vector3 direction = d / distance;
+                float handLength = Mathf.Max(0f, l2 - lf);
+                float stretch = Mathf.Clamp((distance / .96f - handLength) / (l1 + lf), 1f, MaxArmStretch);
+                float a = l1 * stretch;
+                float b = lf * stretch + handLength;
+                float reached = Mathf.Clamp(distance, Mathf.Abs(a - b) + .005f, (a + b) * .985f);
+                Vector3 target = shoulder + direction * reached;
+                float cosA = Mathf.Clamp((a * a + reached * reached - b * b) / (2f * a * reached), -1f, 1f);
+                float sinA = Mathf.Sqrt(Mathf.Max(0f, 1f - cosA * cosA));
+
+                // Reuse the legacy IK elbow as the pole. If collinear, use the outward/down direction.
+                Vector3 pole = legacyElbow.position - shoulder;
+                Vector3 perp = pole - direction * Vector3.Dot(pole, direction);
+                if (perp.sqrMagnitude < .0001f)
+                {
+                    pole = facing.right * side - facing.up;
+                    perp = pole - direction * Vector3.Dot(pole, direction);
+                }
+                if (perp.sqrMagnitude < .0001f) return;
+                Vector3 elbow = shoulder + direction * (a * cosA) + perp.normalized * (a * sinA);
+                Quaternion lowerTurn = Quaternion.FromToRotation(lowerRest, target - elbow);
+                // Keep the glove rigid while putting its authored grip marker on the target.
+                Vector3 wrist = target - lowerTurn * handRest;
+
+                u.rotation = Quaternion.FromToRotation(upperRest, elbow - shoulder) * u0;
+                upper.ScaleLength(upperAxis, (elbow - shoulder).magnitude / l1);
+                f.position = elbow;
+                f.rotation = Quaternion.FromToRotation(foreRest, wrist - elbow) * f0;
+                fore.ScaleLength(foreAxis, (wrist - elbow).magnitude / lf);
+                h.position = wrist;
+                h.rotation = lowerTurn * h0;
+            }
+        }
+
+        sealed class Leg
+        {
+            readonly BoneRest thigh, shin, foot;
+            readonly Transform proxy, facing;
+
+            public Leg(Transform t, Transform s, Transform f, Transform oldLeg, Transform face)
+            {
+                thigh = new BoneRest(t);
+                shin = new BoneRest(s);
+                foot = new BoneRest(f);
+                proxy = oldLeg;
+                facing = face;
+            }
+
+            public void Pose()
+            {
+                thigh.Reset();
+                shin.Reset();
+                foot.Reset();
+                Quaternion swing = Quaternion.Slerp(Quaternion.identity, proxy.localRotation, .9f);
+                Quaternion worldSwing = facing.rotation * swing * Quaternion.Inverse(facing.rotation);
+                thigh.Bone.rotation = worldSwing * thigh.Bone.rotation;
+                // Subtle knee flex and foot counter-rotation from the procedural leg swing.
+                // This is an art-only preview, not a foot-plant animation system.
+                float pitch = Mathf.DeltaAngle(0f, proxy.localEulerAngles.x);
+                float bend = Mathf.Min(28f, Mathf.Abs(pitch) * .38f);
+                shin.Bone.rotation = Quaternion.AngleAxis(bend, facing.right) * shin.Bone.rotation;
+                foot.Bone.rotation = Quaternion.AngleAxis(-bend * .6f, facing.right) * foot.Bone.rotation;
+            }
+        }
+
+        sealed class Visual
+        {
+            public readonly GameObject Model;
+            readonly Athlete athlete;
+            readonly List<Renderer> legacy;
+            readonly Arm leftArm, rightArm;
+            readonly Leg leftLeg, rightLeg;
+
+            Visual(Athlete a, GameObject instance, List<Renderer> old,
+                Arm la, Arm ra, Leg ll, Leg rl)
+            {
+                athlete = a;
+                Model = instance;
+                legacy = old;
+                leftArm = la; rightArm = ra;
+                leftLeg = ll; rightLeg = rl;
+            }
+
+            static Transform Node(Dictionary<string, Transform> nodes, string name)
+                => nodes.TryGetValue(name, out var t) ? t : null;
+
+            // Only hide the known renderer names created by Athlete.Create. In particular do
+            // not deactivate limb transforms, sticks, pockets, the selection ring or colliders.
+            static bool IsLegacyBody(string name)
+            {
+                switch (name)
+                {
+                    case "Body": case "ChestPad": case "ShoulderL": case "ShoulderR":
+                    case "Belt": case "Neck": case "LegLMesh": case "LegRMesh":
+                    case "Shorts": case "Cleat": case "ArmLMesh": case "ArmRMesh":
+                    case "ForeLMesh": case "ForeRMesh": case "GloveL": case "GloveR":
+                    case "Helmet": case "HelmetStripe": case "Cage0": case "Cage1":
+                    case "Cage2": case "CageL": case "CageR": case "Face":
+                        return true;
+                    default: return false;
+                }
+            }
+
+            public static Visual TryCreate(Athlete a, GameObject prefab)
+            {
+                Transform facing = a.facingRoot;
+                Transform proxyArmL = facing.Find("ArmL");
+                Transform proxyArmR = facing.Find("ArmR");
+                Transform proxyForeL = proxyArmL != null ? proxyArmL.Find("ForeL") : null;
+                Transform proxyForeR = proxyArmR != null ? proxyArmR.Find("ForeR") : null;
+                Transform proxyGloveL = proxyForeL != null ? proxyForeL.Find("GloveL") : null;
+                Transform proxyGloveR = proxyForeR != null ? proxyForeR.Find("GloveR") : null;
+                Transform proxyLegL = facing.Find("LegL");
+                Transform proxyLegR = facing.Find("LegR");
+                if (proxyGloveL == null || proxyGloveR == null || proxyLegL == null || proxyLegR == null)
+                    return null;
+
+                var old = new List<Renderer>();
+                foreach (var r in facing.GetComponentsInChildren<Renderer>(true))
+                    if (!r.transform.IsChildOf(a.stickRig) && r.enabled && IsLegacyBody(r.name))
+                        old.Add(r);
+                if (old.Count == 0) return null;
+
+                var instance = UnityEngine.Object.Instantiate(prefab, facing, false);
+                instance.name = "BasePlayer_v1_1_Visual";
+                instance.SetActive(false); // validate before the fallback is hidden.
+                Transform modelRoot = instance.transform;
+                var nodes = new Dictionary<string, Transform>();
+                foreach (var t in instance.GetComponentsInChildren<Transform>(true))
+                    if (!nodes.ContainsKey(t.name)) nodes.Add(t.name, t);
+
+                var skin = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                Transform origin = Node(nodes, "Root");
+                Transform crown = Node(nodes, "CrownMarker");
+                Transform head = Node(nodes, "Head");
+                Transform front = Node(nodes, "FrontMarker");
+                string[] required = {
+                    "UpperArm_L", "Forearm_L", "Hand_L", "Grip_L",
+                    "UpperArm_R", "Forearm_R", "Hand_R", "Grip_R",
+                    "Thigh_L", "Shin_L", "Foot_L", "Thigh_R", "Shin_R", "Foot_R"
+                };
+                bool valid = skin.Length > 0 && origin != null && crown != null && head != null && front != null;
+                foreach (string n in required) valid &= Node(nodes, n) != null;
+                if (!valid)
+                {
+                    UnityEngine.Object.Destroy(instance);
+                    return null;
+                }
+
+                // Use exported markers, not assumed Blender/FBX conventions or import scale.
+                Vector3 up = facing.InverseTransformVector(crown.position - origin.position);
+                Vector3 forward = facing.InverseTransformVector(front.position - head.position);
+                forward.y = 0f;
+                if (up.y <= .001f || up.normalized.y < .85f || forward.sqrMagnitude < .000001f)
+                {
+                    UnityEngine.Object.Destroy(instance);
+                    return null;
+                }
+                modelRoot.localRotation = Quaternion.AngleAxis(Vector3.SignedAngle(forward, Vector3.forward, Vector3.up), Vector3.up)
+                    * modelRoot.localRotation;
+                modelRoot.localScale *= PreviewHeight / up.y;
+                modelRoot.localPosition -= facing.InverseTransformPoint(origin.position);
+
+                // Match the physical side after FBX handedness conversion, not a naming convention.
+                bool sourceRIsRight = facing.InverseTransformPoint(Node(nodes, "UpperArm_R").position).x >
+                                      facing.InverseTransformPoint(Node(nodes, "UpperArm_L").position).x;
+                string right = sourceRIsRight ? "R" : "L";
+                string left = sourceRIsRight ? "L" : "R";
+                Arm la = new Arm(Node(nodes, "UpperArm_" + left), Node(nodes, "Forearm_" + left),
+                    Node(nodes, "Hand_" + left), Node(nodes, "Grip_" + left),
+                    proxyForeL, proxyGloveL, facing, -1f, modelRoot);
+                Arm ra = new Arm(Node(nodes, "UpperArm_" + right), Node(nodes, "Forearm_" + right),
+                    Node(nodes, "Hand_" + right), Node(nodes, "Grip_" + right),
+                    proxyForeR, proxyGloveR, facing, 1f, modelRoot);
+                Leg ll = new Leg(Node(nodes, "Thigh_" + left), Node(nodes, "Shin_" + left),
+                    Node(nodes, "Foot_" + left), proxyLegL, facing);
+                Leg rl = new Leg(Node(nodes, "Thigh_" + right), Node(nodes, "Shin_" + right),
+                    Node(nodes, "Foot_" + right), proxyLegR, facing);
+
+                Color team = a.team == 0 ? Mats.Blue : Mats.Orange;
+                foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        var mat = mats[i];
+                        Color color = mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor")
+                            : mat != null && mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.gray;
+                        string n = mat != null ? mat.name : "";
+                        if (n.StartsWith("Jersey") || r.name.StartsWith("Jersey"))
+                        {
+                            color = n.Contains("trim") ? Color.Lerp(team, Color.white, .25f)
+                                : n.Contains("hem") || n.Contains("interior") ? Color.Lerp(team, Color.black, .22f)
+                                : team;
+                        }
+                        else if (n.StartsWith("Shorts") || r.name.StartsWith("Shorts"))
+                            color = Color.Lerp(team, new Color(.08f, .08f, .10f), .75f);
+                        mats[i] = Mats.Get(color, .22f);
+                    }
+                    r.sharedMaterials = mats;
+                }
+                foreach (var anim in instance.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
+                foreach (var r in skin) r.updateWhenOffscreen = true; // prototype bounds include stretched arms.
+                foreach (var r in old) r.enabled = false;
+                instance.SetActive(true);
+                return new Visual(a, instance, old, la, ra, ll, rl);
+            }
+
+            public void Pose()
+            {
+                if (athlete == null || Model == null) return;
+                leftLeg.Pose(); rightLeg.Pose();
+                leftArm.Pose(athlete.hasStick); rightArm.Pose(athlete.hasStick);
+            }
+
+            public void Restore()
+            {
+                foreach (var r in legacy)
+                    if (r != null) r.enabled = true;
+                if (Model != null) UnityEngine.Object.Destroy(Model);
+            }
+        }
+    }
+}
