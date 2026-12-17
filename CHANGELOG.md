@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-17 (docs)
+- Ideas list and roadmap: added next-up order, game flow and realism ideas, presentation, art briefs, and the bot-vs-bot simulation mode.
+
 ## 2026-12-16
 - Camera: look-around in the behind-player view. Right stick left/right (or Left/Right arrow keys) turns the view; with the ball only a mostly sideways push counts so shooting is not affected. It eases back to the goal/ball view after 2 s, and snaps back during a shot. Hint added to the bottom bar.
 - Art preview branch: rigged the approved Base Player v1.1, added editable Blender source plus reduced skinned FBX, and added an opt-out art-side runtime pose adapter with team colors. Goalie, stick/ball systems, colliders and gameplay scripts unchanged. Unity editor verification pending.

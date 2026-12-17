@@ -3,6 +3,12 @@
 Style goal: quick to learn, hard to master (like Just Volleyball), but with the real skills a lacrosse player has. Follow PLL rules as closely as possible while staying arcadey.
 Add to this list whenever you think of something. Mark things done by moving them to "Done".
 
+## Next up (agreed 2026-12-17)
+1. [ ] **Integrate the offense AI and plays** (branch `claude/offense-plays`): play-test in the clone, fix what the Console or play shows, then merge into `main`.
+2. [ ] **Bot-vs-bot simulation mode:** both teams are bots, full games run (optionally sped up) and print stats, so the AI can be tuned without a human playing. See "Modes and tools".
+3. [ ] **Dodges and fakes** (suggested first of the gameplay features; to confirm with the player).
+4. [ ] Then, in suggested order: face-off battle, clears and rides, penalties and man-up, play behind the net.
+
 ## Ideas not built yet
 
 ### Offense
@@ -12,7 +18,16 @@ Add to this list whenever you think of something. Mark things done by moving the
 - [ ] **Quick-stick shots:** catch and shoot in one motion without stopping.
 - [ ] **Shot variety:** more shot types beyond overhand, quick stick and bounce (for example sidearm and underhand), each with its own wind-up and accuracy.
 
+### Game flow and realism (suggested 2026-12-17)
+- [ ] **Face-off battle:** a short timing / button-tap mini-game, with wing players running for the ground ball. Today the ball is just dropped.
+- [ ] **Clears and rides:** after a save the goalie outlets, the team pushes up the field, and the other team rides them. Pairs with fast breaks and the goalie outlet below.
+- [ ] **Penalties and man-up:** a foul sends a player off for a short time and the other team plays a man up. Includes the 4-man wheel set. Check penalty times, shot clock and other rule numbers against the real PLL rulebook before copying them (our 30 s shot clock is an arcade shortcut).
+- [ ] **Play behind the net (X):** the carrier can go behind the goal, run an X attack or wrap around. Needs the net and posts to block passes and shots.
+- [ ] **Positions and roles:** attackmen, midfielders, defenders, a long-stick midfielder and a goalie, each with simple strengths (speed, shooting, checking), so a team built with roles plays differently.
+- [ ] **Other rules to consider:** goalie crease count, ten-second clear count, offside (players per half), play-on after a foul, timeouts.
+
 ### Defense
+- [ ] **Defense variety:** zone and man-down defenses (box-and-one, house zones), plus better slide-and-recover timing.
 - [ ] **Penalty box / man-up:** a hard hit to the head or repeated fouls send a player off for 30 s, and the other team plays a man up. (Right now a foul from behind only freezes the checker for 1.5 s.)
 - [ ] **More fouls with whistles:** pushes, slashes, illegal screens.
 - [ ] **Better slide timing:** read the dodger's speed and angle, and recover to the open man faster.
@@ -29,7 +44,15 @@ Add to this list whenever you think of something. Mark things done by moving the
 - [ ] **Graphics pass with another agent:** art goes in `Assets/Art/` and shaders in `Assets/Shaders/`; code stays in `Assets/Scripts/`.
 - [ ] **Move and shot animation polish:** keep improving the throw whip, pass motion and follow-through.
 
+### Presentation (suggested 2026-12-17)
+- [ ] Goal replays, announcer and crowd reactions to chances, a box score after the game, goal celebrations.
+- [ ] More camera angles (sideline, top-down), and framing the offense better in the behind-player view.
+
+### Art briefs for ChatGPT (graphics)
+- [ ] Goalie model and pads, stick and ball, net and goal frame, stadium, and the two team uniforms. Ask for a short written brief per item when ready; approved designs are recorded in `ART_DIRECTION.md`.
+
 ### Modes and tools
+- [ ] **Bot-vs-bot simulation mode** (top tool): both teams are bots; plays full games without a human, can run faster than real time, and logs stats to the Console and a file: goals per game, shots, shot quality (distance, open or covered), saves, turnovers, how often each play (V-cut, backdoor, clear-out) ran and led to a shot, possession lengths, shot-clock violations. Optional debug overlay for spots, lanes and defense roles. Used to tune the offense and defense between play sessions.
 - [ ] **Practice mode dummies:** a dummy defender and teammate in the practice field, so passes and dodges can be practiced too.
 - [ ] **"Where to change what" guide** for tuning, kept in the README.
 - [ ] **AGENTS.md** telling other AI agents who owns which folder and where the design rules are.

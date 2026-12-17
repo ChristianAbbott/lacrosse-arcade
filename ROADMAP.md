@@ -9,12 +9,22 @@ Field, goals, shooting, passing, checks, goalie, bots, face-offs, shot clock, me
 - Goalie technique and guard pose (built, needs play-testing)
 - Confirm open bugs: repeated goal after face-off, out-of-bounds whistle, input error fix
 
+## Next up (agreed 2026-12-17)
+1. Integrate the offense AI and plays (play-test branch `claude/offense-plays`, then merge).
+2. Bot-vs-bot simulation mode with stats, to tune the AI.
+3. Dodges and fakes, then face-offs, clears and rides, penalties and man-up, play behind the net.
+
 ## Milestone 3: offense skills
 - Right-stick dodges and fakes (split, face, roll, bull, swim) with combos
 - "To and through" passing and receiver highlight
 - More bot offense sets (V-cut, backdoor, isolation)
 
-## Milestone 4: goalie and defense polish
+## Milestone 4: game flow and realism
+- Face-off battle, clears and rides, penalties and man-up (check PLL rulebook numbers), play behind the net
+- Positions and roles (attack, midfield, defense, LSM, goalie)
+- Zone and man-down defenses
+
+## Milestone 4b: goalie and defense polish
 - Leg/body blocks, five-hole gap, short steps, hip turns, leaving the crease
 - Penalty box / man-up, more fouls
 - Fast-break outlet after saves
@@ -24,7 +34,11 @@ Field, goals, shooting, passing, checks, goalie, bots, face-offs, shot clock, me
 - Art pass: players, equipment, field (see `ART_DIRECTION.md`)
 - Animation polish
 
+## Milestone 5b: presentation
+- Goal replays, announcer and crowd reactions, box score, celebrations, sideline and top-down cameras
+
 ## Milestone 6: modes
 - Practice dummies, more game modes, settings screen
+- Bot-vs-bot simulation mode with stats (tool, planned next)
 
 Detailed backlog and tuning numbers: `Lacrosse_Ideas.md`.
