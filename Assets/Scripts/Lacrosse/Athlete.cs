@@ -875,6 +875,7 @@ namespace Crosse
             facing = dirH;
             Sfx.Play(Sfx.Whoosh, Mathf.Clamp01(speed / 30f));
             b.Release(dirH * speed + Vector3.up * vy, this, kind);
+            if (kind == Ball.ThrowKind.Shot && !isGoalie) SimStats.Shot(team, b.shotFromArc);
         }
 
         /// <summary>The teammate a pass would go to if you aimed along 'aim' (null = no one in the cone).</summary>
@@ -1027,6 +1028,7 @@ namespace Crosse
             {
                 contestUntil = -1f;
                 if (!isGoalie && b.transform.position.y < 0.6f && b.Velocity.magnitude < 7f) scoopUntil = Time.time + 0.3f; // scooping a ground ball slows you
+                if (isGoalie && b.lastKind == Ball.ThrowKind.Shot) SimStats.Save(team);
                 b.Pickup(this);
                 match.ClearAward();
                 pickupTime = Time.time;

@@ -1,0 +1,146 @@
+using System.Text;
+using UnityEngine;
+
+namespace Crosse
+{
+    /// <summary>
+    /// Counters for the bot-vs-bot simulation mode. Static so any system can report an event with one line.
+    /// Only collected when LacrosseMatch.Sim is on; the per-game and run summaries go to the Console and to sim_stats.txt.
+    /// Index 0 = blue, 1 = orange.
+    /// </summary>
+    public static class SimStats
+    {
+        public class Team
+        {
+            public int goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions;
+            public float possTime;
+            public int playVCut, playBackdoor, playClearOut, playShots; // playShots: shots taken within 6 s of a play starting
+        }
+
+        public static Team[] t = { new Team(), new Team() };   // this game
+        public static Team[] run = { new Team(), new Team() }; // whole run (all games so far)
+        public static int games, blueWins, orangeWins, overtimeGames;
+        static float[] lastPlayAt = { -99f, -99f };
+        static float possStart = -1f;
+        static int possOf = -1;
+
+        public static string FilePath { get { return System.IO.Path.Combine(Application.persistentDataPath, "sim_stats.txt"); } }
+
+        public static void ResetRun()
+        {
+            run = new[] { new Team(), new Team() };
+            games = blueWins = orangeWins = overtimeGames = 0;
+            ResetGame();
+        }
+
+        public static void ResetGame()
+        {
+            t = new[] { new Team(), new Team() };
+            lastPlayAt = new[] { -99f, -99f };
+            possStart = -1f;
+            possOf = -1;
+        }
+
+        static bool On { get { return LacrosseMatch.Sim; } }
+
+        public static void Shot(int team, bool fromArc)
+        {
+            if (!On) return;
+            t[team].shots++;
+            if (fromArc) t[team].shotsOnArc++;
+            if (Time.time - lastPlayAt[team] < 6f) t[team].playShots++;
+        }
+
+        public static void Goal(int team, bool two) { if (!On) return; t[team].goals += two ? 2 : 1; if (two) t[team].twoPointers++; }
+        public static void Save(int goalieTeam) { if (On) t[goalieTeam].saves++; }
+        public static void ShotClock(int team) { if (On) t[team].shotClockViolations++; }
+
+        public static void Play(int team, OffenseBrain.Kind k)
+        {
+            if (!On) return;
+            lastPlayAt[team] = Time.time;
+            if (k == OffenseBrain.Kind.VCut) t[team].playVCut++;
+            else if (k == OffenseBrain.Kind.Backdoor) t[team].playBackdoor++;
+            else if (k == OffenseBrain.Kind.ClearOut) t[team].playClearOut++;
+        }
+
+        /// <summary>Call every frame with the ball holder's team (or -1). Counts possessions, lengths and turnovers.</summary>
+        public static void Possession(int holderTeam)
+        {
+            if (!On || holderTeam < 0 || holderTeam == possOf) return;
+            if (possOf >= 0)
+            {
+                t[possOf].turnovers++;
+                t[possOf].possTime += Time.time - possStart;
+            }
+            possOf = holderTeam;
+            possStart = Time.time;
+            t[holderTeam].possessions++;
+        }
+
+        public static void EndGame(int blue, int orange, bool overtime)
+        {
+            if (!On) return;
+            if (possOf >= 0) { t[possOf].possTime += Time.time - possStart; possStart = Time.time; }
+            games++;
+            if (blue > orange) blueWins++; else orangeWins++;
+            if (overtime) overtimeGames++;
+            for (int i = 0; i < 2; i++) Add(run[i], t[i]);
+            string s = "[Sim] Game " + games + ": BLUE " + blue + " - " + orange + " ORANGE" + (overtime ? " (OT)" : "") + "\n" + Table(t, 1);
+            Debug.Log(s);
+            Append(s);
+        }
+
+        static void Add(Team a, Team b)
+        {
+            a.goals += b.goals; a.twoPointers += b.twoPointers; a.shots += b.shots; a.shotsOnArc += b.shotsOnArc; a.saves += b.saves;
+            a.turnovers += b.turnovers; a.shotClockViolations += b.shotClockViolations; a.possessions += b.possessions; a.possTime += b.possTime;
+            a.playVCut += b.playVCut; a.playBackdoor += b.playBackdoor; a.playClearOut += b.playClearOut; a.playShots += b.playShots;
+        }
+
+        public static string RunSummary()
+        {
+            return "[Sim] RUN TOTAL after " + games + " games (blue wins " + blueWins + ", orange wins " + orangeWins + ", OT games " + overtimeGames + ")\n" + Table(run, Mathf.Max(1, games));
+        }
+
+        public static void LogRun()
+        {
+            string s = RunSummary();
+            Debug.Log(s);
+            Append(s);
+        }
+
+        /// <summary>Per-game table (div = number of games to average over).</summary>
+        public static string Table(Team[] x, int div)
+        {
+            var sb = new StringBuilder();
+            string tag = div > 1 ? " (per game)" : "";
+            Row(sb, "stat" + tag, "BLUE", "ORANGE");
+            Row(sb, "goals", F(x[0].goals, div), F(x[1].goals, div));
+            Row(sb, "  two-pointers", F(x[0].twoPointers, div), F(x[1].twoPointers, div));
+            Row(sb, "shots", F(x[0].shots, div), F(x[1].shots, div));
+            Row(sb, "  from outside the arch", F(x[0].shotsOnArc, div), F(x[1].shotsOnArc, div));
+            Row(sb, "  shooting %", Pct(x[0].goals, x[0].shots), Pct(x[1].goals, x[1].shots));
+            Row(sb, "saves (by this team's goalie)", F(x[0].saves, div), F(x[1].saves, div));
+            Row(sb, "possessions", F(x[0].possessions, div), F(x[1].possessions, div));
+            Row(sb, "  avg possession (s)", Avg(x[0].possTime, x[0].possessions), Avg(x[1].possTime, x[1].possessions));
+            Row(sb, "turnovers (lost the ball)", F(x[0].turnovers, div), F(x[1].turnovers, div));
+            Row(sb, "shot clock violations", F(x[0].shotClockViolations, div), F(x[1].shotClockViolations, div));
+            Row(sb, "plays: v-cut / backdoor / clear-out", x[0].playVCut + "/" + x[0].playBackdoor + "/" + x[0].playClearOut, x[1].playVCut + "/" + x[1].playBackdoor + "/" + x[1].playClearOut);
+            int p0 = x[0].playVCut + x[0].playBackdoor + x[0].playClearOut, p1 = x[1].playVCut + x[1].playBackdoor + x[1].playClearOut;
+            Row(sb, "  shots within 6 s of a play", Pct(x[0].playShots, p0), Pct(x[1].playShots, p1));
+            return sb.ToString();
+        }
+
+        static void Row(StringBuilder sb, string a, string b, string c) { sb.Append("  ").Append(a.PadRight(36)).Append(b.PadRight(10)).Append(c).Append('\n'); }
+        static string F(int v, int div) { return div <= 1 ? v.ToString() : ((float)v / div).ToString("F1"); }
+        static string Pct(int a, int b) { return b <= 0 ? "-" : (100f * a / b).ToString("F0") + "%"; }
+        static string Avg(float sum, int n) { return n <= 0 ? "-" : (sum / n).ToString("F1"); }
+
+        static void Append(string s)
+        {
+            try { System.IO.File.AppendAllText(FilePath, System.DateTime.Now.ToString("s") + "  " + s + "\n"); }
+            catch (System.Exception) { /* logging to a file is best-effort */ }
+        }
+    }
+}

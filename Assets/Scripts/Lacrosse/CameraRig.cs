@@ -63,7 +63,8 @@ namespace Crosse
 
         void LateUpdate()
         {
-            if (match == null || match.controlled == null || match.ball == null) return;
+            if (match == null || match.ball == null) return;
+            if (match.controlled == null) { if (!LacrosseMatch.Sim) return; Broadcast(); return; } // bot-vs-bot: nobody to follow, so follow the ball
             if (mode == ModeBehind) BehindPlayer(); else Broadcast();
             if (Time.time < shakeUntil)
                 transform.position += Random.insideUnitSphere * shakeMag * ((shakeUntil - Time.time) / 0.4f);
@@ -71,7 +72,7 @@ namespace Crosse
 
         void Broadcast()
         {
-            Vector3 f = Vector3.Lerp(match.controlled.Pos, match.ball.transform.position, 0.3f);
+            Vector3 f = match.controlled != null ? Vector3.Lerp(match.controlled.Pos, match.ball.transform.position, 0.3f) : match.ball.transform.position;
             f.x = Mathf.Clamp(f.x, -7f, 7f);
             f.z = Mathf.Clamp(f.z + 3f, -24f, 24f);
             f.y = 0f;

@@ -38,6 +38,14 @@ namespace Crosse
         // ---- practice field: just you and the goalie, no clock, no score limit ----
         public const string PracticePref = "LacrossePractice";
         public static bool Practice { get { return PlayerPrefs.GetInt(PracticePref, 0) == 1; } }
+        /// <summary>Bot-vs-bot simulation: no human player, optional fast-forward, stats logged by SimStats.</summary>
+        public const string SimPref = "LacrosseSim";
+        public static bool Sim { get { return PlayerPrefs.GetInt(SimPref, 0) == 1 && !Practice; } }
+        const int SimGames = 10;
+        static readonly float[] SimSpeeds = { 1f, 2f, 4f, 8f };
+        int simSpeedIdx = 2;
+        bool simDone;
+        float simNextAt = -1f;
         int pGoals, pShots, pSaves;
         bool pWasShot;
         float pGoalieHoldAt = -1f, pLooseSince = -1f;
@@ -87,6 +95,7 @@ namespace Crosse
                 ball.ResetTo(spot);
                 ballAward = other;
                 awardUntil = Time.time + 2.5f;
+                SimStats.ShotClock(possTeam);
                 Flash("SHOT CLOCK - TURNOVER", 1.5f);
                 Sfx.Play(Sfx.Whistle);
                 possTeam = -1;
@@ -247,6 +256,7 @@ namespace Crosse
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
 
+            if (Sim) { SimStats.ResetRun(); Time.timeScale = SimSpeeds[simSpeedIdx]; }
             FieldBuilder.Build(world, this);
             ball = Ball.Create(world);
             cam = CameraRig.Create(this);
@@ -382,6 +392,7 @@ namespace Crosse
 
         void UpdateControlled()
         {
+            if (Sim) return; // nobody is controlled in a simulation
             Vector3 bp = ball.transform.position;
 
             // manual switch: LB / Q / Tab picks the teammate nearest the ball (other than the current one)
@@ -468,7 +479,8 @@ namespace Crosse
                 return;
             }
             if (Practice) { PracticeUpdate(); return; }
-            if (Controls.RestartPressed()) { Restart(); return; }
+            if (Sim) SimUpdate();
+            else if (Controls.RestartPressed()) { Restart(); return; }
             KeepBallInPlay();
 
             switch (phase)
@@ -506,7 +518,38 @@ namespace Crosse
                     phaseTimer -= Time.deltaTime;
                     if (phaseTimer <= 0f) ResetKickoff();
                     break;
+
+                case Phase.GameOver:
+                    if (Sim && !simDone && Time.time >= simNextAt) { Restart(); }
+                    break;
             }
+        }
+
+        void OnDestroy() { Time.timeScale = 1f; }
+
+        /// <summary>Sim controls: + / - or D-pad right / left change the speed; R / Options start a fresh run once it has finished.</summary>
+        void SimUpdate()
+        {
+            var k = UnityEngine.InputSystem.Keyboard.current;
+            var g = UnityEngine.InputSystem.Gamepad.current;
+            int d = 0;
+            if (k != null && (k.equalsKey.wasPressedThisFrame || k.numpadPlusKey.wasPressedThisFrame || k.periodKey.wasPressedThisFrame)) d = 1;
+            if (k != null && (k.minusKey.wasPressedThisFrame || k.numpadMinusKey.wasPressedThisFrame || k.commaKey.wasPressedThisFrame)) d = -1;
+            if (g != null && g.dpad.right.wasPressedThisFrame) d = 1;
+            if (g != null && g.dpad.left.wasPressedThisFrame) d = -1;
+            if (d != 0)
+            {
+                simSpeedIdx = Mathf.Clamp(simSpeedIdx + d, 0, SimSpeeds.Length - 1);
+                Time.timeScale = SimSpeeds[simSpeedIdx];
+            }
+            if (simDone && Controls.RestartPressed())
+            {
+                SimStats.ResetRun();
+                score[0] = score[1] = 0;
+                simDone = false;
+                Restart();
+            }
+            if (phase == Phase.Playing) SimStats.Possession(ball != null && ball.holder != null && !ball.holder.isGoalie ? ball.holder.team : -1);
         }
 
         public void OnGoal(int defendingTeam)
@@ -530,6 +573,7 @@ namespace Crosse
             int scorer = 1 - defendingTeam;
             bool two = ball.lastKind == Ball.ThrowKind.Shot && ball.shotFromArc && ball.lastThrower != null && ball.lastThrower.team == scorer;
             score[scorer] += two ? 2 : 1;
+            SimStats.Goal(scorer, two);
             Sfx.Play(Sfx.Horn);
             cam.Shake(0.5f);
 
@@ -548,6 +592,21 @@ namespace Crosse
             phase = Phase.GameOver;
             string w = score[0] > score[1] ? "BLUE WINS!" : "ORANGE WINS!";
             banner = w + "\nPress R / Start to play again";
+            if (Sim)
+            {
+                SimStats.EndGame(score[0], score[1], overtime);
+                if (SimStats.games >= SimGames)
+                {
+                    simDone = true;
+                    SimStats.LogRun();
+                    banner = "SIM FINISHED (" + SimStats.games + " games)\nBlue " + SimStats.blueWins + "  -  Orange " + SimStats.orangeWins + "\nR / Options: run again";
+                }
+                else
+                {
+                    banner = w + "\nNext game in a moment";
+                    simNextAt = Time.time + 2.5f;
+                }
+            }
         }
 
         void ResetKickoff()
@@ -571,6 +630,7 @@ namespace Crosse
         {
             score[0] = 0;
             score[1] = 0;
+            if (Sim) SimStats.ResetGame();
             timeLeft = MatchSeconds;
             overtime = false;
             ResetKickoff();
@@ -625,6 +685,14 @@ namespace Crosse
             if (overtime) Shadowed(new Rect(w * 0.5f - 150f, 10f + h / 14f + h / 28f, 300f, h / 30f), "SUDDEN DEATH", smallStyle, new Color(1f, 0.85f, 0.2f));
             }
 
+            if (Sim)
+            {
+                Shadowed(new Rect(0f, h - h / 11f, w, h / 30f), "BOT vs BOT   game " + Mathf.Min(SimStats.games + (simDone ? 0 : 1), SimGames) + " of " + SimGames + "   speed " + SimSpeeds[simSpeedIdx] + "x   (+ / - or D-pad left/right: speed     Esc: menu)   stats in sim_stats.txt",
+                    smallStyle, new Color(0.7f, 0.95f, 1f, 0.95f));
+                var s0 = SimStats.t[0]; var s1 = SimStats.t[1];
+                Shadowed(new Rect(0f, 10f + h / 14f + h / 28f, w, h / 30f), "shots " + s0.shots + "-" + s1.shots + "   saves " + s0.saves + "-" + s1.saves + "   turnovers " + s0.turnovers + "-" + s1.turnovers + "   shot-clock " + s0.shotClockViolations + "-" + s1.shotClockViolations,
+                    smallStyle, new Color(1f, 1f, 1f, 0.85f));
+            }
             Shadowed(new Rect(12f, 8f, 360f, h / 30f), TeamSize + "v" + TeamSize + "   (T / D-pad up: change team size)", smallStyle, new Color(1f, 1f, 1f, 0.8f));
 
             if (!Practice && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie && ball.holder.team == 0)

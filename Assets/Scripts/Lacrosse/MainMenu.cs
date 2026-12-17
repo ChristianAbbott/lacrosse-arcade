@@ -13,10 +13,11 @@ namespace Crosse
         Screen screen = Screen.Main;
         int sel;
         float nextNav;
+        bool pendingSim;
         GUIStyle title, item, sub, hint;
         Texture2D white;
 
-        static string[] MainItems { get { return new[] { "PLAY NOW", "PRACTICE", "CAMERA: " + CameraRig.ModeNames[CameraRig.SavedMode], "QUIT" }; } }
+        static string[] MainItems { get { return new[] { "PLAY NOW", "PRACTICE", "BOT vs BOT SIM", "CAMERA: " + CameraRig.ModeNames[CameraRig.SavedMode], "QUIT" }; } }
         static readonly string[] ModeItems = { "3 v 3", "4 v 4", "5 v 5", "6 v 6", "BACK" };
         static readonly string[] ModeNotes = {
             "Tight and fast. The smallest field.",
@@ -69,16 +70,17 @@ namespace Crosse
             int n = Items.Length;
             if (move != 0) sel = (sel + move + n) % n;
             if (confirm) Activate(sel);
-            if (back && screen == Screen.Mode) { screen = Screen.Main; sel = 0; }
+            if (back && screen == Screen.Mode) { screen = Screen.Main; sel = 0; pendingSim = false; }
         }
 
         void Activate(int i)
         {
             if (screen == Screen.Main)
             {
-                if (i == 0) { screen = Screen.Mode; sel = LacrosseMatch.TeamSize - 3; }
+                if (i == 0) { pendingSim = false; screen = Screen.Mode; sel = LacrosseMatch.TeamSize - 3; }
                 else if (i == 1) Begin(true, LacrosseMatch.TeamSize);
-                else if (i == 2)
+                else if (i == 2) { pendingSim = true; screen = Screen.Mode; sel = LacrosseMatch.TeamSize - 3; }
+                else if (i == 3)
                 {
                     PlayerPrefs.SetInt(CameraRig.ModePref, (CameraRig.SavedMode + 1) % CameraRig.ModeNames.Length);
                     PlayerPrefs.Save();
@@ -94,7 +96,7 @@ namespace Crosse
             }
             else
             {
-                if (i == 4) { screen = Screen.Main; sel = 0; }
+                if (i == 4) { screen = Screen.Main; sel = 0; pendingSim = false; }
                 else Begin(false, 3 + i);
             }
         }
@@ -102,6 +104,7 @@ namespace Crosse
         void Begin(bool practice, int size)
         {
             PlayerPrefs.SetInt(LacrosseMatch.PracticePref, practice ? 1 : 0);
+            PlayerPrefs.SetInt(LacrosseMatch.SimPref, !practice && pendingSim ? 1 : 0);
             PlayerPrefs.SetInt(LacrosseMatch.SizePref, size);
             PlayerPrefs.SetInt(Bootstrap.MenuPref, 0);
             new GameObject("LacrosseMatch").AddComponent<LacrosseMatch>();
@@ -132,11 +135,11 @@ namespace Crosse
             GUI.color = Color.white;
 
             DrawText(new Rect(0f, h * 0.10f, w, h * 0.18f), "LACROSSE", title, new Color(1f, 1f, 1f));
-            DrawText(new Rect(0f, h * 0.27f, w, h * 0.05f), screen == Screen.Main ? "easy to pick up, hard to master" : "choose your game", sub, new Color(1f, 1f, 1f, 0.75f));
+            DrawText(new Rect(0f, h * 0.27f, w, h * 0.05f), screen == Screen.Main ? "easy to pick up, hard to master" : (pendingSim ? "choose the team size to simulate" : "choose your game"), sub, new Color(1f, 1f, 1f, 0.75f));
 
             string[] it = Items;
-            float bw = Mathf.Min(w * 0.6f, h * 0.7f), bh = h * 0.085f, gap = h * 0.02f;
-            float y0 = h * 0.38f;
+            float bw = Mathf.Min(w * 0.6f, h * 0.7f), bh = h * 0.075f, gap = h * 0.018f;
+            float y0 = h * 0.34f;
             for (int i = 0; i < it.Length; i++)
             {
                 var r = new Rect(w * 0.5f - bw * 0.5f, y0 + i * (bh + gap), bw, bh);
@@ -149,6 +152,8 @@ namespace Crosse
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { sel = i; Activate(i); }
             }
             if (screen == Screen.Main && sel == 2)
+                DrawText(new Rect(0f, y0 + it.Length * (bh + gap) + gap, w, h * 0.05f), "Watch two bot teams play 10 games and log stats. + / - changes speed.", sub, new Color(1f, 1f, 1f, 0.85f));
+            if (screen == Screen.Main && sel == 3)
                 DrawText(new Rect(0f, y0 + it.Length * (bh + gap) + gap, w, h * 0.05f),
                     CameraRig.SavedMode == CameraRig.ModeBehind ? "Low camera behind your player. Stick up = away from the camera." : "High view from behind your team. Stick up = toward their goal.",
                     sub, new Color(1f, 1f, 1f, 0.85f));

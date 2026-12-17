@@ -5,7 +5,7 @@ Add to this list whenever you think of something. Mark things done by moving the
 
 ## Next up (agreed 2026-12-17)
 1. [ ] **Integrate the offense AI and plays** (branch `claude/offense-plays`): play-test in the clone, fix what the Console or play shows, then merge into `main`.
-2. [ ] **Bot-vs-bot simulation mode:** both teams are bots, full games run (optionally sped up) and print stats, so the AI can be tuned without a human playing. See "Modes and tools".
+2. [x] **Bot-vs-bot simulation mode:** both teams are bots, full games run (optionally sped up) and print stats, so the AI can be tuned without a human playing. See "Modes and tools". Built on the branch: menu BOT vs BOT SIM, 10 games, stats table (shot quality by distance and a debug overlay still to do).
 3. [ ] **Dodges and fakes** (suggested first of the gameplay features; to confirm with the player).
 4. [ ] Then, in suggested order: face-off battle, clears and rides, penalties and man-up, play behind the net.
 

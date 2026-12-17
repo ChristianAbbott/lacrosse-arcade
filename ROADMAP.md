@@ -11,7 +11,7 @@ Field, goals, shooting, passing, checks, goalie, bots, face-offs, shot clock, me
 
 ## Next up (agreed 2026-12-17)
 1. Integrate the offense AI and plays (play-test branch `claude/offense-plays`, then merge).
-2. Bot-vs-bot simulation mode with stats, to tune the AI.
+2. Bot-vs-bot simulation mode with stats, to tune the AI. (built on the offense branch, untested)
 3. Dodges and fakes, then face-offs, clears and rides, penalties and man-up, play behind the net.
 
 ## Milestone 3: offense skills

@@ -321,6 +321,7 @@ namespace Crosse
 
         void StartPlay(Athlete a, Kind kind, Athlete holder, Vector3 G, Athlete man)
         {
+            SimStats.Play(team, kind);
             Vector3 fwd = Fwd;
             Vector3 doorstep = G - fwd * DoorstepD;
             Vector3[] pts;
