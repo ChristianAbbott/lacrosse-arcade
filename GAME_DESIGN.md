@@ -19,6 +19,12 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 ## Controls (PlayStation; keyboard in brackets)
 Left stick move / aim passes (WASD, mouse). Right stick shoot: pull back to wind up, push forward to release, flick for a quick stick (hold left click, tap = quick). Left stick places the shot in the goal during the short aim window after release. R2 pass or switch player (right click / Q, Tab). Square pass. R1 / Triangle stick check (F). L1 sticks up on defense, set a screen on offense without the ball, or bounce-shot modifier when releasing (V). L2 stance (Ctrl/C). Cross dash (Space). Circle fake (G). L3/R3 stick hand (E). Options restart (R). Share/Create menu (Esc/P). D-pad up team size (T).
 
+## Camera
+Chosen in the main menu (CAMERA item, saved between sessions).
+- **Broadcast:** fixed high view behind your team; stick up = toward their goal.
+- **Behind player:** low camera behind the player you control, looking at the goal you attack (or the ball on defense). Stick up = away from the camera. Shots and passes use the same view.
+More angles (sideline, top-down) were considered and can be added later.
+
 ## Core mechanics
 - **Shooting:** wind-up charges power. After release a short aim window (about 0.14 s quick, 0.2-0.4 s charged) lets the left stick place the shot (across and up the goal). Error radius depends on charge, distance, movement and skill. Too far = falls short.
 - **Bounce shots:** hold L1/V when releasing. The ball skips off the grass; a low shot is harder for the goalie to read.

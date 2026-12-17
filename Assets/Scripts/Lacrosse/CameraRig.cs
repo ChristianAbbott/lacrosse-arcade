@@ -2,15 +2,37 @@ using UnityEngine;
 
 namespace Crosse
 {
-    /// <summary>Fixed-orientation broadcast camera: high behind the human team, easing toward the action.</summary>
+    /// <summary>
+    /// Game camera with two views (picked in the main menu, saved in PlayerPrefs):
+    ///   0 BROADCAST      : fixed direction, high behind the human team, easing toward the action.
+    ///   1 BEHIND PLAYER  : low over-the-shoulder camera behind the player you control. It looks toward the goal you attack
+    ///                      (or toward the ball when you are defending), so it never chases its own tail. Movement is relative to the view.
+    /// </summary>
     public class CameraRig : MonoBehaviour
     {
+        public const string ModePref = "LacrosseCamMode";
+        public const int ModeBroadcast = 0, ModeBehind = 1;
+        public static readonly string[] ModeNames = { "BROADCAST", "BEHIND PLAYER" };
+        public static int SavedMode { get { return Mathf.Clamp(PlayerPrefs.GetInt(ModePref, 0), 0, ModeNames.Length - 1); } }
+
         public Camera Cam;
         public LacrosseMatch match;
+        int mode;
         Vector3 focus;
         Vector3 focusVel;
+        float yaw, yawVel;
+        bool yawInit;
         float shakeUntil;
         float shakeMag;
+
+        /// <summary>Camera heading in degrees (0 = looking down +Z). Always 0 in broadcast view.</summary>
+        public float Yaw { get { return mode == ModeBehind ? yaw : 0f; } }
+
+        /// <summary>Turns a stick / WASD input (x = right, y = up the screen) into a world direction for the current view.</summary>
+        public Vector3 ToWorld(Vector2 m)
+        {
+            return Quaternion.Euler(0f, Yaw, 0f) * new Vector3(m.x, 0f, m.y);
+        }
 
         public void Shake(float seconds)
         {
@@ -24,10 +46,11 @@ namespace Crosse
             go.tag = "MainCamera";
             var rig = go.AddComponent<CameraRig>();
             rig.match = m;
+            rig.mode = SavedMode;
             rig.Cam = go.AddComponent<Camera>();
             rig.Cam.clearFlags = CameraClearFlags.SolidColor;
             rig.Cam.backgroundColor = new Color(0.55f, 0.75f, 0.95f);
-            rig.Cam.fieldOfView = 50f;
+            rig.Cam.fieldOfView = rig.mode == ModeBehind ? 62f : 50f;
             rig.Cam.nearClipPlane = 0.3f;
             rig.Cam.farClipPlane = 200f;
             go.AddComponent<AudioListener>();
@@ -39,7 +62,13 @@ namespace Crosse
         void LateUpdate()
         {
             if (match == null || match.controlled == null || match.ball == null) return;
+            if (mode == ModeBehind) BehindPlayer(); else Broadcast();
+            if (Time.time < shakeUntil)
+                transform.position += Random.insideUnitSphere * shakeMag * ((shakeUntil - Time.time) / 0.4f);
+        }
 
+        void Broadcast()
+        {
             Vector3 f = Vector3.Lerp(match.controlled.Pos, match.ball.transform.position, 0.3f);
             f.x = Mathf.Clamp(f.x, -7f, 7f);
             f.z = Mathf.Clamp(f.z + 3f, -24f, 24f);
@@ -48,8 +77,41 @@ namespace Crosse
             focus = Vector3.SmoothDamp(focus, f, ref focusVel, 0.25f);
             transform.position = focus + new Vector3(0f, 17f, -14f);
             transform.LookAt(focus + Vector3.up * 0.5f);
-            if (Time.time < shakeUntil)
-                transform.position += Random.insideUnitSphere * shakeMag * ((shakeUntil - Time.time) / 0.4f);
+        }
+
+        void BehindPlayer()
+        {
+            Athlete p = match.controlled;
+            Vector3 pp = p.Pos; pp.y = 0f;
+            Vector3 ballP = match.ball.transform.position; ballP.y = 0f;
+            Vector3 goal = match.GoalPos(1 - p.team); goal.y = 0f;
+
+            // what the camera looks toward: the goal when you (or a teammate) have the ball, the ball when you are defending
+            Vector3 target;
+            if (p.HasBall) target = goal;
+            else if (match.ball.holder != null && match.ball.holder.team == p.team) target = Vector3.Lerp(goal, ballP, 0.35f);
+            else target = ballP;
+
+            Vector3 d = target - pp;
+            d.y = 0f;
+            if (!yawInit)
+            {
+                yaw = d.sqrMagnitude > 0.01f ? Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg : (p.team == 0 ? 0f : 180f);
+                yawInit = true;
+            }
+            else if (d.sqrMagnitude > 16f) // closer than 4 m: hold the heading so the view doesn't spin
+            {
+                float want = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                yaw = Mathf.SmoothDampAngle(yaw, want, ref yawVel, 0.4f);
+            }
+
+            focus = Vector3.SmoothDamp(focus, pp, ref focusVel, 0.10f);
+            Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            Vector3 pos = focus - fwd * 8.5f + Vector3.up * 5.4f;
+            pos.x = Mathf.Clamp(pos.x, -LacrosseMatch.HalfWid - 4f, LacrosseMatch.HalfWid + 4f);
+            pos.z = Mathf.Clamp(pos.z, -LacrosseMatch.HalfLen - 5f, LacrosseMatch.HalfLen + 5f);
+            transform.position = pos;
+            transform.LookAt(focus + fwd * 7f + Vector3.up * 1.0f);
         }
     }
 }

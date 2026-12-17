@@ -16,7 +16,7 @@ namespace Crosse
         GUIStyle title, item, sub, hint;
         Texture2D white;
 
-        static readonly string[] MainItems = { "PLAY NOW", "PRACTICE", "QUIT" };
+        static string[] MainItems { get { return new[] { "PLAY NOW", "PRACTICE", "CAMERA: " + CameraRig.ModeNames[CameraRig.SavedMode], "QUIT" }; } }
         static readonly string[] ModeItems = { "3 v 3", "4 v 4", "5 v 5", "6 v 6", "BACK" };
         static readonly string[] ModeNotes = {
             "Tight and fast. The smallest field.",
@@ -78,6 +78,11 @@ namespace Crosse
             {
                 if (i == 0) { screen = Screen.Mode; sel = LacrosseMatch.TeamSize - 3; }
                 else if (i == 1) Begin(true, LacrosseMatch.TeamSize);
+                else if (i == 2)
+                {
+                    PlayerPrefs.SetInt(CameraRig.ModePref, (CameraRig.SavedMode + 1) % CameraRig.ModeNames.Length);
+                    PlayerPrefs.Save();
+                }
                 else
                 {
 #if UNITY_EDITOR
@@ -143,6 +148,10 @@ namespace Crosse
                 DrawText(r, it[i], item, on ? new Color(0.1f, 0.1f, 0.1f) : Color.white);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { sel = i; Activate(i); }
             }
+            if (screen == Screen.Main && sel == 2)
+                DrawText(new Rect(0f, y0 + it.Length * (bh + gap) + gap, w, h * 0.05f),
+                    CameraRig.SavedMode == CameraRig.ModeBehind ? "Low camera behind your player. Stick up = away from the camera." : "High view from behind your team. Stick up = toward their goal.",
+                    sub, new Color(1f, 1f, 1f, 0.85f));
             if (screen == Screen.Mode && sel < 4)
                 DrawText(new Rect(0f, y0 + it.Length * (bh + gap) + gap, w, h * 0.05f), ModeNotes[sel], sub, new Color(1f, 1f, 1f, 0.85f));
 

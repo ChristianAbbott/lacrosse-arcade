@@ -3,6 +3,8 @@
 Newest first. Add a line for every change that affects play, code structure or art.
 
 ## 2026-12-16
+- Camera: new BEHIND PLAYER view (low, over the shoulder, looks toward the goal you attack, or the ball when defending). Pick it in the main menu (CAMERA item); BROADCAST stays the default. Stick movement is now relative to the camera view.
+- Fix: scene reloads (Esc back to the menu, team-size change) left an empty scene because the startup hook only ran once. `Bootstrap` now rebuilds on every scene load.
 - Repo created and published (README, scripts, project settings, packages, scene).
 - Added `AGENTS.md`, `GAME_DESIGN.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `ART_DIRECTION.md`, `CHANGELOG.md`.
 - Ideas list rewritten with everything built and wanted.

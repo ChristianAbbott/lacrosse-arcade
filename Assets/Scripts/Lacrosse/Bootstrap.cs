@@ -16,6 +16,9 @@ namespace Crosse
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void TuneInput()
         {
+            // AfterSceneLoad below only fires once at startup; listen to every scene load so a reload (back to menu, team size) rebuilds the game.
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
             try
             {
                 var st = UnityEngine.InputSystem.InputSystem.settings;
@@ -26,6 +29,8 @@ namespace Crosse
             }
             catch (System.Exception e) { Debug.LogWarning("[Lacrosse] input tuning: " + e.Message); }
         }
+
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode) { Init(); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Init()

@@ -586,7 +586,7 @@ namespace Crosse
         Vector3 HumanControl(float dt)
         {
             Vector2 m = Controls.Move();
-            Vector3 dir = new Vector3(m.x, 0f, m.y);
+            Vector3 dir = match.cam != null ? match.cam.ToWorld(m) : new Vector3(m.x, 0f, m.y); // stick is relative to the camera view
 
             // passes go where the left stick points (like the NHL games); with no stick input, the way you're running.
             // Keyboard + mouse: the cursor aims passes.

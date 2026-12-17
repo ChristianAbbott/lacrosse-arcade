@@ -20,7 +20,7 @@ Field, goals, shooting, passing, checks, goalie, bots, face-offs, shot clock, me
 - Fast-break outlet after saves
 
 ## Milestone 5: look and camera
-- Selectable camera angles
+- Selectable camera angles (broadcast and behind player done; tune distance/height, more angles later)
 - Art pass: players, equipment, field (see `ART_DIRECTION.md`)
 - Animation polish
 

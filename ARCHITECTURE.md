@@ -15,7 +15,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Ball` | Physics ball, bounce shots (manual bounce in `FixedUpdate`), pickup state |
 | `Goal` | Goal geometry and scoring trigger. Public consts `GoalHalfW`, `GoalHeight` |
 | `AimGuide` | Billboard ring in the goal plane showing the shot target |
-| `CameraRig` | Game camera (angles to be added) |
+| `CameraRig` | Two views (`PlayerPrefs LacrosseCamMode`: 0 broadcast, 1 behind player). `ToWorld(stick)` converts stick input to world movement for the current view; `Athlete.HumanControl` uses it |
 | `Controls` | All input in one place: sticks, buttons, keyboard/mouse, menu and team-size actions |
 | `Mats`, `Sfx` | Cached materials; generated sound effects |
 | `MainMenu` | IMGUI menu: Play Now (3v3-6v6), Practice, Quit |

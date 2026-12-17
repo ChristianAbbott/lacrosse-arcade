@@ -24,7 +24,7 @@ Add to this list whenever you think of something. Mark things done by moving the
 - [ ] **Fast-break outlet after saves:** the goalie gets a short window to throw a quick outlet pass, and the defense pushes up the field in a clear.
 
 ### Visuals and feel
-- [ ] **Camera angles:** several selectable angles (to discuss with the player). Include a low close-up debug camera for checking animations.
+- [ ] **More camera angles:** sideline and top-down views if wanted, plus a low close-up debug camera. (Broadcast and behind-player are done; tune the behind-player distance and height after play-testing.)
 - [ ] **Stick tilt on the model:** hold the stick on a diagonal like in the reference photos, so the hands and stick look more natural. Elbows and hands are too small to judge from the current high, far camera.
 - [ ] **Graphics pass with another agent:** art goes in `Assets/Art/` and shaders in `Assets/Shaders/`; code stays in `Assets/Scripts/`.
 - [ ] **Move and shot animation polish:** keep improving the throw whip, pass motion and follow-through.
@@ -108,6 +108,9 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 - Guard pose from the goalie tutorial: shoulder-width feet, slight knee bend, stick upright above the shoulder, hands about 14 inches apart, square to the ball, stepping out to cut the angle, and playing the pipe at sharp angles
 - A bigger, wider stick head like a real goalie stick
 - Clears to open teammates
+
+### Camera
+- Behind-player view picked from the main menu (CAMERA item), with camera-relative movement
 
 ### Look and sound
 - Players have a helmet and cage, shoulder pads, shorts, socks, cleats and gloves
