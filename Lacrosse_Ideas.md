@@ -14,7 +14,8 @@ Add to this list whenever you think of something. Mark things done by moving the
 ### Offense
 - [ ] **Right-stick dodges and fakes:** split, face, roll, bull, swim dodges, an L1 modifier, combos, fake taps, and bots that react to them.
 - [ ] **"To and through" passing:** pass quality depends on how the passer and receiver are moving, planted passes are telegraphed, the left stick picks the receiver, bots cut toward the carrier, and the receiver is highlighted.
-- [ ] **More bot offense sets:** V-cut, backdoor cut, isolation (the screen-and-roll set is built).
+- [ ] **D-pad play calling (offense):** call a simple play with the D-pad and the bots run it. Plays are defined by roles in priority order so they scale from 3v3 to 6v6. Draft: Up = isolation/clear-out, Right = two-man game (screen and roll), Left = motion/backdoor, Down = reset. Reference sets: 2-2-2 from X with scissor cuts, 4-2 umbrella, 3 high pairs, motion triggers (dodge-and-read), man-up 4-man wheel. Formations: 6v6 2-2-2, 5v5 1-4-1 or 2-2-1, 4v4 2-2, 3v3 triangle.
+- [ ] **More bot offense sets:** isolation and the named sets above (V-cut, backdoor and clear-out cuts and spread spacing are built but untested).
 - [ ] **Quick-stick shots:** catch and shoot in one motion without stopping.
 - [ ] **Shot variety:** more shot types beyond overhand, quick stick and bounce (for example sidearm and underhand), each with its own wind-up and accuracy.
 
@@ -131,6 +132,10 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 - Guard pose from the goalie tutorial: shoulder-width feet, slight knee bend, stick upright above the shoulder, hands about 14 inches apart, square to the ball, stepping out to cut the angle, and playing the pipe at sharp angles
 - A bigger, wider stick head like a real goalie stick
 - Clears to open teammates
+
+### Bot offense (branch claude/offense-plays, untested)
+- Spread spacing: off-ball bots hold spots around the cage instead of following the carrier
+- V-cut, backdoor cut (slip behind a ball-watching defender), clear-out cut (clear the carrier's lane); carrier passes to open cutters; HUD shows the play
 
 ### Camera
 - Behind-player view picked from the main menu (CAMERA item), with camera-relative movement

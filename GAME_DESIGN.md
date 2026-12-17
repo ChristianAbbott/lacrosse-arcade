@@ -19,6 +19,19 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 ## Controls (PlayStation; keyboard in brackets)
 Left stick move / aim passes (WASD, mouse). Right stick shoot: pull back to wind up, push forward to release, flick for a quick stick (hold left click, tap = quick). Left stick places the shot in the goal during the short aim window after release. R2 pass or switch player (right click / Q, Tab). Square pass. R1 / Triangle stick check (F). L1 sticks up on defense, set a screen on offense without the ball, or bounce-shot modifier when releasing (V). L2 stance (Ctrl/C). Cross dash (Space). Circle fake (G). L3/R3 stick hand (E). Options restart (R). Share/Create menu (Esc/P). D-pad up team size (T).
 
+## Bot offense
+- **Spacing:** off-ball bots hold spots around the cage: wings outside the arch, a crease/doorstep spot, the top, and low wings. The number of spots matches the number of players (2 to 5 off-ball). They drift slightly so defenders must keep moving.
+- **V-cut:** a tightly guarded player steps toward the cage, plants, and breaks out toward the ball.
+- **Backdoor cut:** if his defender is watching the ball (between him and the ball) or nobody picked him up after a slide, he sells a step toward the ball, slips behind the defender and finishes at the doorstep.
+- **Clear-out cut:** if the carrier is pressed and a teammate is in his path, that teammate runs through the front of the crease to the weak side, taking his defender (and help) with him so the carrier has room to dodge.
+- **Passing:** the carrier passes to a cutter who has made his move, has no defender within about 2.3 m and a clean lane. The pass leads the cutter.
+- Screens and rolls (see Core mechanics) still run first for the nearest support player.
+
+### Planned: play calling on the D-pad (not built)
+The human on offense will call a simple play with the D-pad; the bot teammates run it. Plays are written in terms of roles, not people, so they scale from 3v3 (2 off-ball) to 6v6 (5 off-ball): each play lists roles in priority order (e.g. DODGER, CLEARER, CREASE, WEAK-SIDE, TOP) and uses the first N for the number of off-ball players. Roles are matched to bots by proximity, like the spots in `OffenseBrain`.
+Draft mapping: **Up** = isolation / clear-out (everyone clears the carrier's side, he goes 1v1); **Right** = two-man game (nearest teammate screens, then rolls); **Left** = motion / backdoor cuts (weak side cuts, strong side circles); **Down** = reset (spread to the wings, outlet to the top, hold the ball).
+Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two on the wings/middle, two up top, including the carrier); 5v5 = 1-4-1 or 2-2-1; 4v4 = 2-2 (two behind/crease, two up top); 3v3 = triangle (top plus two wings, one cutting to the crease). Named sets from the notes to add later: 2-2-2 from X with scissor cuts, 4-2 umbrella, 3 high pairs, motion triggers (dodge-and-read), man-up 4-man wheel.
+
 ## Camera
 Chosen in the main menu (CAMERA item, saved between sessions).
 - **Broadcast:** fixed high view behind your team; stick up = toward their goal.

@@ -30,6 +30,8 @@ namespace Crosse
         float screenEndAt, screenCooldownAt;
         public float rollUntil;               // after a screen the screener rolls to the cage
         public bool IsScreen { get { return screening && Time.time - screenSince > 0.25f; } }
+        /// <summary>Setting a screen or rolling off one: the offense brain leaves this player to the screen code.</summary>
+        public bool Busy { get { return screenActive || Time.time < rollUntil; } }
         public bool Screened { get { return Time.time < screenedUntil; } }
 
         public Transform stickRig;
@@ -1394,9 +1396,15 @@ namespace Crosse
 
                 if (Time.time >= nextDecisionAt && Time.time - pickupTime > 0.55f)
                 {
+                    Athlete cutter = match.offense != null ? match.offense[team].CutterOpen(this) : null;
                     if (dGoal < shootDist && Mathf.Abs(Pos.x) < 9f)
                     {
                         AiShoot(enemyGoal);
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                    else if (cutter != null && Random.value < 0.85f)
+                    {
+                        PassTo(cutter); // a teammate has cut open: hit him in stride
                         nextDecisionAt = Time.time + 0.5f;
                     }
                     else if (roller != null && Random.value < 0.8f && LaneOpenTo(roller))
@@ -1423,6 +1431,7 @@ namespace Crosse
                 // support the carrier
                 Vector3 c = holder.Pos;
                 Vector3 spot;
+                bool sprint = false;
                 if (holder.isGoalie)
                 {
                     // the goalie has the ball: spread wide and get open as an outlet
@@ -1441,6 +1450,13 @@ namespace Crosse
                     }
                 }
                 else if (AiScreenWork(holder, enemyGoal, fwd, out spot)) { }
+                else if (match.offense != null)
+                {
+                    // team offense: hold a spot around the cage, or run a cut (V-cut, backdoor, clear-out)
+                    OffenseBrain.Job job = match.offense[team].Get(this, holder);
+                    spot = job.spot;
+                    sprint = job.sprint;
+                }
                 else
                 {
                     // spread around the carrier: alternate sides, each next one a bit deeper and wider. The third man takes the far side.
@@ -1453,7 +1469,13 @@ namespace Crosse
                 }
                 spot.x = Mathf.Clamp(spot.x, -(LacrosseMatch.HalfWid - 3f), LacrosseMatch.HalfWid - 3f);
                 spot.z = Mathf.Clamp(spot.z, -(LacrosseMatch.GoalZ + 1f), LacrosseMatch.GoalZ + 1f);
-                move = Arrive(Pos, spot);
+                if (sprint)
+                {
+                    Vector3 toSpot = spot - Pos;
+                    toSpot.y = 0f;
+                    move = toSpot.sqrMagnitude > 0.09f ? toSpot.normalized : Vector3.zero; // cutting: full speed
+                }
+                else move = Arrive(Pos, spot);
                 if (move.sqrMagnitude > 0.01f) facing = move.normalized;
             }
             else if (holder != null)

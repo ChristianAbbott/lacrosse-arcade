@@ -17,7 +17,8 @@ Field, goals, shooting, passing, checks, goalie, bots, face-offs, shot clock, me
 ## Milestone 3: offense skills
 - Right-stick dodges and fakes (split, face, roll, bull, swim) with combos
 - "To and through" passing and receiver highlight
-- More bot offense sets (V-cut, backdoor, isolation)
+- More bot offense sets: V-cut, backdoor and clear-out cuts are built (branch `claude/offense-plays`, needs play-testing); isolation and named sets still to do
+- D-pad play calling for the human on offense, scaling from 3v3 to 6v6 (design in `GAME_DESIGN.md`)
 
 ## Milestone 4: game flow and realism
 - Face-off battle, clears and rides, penalties and man-up (check PLL rulebook numbers), play behind the net

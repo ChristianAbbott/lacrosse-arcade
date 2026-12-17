@@ -33,6 +33,7 @@ namespace Crosse
         public Athlete controlled;
         float playStartedAt;
         [System.NonSerialized] public TeamDefense[] defense;
+        [System.NonSerialized] public OffenseBrain[] offense;
 
         // ---- practice field: just you and the goalie, no clock, no score limit ----
         public const string PracticePref = "LacrossePractice";
@@ -227,6 +228,7 @@ namespace Crosse
         {
             Application.targetFrameRate = 120;
             defense = new TeamDefense[] { new TeamDefense(this, 0), new TeamDefense(this, 1) };
+            offense = new OffenseBrain[] { new OffenseBrain(this, 0), new OffenseBrain(this, 1) };
             ConfigureInput();
             Sfx.Init(gameObject);
 
@@ -627,6 +629,13 @@ namespace Crosse
 
             if (!Practice && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie && ball.holder.team == 0)
                 Shadowed(new Rect(12f, 8f + h / 30f, 460f, h / 30f), "Orange defense: " + defense[1].ModeLabel, smallStyle, new Color(1f, 0.75f, 0.35f, 0.95f));
+
+            if (!Practice && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie)
+            {
+                string play = offense[ball.holder.team].PlayLabel;
+                if (play.Length > 0)
+                    Shadowed(new Rect(12f, 8f + h / 15f, 460f, h / 30f), (ball.holder.team == 0 ? "Blue" : "Orange") + " play: " + play, smallStyle, new Color(0.7f, 0.95f, 1f, 0.95f));
+            }
 
             // banner
             if (!string.IsNullOrEmpty(banner))

@@ -11,6 +11,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `LacrosseMatch` | Match flow: face-offs, score, shot clock, out of bounds (`PlaceAwardee`, `nextOutCheck`), goal guard, HUD, practice mode, team size and field dimensions |
 | `FieldBuilder` | Builds field, lines, goals, stands, crowd, ad boards, pylons, apron, fog from primitives |
 | `Athlete` | One player or goalie: movement, stance, stick, checks, shooting state machine, throw animation, screens, goalie model and logic, bot AI |
+| `OffenseBrain` | One per team. Gives each off-ball bot a spot around the cage (`SlotDefs`, scaled to field width and team size) and launches one cut at a time (V-cut, backdoor, clear-out) by reading the defense roles from `TeamDefense`. `Get(athlete, holder)` returns a `Job` (spot, sprint); `CutterOpen(passer)` returns an open cutter to pass to |
 | `TeamDefense` | One per team. Assigns defenders, picks press/force/soft, slides, rotation, switches on screens |
 | `Ball` | Physics ball, bounce shots (manual bounce in `FixedUpdate`), pickup state |
 | `Goal` | Goal geometry and scoring trigger. Public consts `GoalHalfW`, `GoalHeight` |
