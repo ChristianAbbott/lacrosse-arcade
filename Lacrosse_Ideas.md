@@ -1,17 +1,44 @@
 # Lacrosse game: ideas and to-do list
 
-Style goal: quick to learn, hard to master (like Just Volleyball), but with the real skills a lacrosse player has.
+Style goal: quick to learn, hard to master (like Just Volleyball), but with the real skills a lacrosse player has. Follow PLL rules as closely as possible while staying arcadey.
 Add to this list whenever you think of something. Mark things done by moving them to "Done".
 
 ## Ideas not built yet
 
-- [ ] **Penalty box / man-up:** a hard hit to the head or repeated fouls send a player off for 30 s, and the other team plays a man up. (Right now a foul from behind only freezes the checker for 1.5 s.)
-- [ ] **Bounce shots:** aim low and the ball skips off the grass. A low shot should beat the goalie more often than a high one.
+### Offense
+- [ ] **Right-stick dodges and fakes:** split, face, roll, bull, swim dodges, an L1 modifier, combos, fake taps, and bots that react to them.
+- [ ] **"To and through" passing:** pass quality depends on how the passer and receiver are moving, planted passes are telegraphed, the left stick picks the receiver, bots cut toward the carrier, and the receiver is highlighted.
+- [ ] **More bot offense sets:** V-cut, backdoor cut, isolation (the screen-and-roll set is built).
 - [ ] **Quick-stick shots:** catch and shoot in one motion without stopping.
-- [ ] **Coordinated slides:** a second defender steps up when the carrier beats his man, leaving the open man a good look. (Bots only do a simple version now.)
-- [ ] **Fast-break outlet after saves:** the goalie gets a short window to throw a quick outlet pass, and the defense pushes up the field in a clear.
+- [ ] **Shot variety:** more shot types beyond overhand, quick stick and bounce (for example sidearm and underhand), each with its own wind-up and accuracy.
+
+### Defense
+- [ ] **Penalty box / man-up:** a hard hit to the head or repeated fouls send a player off for 30 s, and the other team plays a man up. (Right now a foul from behind only freezes the checker for 1.5 s.)
 - [ ] **More fouls with whistles:** pushes, slashes, illegal screens.
-- [ ] **Stick tilt on the model:** hold the stick on a diagonal like in the reference photos, so the hands and stick look more natural.
+- [ ] **Better slide timing:** read the dodger's speed and angle, and recover to the open man faster.
+
+### Goalie
+- [ ] **Leg and body blocks:** save with the pads and body, including the five-hole gap between the legs.
+- [ ] **Short steps and hip turns:** the goalie shuffles and turns the hips to face the ball instead of sliding.
+- [ ] **Leaving the crease to clear:** step out to scoop a loose ball or start a clear.
+- [ ] **Fast-break outlet after saves:** the goalie gets a short window to throw a quick outlet pass, and the defense pushes up the field in a clear.
+
+### Visuals and feel
+- [ ] **Camera angles:** several selectable angles (to discuss with the player). Include a low close-up debug camera for checking animations.
+- [ ] **Stick tilt on the model:** hold the stick on a diagonal like in the reference photos, so the hands and stick look more natural. Elbows and hands are too small to judge from the current high, far camera.
+- [ ] **Graphics pass with another agent:** art goes in `Assets/Art/` and shaders in `Assets/Shaders/`; code stays in `Assets/Scripts/`.
+- [ ] **Move and shot animation polish:** keep improving the throw whip, pass motion and follow-through.
+
+### Modes and tools
+- [ ] **Practice mode dummies:** a dummy defender and teammate in the practice field, so passes and dodges can be practiced too.
+- [ ] **"Where to change what" guide** for tuning, kept in the README.
+- [ ] **AGENTS.md** telling other AI agents who owns which folder and where the design rules are.
+
+### Open bugs to confirm
+- [ ] Repeated goal right after a face-off: the cause was never found. A guard now ignores goals in the first 4 s after kickoff when nobody threw the ball, and every goal logs a Debug line. Watch for it.
+- [ ] Out-of-bounds whistle spam: the fix (the awarded player is placed on the field, 1.5 s cooldown) is not yet confirmed by the player.
+- [ ] Input event-buffer error fix (`maxEventBytesPerUpdate = 0`): not yet confirmed.
+- [ ] How the throw animation, goalie guard pose and screens look in real play.
 
 ## Tuning numbers (where to change feel)
 
@@ -19,23 +46,74 @@ Add to this list whenever you think of something. Mark things done by moving the
 |---|---|---|
 | Shot clock length | `LacrosseMatch.ShotClockSecs` | 30 s |
 | Points to win | `LacrosseMatch.WinScore` | 7 |
-| Two-point arch radius | `LacrosseMatch.ArchR` | 7.5 m |
-| Goal size (square) | `FieldBuilder` GoalHalfW / GoalHeight | 2.4 m x 2.4 m |
+| Two-point arch radius | `LacrosseMatch.ArchR` | 9.5 m |
+| Team size | `LacrosseMatch.TeamSize` (PlayerPrefs `LacrosseTeamSize`) | 3 to 6 per side |
+| Field half width | `LacrosseMatch.HalfWid` | 19 + (n-3) x 2.5 m |
+| Field half length | `LacrosseMatch.HalfLen` | 32 + (n-3) x 2 m |
+| Goal plane | `LacrosseMatch.GoalZ` | HalfLen - 7 |
+| Goal size (square) | `Goal` GoalHalfW / GoalHeight | 2.4 m x 2.4 m, depth 2.3 m |
 | Bot skill | `LacrosseMatch.botSkill` | 0.6 |
-| Goalie catch reach | `Athlete.TryPickup` (goalie) | 0.42 / 0.6 / 1.0 m |
+| Shot aim window after release | `Athlete` shooting state | about 0.14 s quick, 0.2 to 0.4 s charged |
+| Shot error radius, power and range | `Athlete.ShotErrorMeters`, `FireShot` | too far = falls short |
+| Throw release delay | `Athlete.Throw` | pass 0.11 s, quick or bot shots 0.07 s, charged 0 |
+| Bounce shot | `Ball` BounceUp / BounceFwd | 0.72 / 0.88 |
+| Defense mode choice | `TeamDefense.Mode` | by carrier distance to goal plus a per-possession aggression |
+| Rotation stickiness | `TeamDefense` re-pairing | 1.2 m |
+| Screen length for bots | `Athlete.AiScreenWork` | screen 3.2 s, then roll to the cage 1.8 s |
+| Goalie reaction | `Athlete` goalie | 0.2 to 0.42 s (+0.12 s on bounce shots) |
+| Goalie accuracy noise | `Athlete` goalie | dominant side 0.55x, off side 1.4x |
+| Goalie catch radius | `Athlete.TryPickup` (goalie) | x1.2 stick side, x0.85 off side |
+| Goalie hand | `Athlete.rightHanded` | 80% right-handed, fixed |
+| Goalie step-out | `Athlete` goalie | 0.9 to 2.0 m from the line |
 | Stance speeds | `Athlete.Locomote` | forward 7.8, side 5.9, back-pedal 5.0 |
 | Stick check strip chance | `Athlete.ResolveStickCheck` | 40% (52% from the stance) |
 | Run turn rate | `Athlete.Locomote` | 520 to 210 deg/s |
+| Out-of-bounds check cooldown | `LacrosseMatch.nextOutCheck` | 1.5 s |
+| Goal guard after kickoff | `LacrosseMatch` | ignores no-thrower goals for 4 s |
+
+## Controls (PlayStation first)
+
+Left stick move and aim passes. Right stick shoot: pull back to wind up, push forward to release, flick for a quick stick, then the left stick places the shot in the goal during the short aim window. R2 pass (or switch player when you don't have the ball), Square pass, R1 or Triangle stick check, L1 sticks up on defense, set a screen on offense without the ball, or the bounce-shot modifier when releasing, L2 stance, Cross dash, Circle fake, L3 or R3 stick hand, Options restart, Share or Create back to the menu, D-pad up cycles team size.
+Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V sticks up, screen or bounce, F check, Q or Tab switch, Ctrl or C stance, Space dash, G fake, E hand, P or Esc menu, T team size, R restart.
 
 ## Done
 
-- Square PLL-style goal, crease, white-line field, two-point arch
-- Twin-stick aim, charge-and-release shooting, stick hand switch
-- Knockdowns and yard sales
-- Defensive stance, manual stick checks, sticks-up blocks
-- Out-of-bounds possession rules (pass vs shot, carrier out of bounds)
-- Goalie clears to open teammates
-- Face-offs, shot clock, ground-ball scoops and scrums, cradling, pocket passes
+### Field and rules
+- Square PLL-style goal, crease, white-line field, two-point arch (now 9.5 m)
+- Face-offs, shot clock, sudden death, ground-ball scoops and scrums
+- Out-of-bounds possession rules (pass vs shot, carrier out of bounds), with the awarded player placed on the field and a longer whistle cooldown
 - Foul for a body check from behind
-- Generated sound effects (whistle, crack, hit, horn, whoosh)
+- Field size grows with team size: 3v3 up to 6v6, plus a wider and longer field for each step
+- Main menu: Play Now (3v3, 4v4, 5v5, 6v6), Practice, Quit. Works with controller, keyboard and mouse. Esc or Share returns to the menu.
+- Practice field: just you and the opposing goalie, no clock, automatic reset after a goal, a save or a dead ball, a stats readout for goals, saves and shots
+
+### Offense and shooting
+- Twin-stick aim, NHL-style shooting: pull back to wind up, push forward to release, flick for a quick stick, then place the shot in the goal with the left stick during a short aim window, with a ring in the goal showing the target
+- Shot error, power and range: a shot from too far falls short
+- Bounce shots: hold L1 or V when releasing; the ball skips off the grass
+- Throw and pass animation: the stick cocks back, whips through and follows through, with a torso twist, and the release is delayed a little so passes and shots look natural
+- Stick hand switch
+- Screens: a player without the ball can set a screen that slows and blocks defenders; bots set screens for the carrier and roll to the cage, and the carrier uses the screen and passes to the roller
+- Cradling and pocket passes
+- Knockdowns and yard sales
+
+### Defense
+- Defensive stance, manual stick checks, sticks-up blocks
+- Team defense: the on-ball defender plays press, force or soft depending on the carrier's distance to goal; teammates pick up the nearest uncovered attacker, slide and rotate; a screened defender switches with a teammate; when defenders are short the least dangerous attacker is left open
+- The HUD shows the defense mode
+
+### Goalie
+- Fixed dominant hand, no switching
+- Reads the ball path with gravity, drag and bounce, reaches the predicted point with noise and a reaction time, and stands taller or lower to cut the angle
+- Guard pose from the goalie tutorial: shoulder-width feet, slight knee bend, stick upright above the shoulder, hands about 14 inches apart, square to the ball, stepping out to cut the angle, and playing the pipe at sharp angles
+- A bigger, wider stick head like a real goalie stick
+- Clears to open teammates
+
+### Look and sound
+- Players have a helmet and cage, shoulder pads, shorts, socks, cleats and gloves
+- Field with stands and a colored crowd, ad boards, corner pylons, a darker apron and fog
+- Generated sound effects (whistle, crack, hit, horn, whoosh, crowd)
 - Directional running, back-pedal and side shuffle
+
+### Project
+- GitHub repository `ChristianAbbott/lacrosse-arcade` (public), with README, scripts, project settings and this file
