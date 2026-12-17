@@ -701,6 +701,9 @@ namespace Crosse
                 line2 = "Defense - Ctrl: Stance + back-pedal   F: Stick check   V: Sticks up / set screen      Space: Dash   Q: Switch   E: Hand   R: Restart";
             }
 
+            if (CameraRig.SavedMode == CameraRig.ModeBehind)
+                line2 += pad ? "   R Stick left/right: look around" : "   Left/Right arrows: look around";
+
             float barH = lineH * 3f + 10f;
             GUI.color = new Color(0f, 0f, 0f, 0.45f);
             GUI.DrawTexture(new Rect(0f, h - barH, w, barH), Texture2D.whiteTexture);

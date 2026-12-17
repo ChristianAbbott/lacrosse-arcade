@@ -20,13 +20,15 @@ namespace Crosse
         int mode;
         Vector3 focus;
         Vector3 focusVel;
-        float yaw, yawVel;
+        float yaw, yawVel;       // automatic heading (toward the goal or the ball)
+        float yawOffset;         // look-around turn added by the player (right stick left/right)
+        float lastTurnAt = -99f;
         bool yawInit;
         float shakeUntil;
         float shakeMag;
 
         /// <summary>Camera heading in degrees (0 = looking down +Z). Always 0 in broadcast view.</summary>
-        public float Yaw { get { return mode == ModeBehind ? yaw : 0f; } }
+        public float Yaw { get { return mode == ModeBehind ? yaw + yawOffset : 0f; } }
 
         /// <summary>Turns a stick / WASD input (x = right, y = up the screen) into a world direction for the current view.</summary>
         public Vector3 ToWorld(Vector2 m)
@@ -105,8 +107,22 @@ namespace Crosse
                 yaw = Mathf.SmoothDampAngle(yaw, want, ref yawVel, 0.4f);
             }
 
+            // look-around: the player can turn the view with the right stick; it eases back to the goal / ball view after a pause,
+            // and snaps back while a shot is being taken so the shot target lines up with the goal
+            float dt = Time.deltaTime;
+            bool shooting = p.shotPhase != Athlete.ShotPhase.None;
+            float turn = shooting ? 0f : Controls.CameraTurn(p.HasBall);
+            if (Mathf.Abs(turn) > 0.01f)
+            {
+                yawOffset += turn * 150f * dt;
+                lastTurnAt = Time.time;
+            }
+            else if (shooting) yawOffset = Mathf.MoveTowardsAngle(yawOffset, 0f, 420f * dt);
+            else if (Time.time - lastTurnAt > 2f) yawOffset = Mathf.MoveTowardsAngle(yawOffset, 0f, 70f * dt);
+            yawOffset = Mathf.DeltaAngle(0f, yawOffset);
+
             focus = Vector3.SmoothDamp(focus, pp, ref focusVel, 0.10f);
-            Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            Vector3 fwd = Quaternion.Euler(0f, yaw + yawOffset, 0f) * Vector3.forward;
             Vector3 pos = focus - fwd * 8.5f + Vector3.up * 5.4f;
             pos.x = Mathf.Clamp(pos.x, -LacrosseMatch.HalfWid - 4f, LacrosseMatch.HalfWid + 4f);
             pos.z = Mathf.Clamp(pos.z, -LacrosseMatch.HalfLen - 5f, LacrosseMatch.HalfLen + 5f);

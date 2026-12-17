@@ -3,6 +3,7 @@
 Newest first. Add a line for every change that affects play, code structure or art.
 
 ## 2026-12-16
+- Camera: look-around in the behind-player view. Right stick left/right (or Left/Right arrow keys) turns the view; with the ball only a mostly sideways push counts so shooting is not affected. It eases back to the goal/ball view after 2 s, and snaps back during a shot. Hint added to the bottom bar.
 - Art preview branch: rigged the approved Base Player v1.1, added editable Blender source plus reduced skinned FBX, and added an opt-out art-side runtime pose adapter with team colors. Goalie, stick/ball systems, colliders and gameplay scripts unchanged. Unity editor verification pending.
 - Fix: the repo was missing the URP render pipeline assets (`Assets/SourceFiles/Settings/`: PC/Mobile pipeline and renderer assets, global settings, volume profiles) that `ProjectSettings/GraphicsSettings.asset` points to. A fresh clone rendered without URP, so players and the field could look pink or missing. Added them. If you cloned earlier, run `git pull`.
 - Camera: new BEHIND PLAYER view (low, over the shoulder, looks toward the goal you attack, or the ball when defending). Pick it in the main menu (CAMERA item); BROADCAST stays the default. Stick movement is now relative to the camera view.

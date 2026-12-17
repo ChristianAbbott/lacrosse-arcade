@@ -110,6 +110,29 @@ namespace Crosse
             return k != null && k.vKey.isPressed;
         }
 
+        /// <summary>
+        /// Look-around for the behind-player camera: right stick left/right (-1..1), or the Left/Right arrow keys.
+        /// With the ball the right stick is also the shooting stick, so only a mostly sideways push counts then.
+        /// </summary>
+        public static float CameraTurn(bool hasBall)
+        {
+            float v = 0f;
+            var g = Gamepad.current;
+            if (g != null)
+            {
+                Vector2 rs = g.rightStick.ReadValue();
+                float ax = Mathf.Abs(rs.x);
+                if (ax > 0.4f && (!hasBall || Mathf.Abs(rs.y) < 0.35f)) v = Mathf.Sign(rs.x) * Mathf.InverseLerp(0.4f, 1f, ax);
+            }
+            var k = Keyboard.current;
+            if (k != null)
+            {
+                if (k.rightArrowKey.isPressed) v = 1f;
+                else if (k.leftArrowKey.isPressed) v = -1f;
+            }
+            return v;
+        }
+
         public static bool CancelPressed()
         {
             var g = Gamepad.current;

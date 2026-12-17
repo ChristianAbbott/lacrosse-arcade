@@ -23,6 +23,7 @@ Left stick move / aim passes (WASD, mouse). Right stick shoot: pull back to wind
 Chosen in the main menu (CAMERA item, saved between sessions).
 - **Broadcast:** fixed high view behind your team; stick up = toward their goal.
 - **Behind player:** low camera behind the player you control, looking at the goal you attack (or the ball on defense). Stick up = away from the camera. Shots and passes use the same view.
+Look around: right stick left/right (Left/Right arrows) turns the view; it returns to the goal/ball view after about 2 s and snaps back while you shoot.
 More angles (sideline, top-down) were considered and can be added later.
 
 ## Core mechanics
