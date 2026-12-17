@@ -20,6 +20,7 @@ namespace Crosse
         readonly HashSet<Athlete> rejected = new HashSet<Athlete>();
         LacrosseMatch lastMatch;
         GameObject model;
+        GameObject helmetPrefab;
         float nextScan;
 
         // A scene-local match may be reconstructed by Bootstrap on every scene reload.
@@ -36,6 +37,7 @@ namespace Crosse
         void Awake()
         {
             model = Resources.Load<GameObject>(ModelPath);
+            helmetPrefab = Resources.Load<GameObject>(FieldPlayerHelmetPreview.ResourcePath);
             if (model == null) Debug.Log("Base player art preview: model unavailable; keeping original players.");
         }
 
@@ -51,13 +53,14 @@ namespace Crosse
                 return;
             }
 
+            bool showHelmet = PlayerPrefs.GetInt(FieldPlayerHelmetPreview.Preference, 1) != 0;
             stale.Clear();
             foreach (var pair in visuals)
             {
                 if (pair.Key == null || pair.Value.Model == null)
                     stale.Add(pair.Key);
                 else
-                    pair.Value.Pose();
+                    pair.Value.Pose(showHelmet);
             }
             foreach (var athlete in stale)
             {
@@ -77,7 +80,7 @@ namespace Crosse
                 if (athlete == null || athlete.isGoalie || athlete.facingRoot == null ||
                     athlete.stickRig == null || visuals.ContainsKey(athlete) || rejected.Contains(athlete))
                     continue;
-                var visual = Visual.TryCreate(athlete, model);
+                var visual = Visual.TryCreate(athlete, model, helmetPrefab);
                 if (visual == null)
                 {
                     rejected.Add(athlete);
@@ -85,7 +88,7 @@ namespace Crosse
                     continue;
                 }
                 visuals.Add(athlete, visual);
-                visual.Pose();
+                visual.Pose(showHelmet);
             }
         }
 
@@ -266,15 +269,17 @@ namespace Crosse
             readonly List<Renderer> legacy;
             readonly Arm leftArm, rightArm;
             readonly Leg leftLeg, rightLeg;
+            readonly FieldPlayerHelmetPreview helmet;
 
             Visual(Athlete a, GameObject instance, List<Renderer> old,
-                Arm la, Arm ra, Leg ll, Leg rl)
+                Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet)
             {
                 athlete = a;
                 Model = instance;
                 legacy = old;
                 leftArm = la; rightArm = ra;
                 leftLeg = ll; rightLeg = rl;
+                helmet = equippedHelmet;
             }
 
             static Transform Node(Dictionary<string, Transform> nodes, string name)
@@ -297,7 +302,7 @@ namespace Crosse
                 }
             }
 
-            public static Visual TryCreate(Athlete a, GameObject prefab)
+            public static Visual TryCreate(Athlete a, GameObject prefab, GameObject helmetPrefab)
             {
                 Transform facing = a.facingRoot;
                 Transform proxyArmL = facing.Find("ArmL");
@@ -397,14 +402,18 @@ namespace Crosse
                 }
                 foreach (var anim in instance.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
                 foreach (var r in skin) r.updateWhenOffscreen = true; // prototype bounds include stretched arms.
+                var helmet = FieldPlayerHelmetPreview.TryAttach(helmetPrefab, modelRoot, head, crown, front);
+                if (helmetPrefab != null && helmet == null)
+                    Debug.Log("Helmet art preview could not bind " + a.name + "; leaving the authored head visible.");
                 foreach (var r in old) r.enabled = false;
                 instance.SetActive(true);
-                return new Visual(a, instance, old, la, ra, ll, rl);
+                return new Visual(a, instance, old, la, ra, ll, rl, helmet);
             }
 
-            public void Pose()
+            public void Pose(bool showHelmet)
             {
                 if (athlete == null || Model == null) return;
+                helmet?.SetVisible(showHelmet);
                 leftLeg.Pose(); rightLeg.Pose();
                 leftArm.Pose(athlete.hasStick); rightArm.Pose(athlete.hasStick);
             }
