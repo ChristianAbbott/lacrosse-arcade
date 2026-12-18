@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Crosse
 {
-    /// <summary>Art-only baked poses from the approved Blender Run and Shuffle actions (V2 default).
+    /// <summary>Art-only baked poses from the approved Blender Run, Sprint and Shuffle actions (V6 default).
     /// Uses the actual athlete velocity; never writes to gameplay transforms or state.</summary>
     internal sealed class FieldPlayerLocomotion
     {
@@ -18,7 +18,7 @@ namespace Crosse
         {
             public int version;
             public string[] bones;
-            public Clip run, shuffle;
+            public Clip run, sprint, shuffle;
         }
         [Serializable] public sealed class Clip
         {
@@ -28,7 +28,7 @@ namespace Crosse
 
             public bool Valid()
             {
-                if (count < 2 || count > 240 || !(duration > 0f) ||
+                if (count < 2 || count > 240 || !(duration > 0f) || float.IsInfinity(duration) ||
                     values == null || values.Length != (count + 1) * Names.Length * Stride)
                     return false;
                 foreach (float v in values)
@@ -53,13 +53,15 @@ namespace Crosse
 
         public static Data Load()
         {
-            // Preserve V1 for comparisons, and fall back if the V2 resource is missing.
-            if (PlayerPrefs.GetInt(VersionPreference, 2) != 1)
+            // Keep explicit V1/V2 selections for comparison; otherwise prefer V6.
+            int preferred = PlayerPrefs.GetInt(VersionPreference, 6);
+            if (preferred == 1) return LoadVersion(1);
+            if (preferred != 2)
             {
-                var v2 = LoadVersion(2);
-                if (v2 != null) return v2;
+                var v6 = LoadVersion(6);
+                if (v6 != null) return v6;
             }
-            return LoadVersion(1);
+            return LoadVersion(2) ?? LoadVersion(1);
         }
 
         static Data LoadVersion(int version)
@@ -71,7 +73,8 @@ namespace Crosse
                 var d = JsonUtility.FromJson<Data>(asset.text);
                 if (d != null && d.version == version && d.bones != null &&
                     d.bones.Length == Names.Length && d.run != null && d.run.Valid() &&
-                    d.shuffle != null && d.shuffle.Valid())
+                    d.shuffle != null && d.shuffle.Valid() &&
+                    (version < 6 || (d.sprint != null && d.sprint.Valid())))
                 {
                     for (int i = 0; i < Names.Length; i++)
                         if (d.bones[i] != Names[i]) return null;
@@ -91,7 +94,9 @@ namespace Crosse
             legacyPos = new Vector3[Names.Length];
         readonly Quaternion[] bindRot = new Quaternion[Names.Length], localRot = new Quaternion[Names.Length],
             legacyRot = new Quaternion[Names.Length];
-        float phase, weight, shuffleMix, mirrorMix;
+        float phase, weight, shuffleMix, mirrorMix, stanceMix, sprintMix;
+        Vector3 filteredVelocity;
+        bool hasVelocity;
         Vector3 lastPosition;
         bool hasLastPosition;
         public Transform Spine => bones[1];
@@ -136,6 +141,17 @@ namespace Crosse
             q.y = -q.y; q.z = -q.z;
         }
 
+        // Frame-rate-independent easing, with separate reaction and settling time constants.
+        static float Ease(float from, float to, float dt, float seconds) =>
+            Mathf.Lerp(from, to, 1f - Mathf.Exp(-dt / seconds));
+        static float Ramp(float lo, float hi, float value) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(lo, hi, value));
+        void ClearBlend()
+        {
+            phase = weight = shuffleMix = sprintMix = stanceMix = mirrorMix = 0f;
+            filteredVelocity = Vector3.zero; hasVelocity = false;
+        }
+
         public void Apply(Athlete a)
         {
             // Use actual world displacement, not requested velocity (which can remain nonzero
@@ -150,42 +166,60 @@ namespace Crosse
             // Ignore face-off/respawn teleports rather than jump the animation phase.
             if (travel.magnitude > Mathf.Max(.75f, dt * 25f))
             {
-                phase = weight = 0f;
+                ClearBlend();
                 return;
             }
             // Preserve knockdowns and optional legacy view.
             if (PlayerPrefs.GetInt(Preference, 1) == 0 || a.Stunned ||
                 Vector3.Dot(facing.up, Vector3.up) < .86f)
             {
-                weight = 0f;
+                ClearBlend();
                 return;
             }
             Vector3 forward = Vector3.ProjectOnPlane(facing.forward, Vector3.up);
-            if (forward.sqrMagnitude < .01f) { weight = 0f; return; }
+            if (forward.sqrMagnitude < .01f) { ClearBlend(); return; }
             Quaternion yaw = Quaternion.LookRotation(forward.normalized, Vector3.up);
-            Vector3 v = Quaternion.Inverse(yaw) * worldVelocity;
+            // Filter measured travel lightly; the gameplay movement itself is never delayed.
+            if (!hasVelocity) { filteredVelocity = worldVelocity; hasVelocity = true; }
+            float speedTau = worldVelocity.sqrMagnitude > filteredVelocity.sqrMagnitude ? .055f : .075f;
+            filteredVelocity = Vector3.Lerp(filteredVelocity, worldVelocity, 1f - Mathf.Exp(-dt / speedTau));
+            Vector3 v = Quaternion.Inverse(yaw) * filteredVelocity;
             float speed = v.magnitude;
-            float lateral = Mathf.Abs(v.x) / Mathf.Max(speed, .01f);
-            float forwardFraction = v.z / Mathf.Max(speed, .01f);
-            float desiredShuffle = a.stance ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, .82f, lateral)) : 0f;
-            // No authored backpedal or lateral dodge yet. Forward dash uses the faster
-            // V2 run, while other dash poses retain the previous gameplay-driven fallback.
-            float runEligible = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.05f, .5f, forwardFraction));
-            bool forwardBurst = data.version == 2 && !a.stance && forwardFraction > .55f;
-            float target = a.Dashing && !forwardBurst ? 0f : Mathf.InverseLerp(.15f, 1.8f, speed) *
-                Mathf.Max(runEligible, desiredShuffle);
-            weight = Mathf.MoveTowards(weight, target, dt * 7f);
-            shuffleMix = Mathf.MoveTowards(shuffleMix, desiredShuffle, dt * 9f);
-            if (Mathf.Abs(v.x) > .25f)
-                mirrorMix = Mathf.MoveTowards(mirrorMix, v.x * side < 0f ? 1f : 0f, dt * 9f);
+            float lateral = Mathf.Abs(v.x) / Mathf.Max(speed, .15f);
+            float forwardFraction = v.z / Mathf.Max(speed, .15f);
+            stanceMix = Ease(stanceMix, a.stance ? 1f : 0f, dt, .080f);
+            float desiredShuffle = stanceMix * Ramp(.32f, .88f, lateral) * Ramp(.10f, .75f, speed);
+            float runEligible = Ramp(.02f, .65f, forwardFraction);
+            float forwardBurst = (1f - stanceMix) * Ramp(.25f, .75f, forwardFraction);
+            float sprintTarget = data.sprint != null
+                ? forwardBurst * Ramp(7.8f, 13.5f, speed) : 0f;
+            sprintMix = Ease(sprintMix, sprintTarget, dt, sprintTarget > sprintMix ? .065f : .10f);
+            // Non-forward dashes/backpedals retain the procedural fallback; blend into it
+            // rather than hard-switching on a button press.
+            float eligibility = Mathf.Max(runEligible, desiredShuffle);
+            if (a.Dashing) eligibility *= forwardBurst;
+            float target = Ramp(.12f, 3.25f, speed) * eligibility;
+            weight = Ease(weight, target, dt, target > weight ? .055f : .105f);
+            shuffleMix = Ease(shuffleMix, desiredShuffle, dt, .082f);
+            // A signed input ramp gives a stable left/right transition around zero.
+            float desiredMirror = 1f - Ramp(-.38f, .38f, v.x * side);
+            if (Mathf.Abs(v.x) > .07f)
+                mirrorMix = Ease(mirrorMix, desiredMirror, dt, .075f);
+            if (weight < .002f && speed < .18f)
+            {
+                weight = 0f; phase = 0f; // next start at a contact frame, not a frozen airborne pose
+                return;
+            }
             if (weight <= .001f) return;
-
-            float duration = Mathf.Lerp(data.run.duration, data.shuffle.duration, shuffleMix);
-            float nominal = Mathf.Lerp(7.8f, 5.9f, shuffleMix);
-            // V2 plays its approved cadence at nominal field speed. Cap forward burst
-            // cadence to avoid cartoon windmilling at the short dash's arcade speed.
-            float maxRate = data.version == 2 ? 1.3f : 1.7f;
-            phase = Mathf.Repeat(phase + dt / duration * Mathf.Clamp(speed / nominal, 0f, maxRate), 1f);
+            float runDuration = data.sprint == null ? data.run.duration :
+                Mathf.Lerp(data.run.duration, data.sprint.duration, sprintMix);
+            float duration = Mathf.Lerp(runDuration, data.shuffle.duration, shuffleMix);
+            float nominal = Mathf.Lerp(Mathf.Lerp(7.8f, 13.5f, sprintMix), 5.9f, shuffleMix);
+            float maxRate = data.version >= 2 ? 1.35f : 1.7f;
+            // Let the last step settle while easing to idle; do not stall a full-weight foot
+            // in mid-air. The phase remains shared across all movement clips.
+            float cadence = Mathf.Max(speed / nominal, .22f * weight);
+            phase = Mathf.Repeat(phase + dt / duration * Mathf.Clamp(cadence, 0f, maxRate), 1f);
 
             // Capture the complete procedural pose before changing any parent. At full weight
             // use the flat body heading and ground origin: do not double-apply legacy bob/lean.
@@ -197,7 +231,14 @@ namespace Crosse
             for (int i = 0; i < bones.Length; i++)
             {
                 data.run.Sample(phase, i, out var rp, out var rq);
-                data.shuffle.Sample(phase, i, out var sp, out var sq);
+                if (data.sprint != null)
+                {
+                    data.sprint.Sample(phase, i, out var bp, out var bq);
+                    rp = Vector3.Lerp(rp, bp, sprintMix); rq = Quaternion.Slerp(rq, bq, sprintMix);
+                }
+                // Authored run starts with right-foot contact; align the shuffle's
+                // support step, including the reflected direction, to that same phase.
+                data.shuffle.Sample(phase + .5f, i, out var sp, out var sq);
                 if (mirrorMix > 0f)
                 {
                     data.shuffle.Sample(phase, MirrorBone(i), out var mp, out var mq);
