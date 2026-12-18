@@ -850,7 +850,7 @@ namespace Crosse
                 if (Controls.IsPlayStation())
                 {
                     line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    R2 / Square: Pass    Circle: Fake";
-                    line2 = "Defense - L2: Stance   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   R2: Switch player      Cross: Dash   L3/R3: Hand   Options: Restart";
+                    line2 = "Defense - L2: Shuffle (any time, with or without the ball)   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   R2: Switch player      Cross: Dash   L3/R3: Hand   Options: Restart";
                 }
                 else
                 {
@@ -861,7 +861,7 @@ namespace Crosse
             else
             {
                 line1 = "WASD: Move    Mouse: aim pass    Left click: hold to wind up, release to shoot (tap = quick)    Right click: Pass    G: Fake";
-                line2 = "Defense - Ctrl: Stance + back-pedal   F: Stick check   V: Sticks up / set screen      Space: Dash   Q: Switch   E: Hand   R: Restart";
+                line2 = "Defense - Ctrl: Shuffle + back-pedal (any time)   F: Stick check   V: Sticks up / set screen      Space: Dash   Q: Switch   E: Hand   R: Restart";
             }
 
             if (CameraRig.SavedMode == CameraRig.ModeBehind)

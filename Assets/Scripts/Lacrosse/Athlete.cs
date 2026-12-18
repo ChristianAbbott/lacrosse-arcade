@@ -483,6 +483,7 @@ namespace Crosse
                 // direction changes, so a fast carrier can beat a defender who stays in the stance.
                 float fd = desired.sqrMagnitude > 0.01f ? Vector3.Dot(desired.normalized, facing) : 1f;
                 speed = fd < -0.3f ? 5.0f : (fd < 0.3f ? 5.9f : 7.8f);
+                if (HasBall) speed *= 0.85f; // shuffling with the ball is no faster than carrying it
                 accel = 50f;
             }
             else if (isGoalie) accel = 45f;
@@ -608,8 +609,10 @@ namespace Crosse
 
             if (Controls.HandSwitchPressed()) SwitchHand();
 
-            // defensive stance (hold L2 / Ctrl): shuffle while keeping your eyes on the man you're guarding
-            stance = Controls.DefenseHeld() && !HasBall && hasStick;
+            // shuffle (hold L2 / Ctrl): two hands on the stick, side-step and back-pedal while keeping your eyes on the man you're guarding.
+            // On offense you can shuffle too, with or without the ball: you face the nearest defender and your stick stays up.
+            Vector3 passDir = facing; // where passes go (the left stick / aim), even while the body is turned to a defender
+            stance = Controls.DefenseHeld() && hasStick;
             if (stance)
             {
                 Athlete tgt = StanceTarget();
@@ -688,7 +691,7 @@ namespace Crosse
                 {
                     Controls.ConsumeR2();
                     CancelShot(false);
-                    PassBest(facing);
+                    PassBest(stance ? passDir : facing);
                 }
             }
             prevRsY = rs.y;

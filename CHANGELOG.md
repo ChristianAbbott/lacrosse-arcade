@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-17 (offense shuffle, untested in Unity)
+- The shuffle (L2 / Ctrl) now works on offense, with or without the ball: you face the nearest defender, side-step and back-pedal, and passes still go where the left stick points. Shuffling with the ball moves at 85% of normal shuffle speed.
+
 ## 2026-12-17 (receiving passes, untested in Unity)
 - Fixed: off-ball bots drifted back toward their home spots while a pass was in the air, so the receiver often walked away from the ball. Now `Ball.intended` records who a pass is for; he runs to the point on the flight he can reach, squares up to the ball and gets a slightly bigger catch reach (1.8 m, 2.7 m high). Other teammates hold their spots facing the ball, the passer cuts to the cage (give-and-go), and a receiver's cut ends when the pass is thrown. Off-ball players standing on a spot now turn to face the carrier.
 
