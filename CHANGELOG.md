@@ -5,9 +5,12 @@ Newest first. Add a line for every change that affects play, code structure or a
 ## 2026-12-17 (sim)
 - Bot-vs-bot simulation mode (branch `claude/offense-plays`, untested in Unity): main menu BOT vs BOT SIM, pick a team size. Both teams are bots, the camera follows the ball, + / - (or D-pad left/right) cycles 1x/2x/4x/8x. Plays 10 games back to back, then logs a per-game table and a run total (goals, shots, shooting %, saves, possessions and length, turnovers, shot-clock violations, play usage and shots within 6 s of a play) to the Console and to `sim_stats.txt` in the Unity persistent data folder. New `SimStats.cs`.
 
+## 2026-12-17 (art preview, untested in Unity)
+- Combined fitted V1 helmet, V4 stick/0.20 m visual ball, and Woodland Field V2 runtime preview. Baked optimized mesh geometry, dynamic field-size turf tiles, procedural sky and cleat-proximity grass bending. No changes to gameplay scripts, collider sizes, goal lines, rules or controls. Pending Unity compile, visual review and profiling.
+
 ## 2026-12-17 (docs)
 - Ideas list and roadmap: added next-up order, game flow and realism ideas, presentation, art briefs, and the bot-vs-bot simulation mode.
-- - Offense AI (branch `claude/offense-plays`, untested in Unity): new `OffenseBrain` (one per team). Off-ball bots now hold spread-out spots around the cage (wings, crease, top, low wings) instead of following the ball carrier. One player at a time runs a cut: V-cut, backdoor cut (slip behind a ball-watching defender to the doorstep), or clear-out cut (run through the crease to the weak side when the carrier is pressed). The carrier passes to a cutter who is open with a clean lane. HUD shows the current play. `Athlete.AiControl` calls the brain; old follow-the-carrier spacing remains as a fallback.
+- Offense AI (branch `claude/offense-plays`, untested in Unity): new `OffenseBrain` (one per team). Off-ball bots now hold spread-out spots around the cage (wings, crease, top, low wings) instead of following the ball carrier. One player at a time runs a cut: V-cut, backdoor cut (slip behind a ball-watching defender to the doorstep), or clear-out cut (run through the crease to the weak side when the carrier is pressed). The carrier passes to a cutter who is open with a clean lane. HUD shows the current play. `Athlete.AiControl` calls the brain; old follow-the-carrier spacing remains as a fallback.
 
 ## 2026-12-16
 - Camera: look-around in the behind-player view. Right stick left/right (or Left/Right arrow keys) turns the view; with the ball only a mostly sideways push counts so shooting is not affected. It eases back to the goal/ball view after 2 s, and snaps back during a shot. Hint added to the bottom bar.
