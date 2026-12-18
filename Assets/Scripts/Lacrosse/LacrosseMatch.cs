@@ -146,6 +146,7 @@ namespace Crosse
                 crossed[1 - h.team] = false;
                 float prog = h.Pos.z * h.AttackDir.z;
                 if (prog > 0.8f) crossed[h.team] = true;
+                else if (crossed[h.team] && prog < -0.4f) { OverAndBack(h.team, h); return; } // carried it back over the midline
                 obRelProg = prog;
                 return;
             }
@@ -156,8 +157,9 @@ namespace Crosse
             if (ball.transform.position.z * ball.lastThrower.AttackDir.z < -0.3f) OverAndBack(t);
         }
 
-        void OverAndBack(int t)
+        void OverAndBack(int t, Athlete carrier = null)
         {
+            if (carrier != null) carrier.cantPickupUntil = Time.time + 1.5f;
             Vector3 p = ball.transform.position;
             Vector3 spot = new Vector3(Mathf.Clamp(p.x, -HalfWid + 1.5f, HalfWid - 1.5f), 0.4f, 0f);
             Athlete other = NearestFieldPlayer(spot, 1 - t);
