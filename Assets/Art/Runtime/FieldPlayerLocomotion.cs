@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Crosse
 {
-    /// <summary>Art-only baked poses from the approved Blender Run and Shuffle actions (V2 default).
+    /// <summary>Art-only baked poses from the approved Blender Run and Shuffle actions (V3 default).
     /// Uses the actual athlete velocity; never writes to gameplay transforms or state.</summary>
     internal sealed class FieldPlayerLocomotion
     {
@@ -53,8 +53,14 @@ namespace Crosse
 
         public static Data Load()
         {
-            // Preserve V1 for comparisons, and fall back if the V2 resource is missing.
-            if (PlayerPrefs.GetInt(VersionPreference, 2) != 1)
+            // Keep older clips selectable for comparisons and as safe fallbacks.
+            int preferred = PlayerPrefs.GetInt(VersionPreference, 3);
+            if (preferred != 1 && preferred != 2)
+            {
+                var v3 = LoadVersion(3);
+                if (v3 != null) return v3;
+            }
+            if (preferred != 1)
             {
                 var v2 = LoadVersion(2);
                 if (v2 != null) return v2;
@@ -169,9 +175,9 @@ namespace Crosse
             float forwardFraction = v.z / Mathf.Max(speed, .01f);
             float desiredShuffle = a.stance ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, .82f, lateral)) : 0f;
             // No authored backpedal or lateral dodge yet. Forward dash uses the faster
-            // V2 run, while other dash poses retain the previous gameplay-driven fallback.
+            // V2/V3 run, while other dash poses retain the previous gameplay-driven fallback.
             float runEligible = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.05f, .5f, forwardFraction));
-            bool forwardBurst = data.version == 2 && !a.stance && forwardFraction > .55f;
+            bool forwardBurst = data.version >= 2 && !a.stance && forwardFraction > .55f;
             float target = a.Dashing && !forwardBurst ? 0f : Mathf.InverseLerp(.15f, 1.8f, speed) *
                 Mathf.Max(runEligible, desiredShuffle);
             weight = Mathf.MoveTowards(weight, target, dt * 7f);
@@ -182,9 +188,9 @@ namespace Crosse
 
             float duration = Mathf.Lerp(data.run.duration, data.shuffle.duration, shuffleMix);
             float nominal = Mathf.Lerp(7.8f, 5.9f, shuffleMix);
-            // V2 plays its approved cadence at nominal field speed. Cap forward burst
+            // V2/V3 play their authored cadence at nominal field speed. Cap forward burst
             // cadence to avoid cartoon windmilling at the short dash's arcade speed.
-            float maxRate = data.version == 2 ? 1.3f : 1.7f;
+            float maxRate = data.version >= 2 ? 1.3f : 1.7f;
             phase = Mathf.Repeat(phase + dt / duration * Mathf.Clamp(speed / nominal, 0f, maxRate), 1f);
 
             // Capture the complete procedural pose before changing any parent. At full weight

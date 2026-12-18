@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-17 (locomotion V3, pending Unity compile and play-test)
+- Run V3 uses taller hips, reduced knee lift and moderate lean; V2 shuffle poses play 10% faster. V3 defaults in the test asset, V1/V2 remain selectable. No gameplay scripts, collider or physics changes.
+
 ## 2026-12-17 (one shared branch)
 - Everything merged into `main`: offense AI, plays, bot-vs-bot sim, over-and-back, recoup, clears, shot clock rules, ball markers (Claude) plus approved art, helmet, V4 stick, Woodland Field and Run/Shuffle V2 locomotion preview (ChatGPT). Both agents now commit to `main` (see `AGENTS.md`).
 

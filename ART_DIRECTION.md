@@ -1,6 +1,6 @@
 # Art direction
 
-Status: **Approved field player, fitted helmet V1, stick V4 and Woodland Field V2; combined runtime preview with Run and Shuffle V2 pending Unity review.** The original code-built visuals remain the fallback.
+Status: **Approved field player, fitted helmet V1, stick V4 and Woodland Field V2; combined runtime preview; Run V3 and faster Shuffle V2 pending Unity review.** The original code-built visuals remain the fallback.
 
 ## Current look (code-built)
 - Players: helmet with cage, shoulder pads, shorts, socks, cleats, gloves. Blue team (human) and orange team.
@@ -52,3 +52,10 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - Default runtime asset is `LocomotionV2.json`. Playback follows measured planar athlete displacement, with a capped faster run for forward dashes. Lateral dashes, knockdowns and backpedal retain the procedural fallback. Neither action changes gameplay speeds, collision, stick or ball state. Full foot locking and a dedicated sprint/dodge action remain future work.
 - Original V1 can be selected by setting PlayerPrefs `LacrosseAuthoredLocomotionVersion` to 1 before scene startup (restart Play Mode); default is 2. `LacrosseAuthoredLocomotionV1 = 0` disables either authored set.
 - Blender cycle endpoints and normalized baked values verified. No Unity compilation, retarget visual review or foot-slide measurements performed on this iteration.
+
+## Field-player locomotion V3 — live comparison
+
+- Run V3 uses a taller hip position, less exaggerated recovery knee lift, 19-degree torso lean and 5 steps/s at nominal speed. The 12-frame, 30 fps Blender loop keeps the 0.40 s cycle and the wider stride relative to V1.
+- Shuffle retains the exact V2 poses, with 10% quicker playback (0.4545 s cycle; 4.4 steps/s nominal). V3 runtime asset is `LocomotionV3.json`. Measured planar displacement still drives cadence; no gameplay speed, stick, ball or collision changes.
+- Set `LacrosseAuthoredLocomotionVersion` to 1 or 2 before Play Mode to compare older clips; default 3. The existing opt-out remains `LacrosseAuthoredLocomotionV1 = 0`.
+- Source master: `Lacrosse_Run_V3.blend` and `Lacrosse_Shuffle_V2.blend` in the owner's 3D Prototypes Library. Export the poses at their original frame rates, set JSON version to 3, and divide shuffle duration by 1.1; sample values are unchanged. Blender leg reach, grip and loop validation passed; Unity compile and play-test pending. A separate sprint action and world-space foot planting remain planned.
