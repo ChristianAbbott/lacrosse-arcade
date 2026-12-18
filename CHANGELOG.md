@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-17 (locomotion art preview, untested in Unity)
+- Baked the approved Blender Run V1 and Shuffle V1 body poses onto the existing field-player rig, with mirrored lateral shuffle, speed-based playback and transitions to legacy movement. Gameplay stick/ball, controls, collisions and goalie unchanged; Unity review pending.
+
 ## 2026-12-17 (art preview, untested in Unity)
 - Combined fitted V1 helmet, V4 stick/0.20 m visual ball, and Woodland Field V2 runtime preview. Baked optimized mesh geometry, dynamic field-size turf tiles, procedural sky and cleat-proximity grass bending. No changes to gameplay scripts, collider sizes, goal lines, rules or controls. Pending Unity compile, visual review and profiling.
 

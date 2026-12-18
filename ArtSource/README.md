@@ -60,3 +60,13 @@ Use `chatgpt/approved-art-field-preview` instead of the older separate preview b
 2. Check Console for shader/import/compile errors and warnings. Do not merge before clean verification. Use Lacrosse -> Practice Field - Open And Play. Confirm fitted helmet, V4 stick seated at existing pocket, small visual ball, woodland terrain/sky/grass. Shoot, cradle, switch hands, knock down/drop/recover stick. Goalies continue with old stick/model.
 3. Test Play Now 3v3, 4v4, 5v5 and 6v6 in both camera modes; verify field dimensions, unobscured markings, both goals and ball, turf response when feet move, changes after restarting/returning to menu, and profile 6v6. Check no pink materials. If needed use PlayerPrefs LacrosseWoodlandPreview, LacrosseStickPreview, LacrosseHelmetPreview, LacrosseAuthoredPlayerPreview (0 off, 1 on). Give Claude feedback on ball physical diameter and release path: these were deliberately NOT changed by art adapter.
 4. Capture actual gameplay screenshots from both views for design review. Do not treat Blender renders as Unity results.
+
+## Locomotion V1
+
+The two approved editable action sources are `Lacrosse_Run_V1.blend` and `Lacrosse_Shuffle_V1.blend` (owner's Library, not duplicated here). Rebuild the baked sample data with Blender 4.3:
+
+```sh
+blender -b -t 1 -P ArtSource/export_locomotion.py -- Lacrosse_Run_V1.blend Lacrosse_Shuffle_V1.blend Assets/Art/Resources/Art/LocomotionV1.json
+```
+
+Verify in Unity Play Mode (broadcast and behind-player cameras): forward run with/without ball, lateral defense in both directions, diagonal transitions, stationary idle, backwards defense, dash, check and knockdown; both teams and 3v3–6v6. Watch the gloves, helmet, feet and pocket. Reset/reload and compare with PlayerPrefs `LacrosseAuthoredLocomotionV1 = 0`. Unity was not available for this commit; the bake checks the loop endpoints and finite sample data, not the runtime appearance or compilation.
