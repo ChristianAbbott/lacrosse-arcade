@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-17 (shuffle rework, untested in Unity)
+- Offense shuffle is free: no more turning to the nearest defender, you keep facing the cage and move any direction. Defensive stance is assisted instead of locked: the body turns toward the carrier at a limited rate, and bot defenders do the same, so a defender who is out of position can be beaten.
+
 ## 2026-12-17 (V6 defensive stance correction, untested in Unity)
 - V6 run/sprint and fluid transitions plus grounded L2 ready pose. Fixed art-side zero-speed stance fallback that inherited rigid legacy forward lean; reduced shuffle torso lean to 9° while retaining timing and speed. Existing gameplay, including offensive shuffle, untouched. Blender validation only; live Unity test pending.
 

@@ -59,6 +59,8 @@ namespace Crosse
 
         // defence / dodging
         public bool stance;
+        bool stancePrev;
+        Vector3 stanceFace = Vector3.forward;
         public bool sticksUp;
         float sticksUpT;
         float stanceT;
@@ -615,14 +617,41 @@ namespace Crosse
             stance = Controls.DefenseHeld() && hasStick;
             if (stance)
             {
-                Athlete tgt = StanceTarget();
-                if (tgt != null)
+                Athlete bh = match.ball.holder;
+                bool defending = bh != null && bh.team != team;
+                if (defending)
                 {
-                    Vector3 f = tgt.Pos - Pos;
-                    f.y = 0f;
-                    if (f.sqrMagnitude > 0.01f) facing = f.normalized;
+                    // defense: ASSISTED, not locked. The body turns toward the carrier at a limited rate, so a defender who is
+                    // positioned well stays square, but a quick cut leaves him a step behind (and his side-step speed suffers).
+                    Athlete tgt = StanceTarget();
+                    Vector3 cur = stancePrev ? stanceFace : (heading.sqrMagnitude > 0.01f ? heading : facing);
+                    stanceFace = cur;
+                    if (tgt != null)
+                    {
+                        Vector3 f = tgt.Pos - Pos;
+                        f.y = 0f;
+                        if (f.sqrMagnitude > 0.01f)
+                        {
+                            float rate = f.magnitude < 4.5f ? 200f : 110f; // degrees per second: quicker when he is close
+                            stanceFace = Vector3.RotateTowards(cur, f.normalized, rate * Mathf.Deg2Rad * dt, 0f);
+                        }
+                    }
+                    facing = stanceFace;
+                }
+                else
+                {
+                    // offense (with or without the ball): free. The body keeps the way it was facing when you started the shuffle
+                    // (toward the cage), so you can side-step and back-pedal in any direction without being turned to a defender.
+                    if (!stancePrev)
+                    {
+                        Vector3 g = match.GoalPos(1 - team) - Pos;
+                        g.y = 0f;
+                        stanceFace = g.magnitude > 3f ? g.normalized : (heading.sqrMagnitude > 0.01f ? heading : facing);
+                    }
+                    facing = stanceFace;
                 }
             }
+            stancePrev = stance;
 
             bool teamHasBall = match.ball.holder != null && match.ball.holder.team == team && !HasBall;
             screening = Controls.UpHeld() && teamHasBall && hasStick;           // L1 / V while your team has the ball = set a screen
@@ -1619,7 +1648,8 @@ namespace Crosse
                         if (role.mode == TeamDefense.Mode.Force) spot += Vector3.right * (-role.forceX) * 1.1f;
                         if (role.sliding) spot = hp + gd * 1.5f + new Vector3(-gd.z, 0f, gd.x) * (Pos.x >= hp.x ? 1.3f : -1.3f); // the slider comes from the side, not on top of his teammate
                         move = Arrive(Pos, spot);
-                        facing = toH.sqrMagnitude > 0.01f ? toH.normalized : facing;
+                        if (toH.sqrMagnitude > 0.01f)
+                            facing = Vector3.RotateTowards(facing, toH.normalized, Mathf.Lerp(160f, 330f, match.botSkill) * Mathf.Deg2Rad * Time.deltaTime, 0f); // reads him, but not instantly
 
                         // stick checks when close (skilled bots time them better), and an occasional body lunge when he pulls away
                         if (Time.time >= nextDecisionAt)
