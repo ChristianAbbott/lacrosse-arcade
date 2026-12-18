@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-17 (one shared branch)
+- Everything merged into `main`: offense AI, plays, bot-vs-bot sim, over-and-back, recoup, clears, shot clock rules, ball markers (Claude) plus approved art, helmet, V4 stick, Woodland Field and Run/Shuffle V2 locomotion preview (ChatGPT). Both agents now commit to `main` (see `AGENTS.md`).
+
 ## 2026-12-17 (ball markers, untested in Unity)
 - New `BallMarker`: a stronger blob shadow under every loose ball, plus a yellow ground ring while the ball is above stick height (2.2 m). The ring grows with height (0.55 m to 1.6 m radius, full size at 8 m), shrinks on the way down and fades out at stick height.
 

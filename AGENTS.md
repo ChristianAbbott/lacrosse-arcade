@@ -26,9 +26,11 @@ The files in this repo are the single source of truth. Do not rely on chat histo
 
 Do not edit files in another agent's area without a pull request that the owner reviews. Never edit the same script at the same time as another agent.
 
-## Git workflow
-- `main` is always playable. Do not push broken code to `main`.
-- Work on your own branch: `claude/<topic>`, `chatgpt/<topic>`. Open a pull request into `main`.
+## Git workflow (updated 2026-12-17: one shared branch)
+- The owner plays one branch, `main`, so that everyone's work shows up together. Both agents commit straight to `main`.
+- Before you start and before every push: `git pull --rebase origin main`. Push small commits often so the other agent sees them. If a push is rejected, pull --rebase again, never force-push `main`.
+- Stay in your own area (table above). Docs are the usual collision spot: `CHANGELOG.md` gets a new dated section per change and both agents keep each other's lines when merging.
+- Keep `main` compiling. Anything risky or unfinished goes on a short-lived branch (`claude/<topic>`, `chatgpt/<topic>`) and is merged to `main` as soon as it compiles and runs.
 - Keep commits small and messages specific. Commit `.meta` files with their assets. Never commit `Library/`, `Temp/`, `Logs/` or `UserSettings/`.
 - Do not commit secrets, tokens, personal paths or Unity cloud IDs.
 
@@ -36,7 +38,7 @@ Do not edit files in another agent's area without a pull request that the owner 
 - The scene `Assets/Scenes/Lacrosse.unity` is empty on purpose. `Bootstrap` builds everything at runtime from code and primitives. Art that replaces primitives must be loaded by code (see `ARCHITECTURE.md`, "Adding art").
 - Namespace `Crosse`. New Input System only: read `Gamepad.current`, `Mouse.current`, `Keyboard.current`, never the old `Input` class.
 - Use `FindAnyObjectByType`, `rb.linearVelocity`, `PhysicsMaterial` (Unity 6 names).
-- Static classes `Controls`, `Mats`, `Sfx` carry `[NoAutoStaticsCleanup]`.
+- Static classes `Controls`, `Mats`, `Sfx`, `SimStats` carry `[NoAutoStaticsCleanup]`.
 - Controller (PlayStation) comes first. Every feature must work on a controller.
 - Keep the game arcadey: one clear rule per mechanic, no hidden stats.
 
