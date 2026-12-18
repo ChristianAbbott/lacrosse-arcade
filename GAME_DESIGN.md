@@ -39,6 +39,10 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - **Riding the clear:** each clear the defense picks a plan: one man pressures the goalie, some defenders drop back so there is no man-up break, the others ride their man tight or DENY (stand in the passing lane to the nearest outlet). Some defenders react late, so the keeper sometimes finds a man open.
 - **Carrier edge:** a dash or dodge that goes around a defender (not straight into him, which is still a body block) leaves that defender beaten for 0.6 s: slower, no stick checks, no body block. Pressure now slows the carrier less, and on-ball bot defenders read the carrier with a short lag (shorter for skilled bots), so they no longer stay glued on.
 
+## Shot clock and bot patience (2026-12-17, untested in Unity)
+- **Shot clock:** a shot no longer resets it. It resets only when the shot hits the goal frame (pipes) or any part of the goalie (body, or stick even if not caught), on a save, or when the other team gets the ball. A miss that leaves the field starts a fresh possession. The clock can't run out while a shot is in the air.
+- **Bot patience:** each possession bots want 2-4 passes before they shoot. Until then the carrier shuffles along the arc instead of driving at the cage and moves the ball to an open teammate who has a better look. They shoot early only when the look is wide open inside 7 m, the clock is under 10 s, or they've held it 4 s with no pass. Defenders sag a little less.
+
 ## Camera
 Chosen in the main menu (CAMERA item, saved between sessions).
 - **Broadcast:** fixed high view behind your team; stick up = toward their goal.

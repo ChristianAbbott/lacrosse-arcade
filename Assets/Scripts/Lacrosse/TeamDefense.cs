@@ -190,7 +190,7 @@ namespace Crosse
                     float gap;
                     if (ride) gap = 1.6f;                                   // riding: tight on the outlets
                     else if (dm < 9f) gap = 1.8f;                           // man is close to the cage: tight
-                    else gap = Mathf.Lerp(2.5f, 6f, Mathf.Clamp01((dm - 9f) / 12f)); // farther away: sag off
+                    else gap = Mathf.Lerp(2.2f, 4.5f, Mathf.Clamp01((dm - 9f) / 12f)); // farther away: sag off, but stay closer than before
                     spot = mp + toGoal * gap;
 
                     // help side: shade a bit toward the ball so the passing lane is awkward

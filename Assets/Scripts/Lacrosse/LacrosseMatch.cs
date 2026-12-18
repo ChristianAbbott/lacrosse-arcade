@@ -70,6 +70,21 @@ namespace Crosse
 
         // shot clock (PLL style): keep attacking or lose the ball
         public const float ShotClockSecs = 30f;
+
+        // bots work the ball: how many passes they make before they look to shoot (re-rolled every possession)
+        public int passesThisPoss;
+        public int wantPasses = 3;
+        public void NotePass(int team) { if (team == possTeam || possTeam < 0) passesThisPoss++; SimStats.Pass(team); }
+
+        /// <summary>A shot hit the goal frame or the goalie: the shot clock resets (once per shot).</summary>
+        public void ShotHitIron(Ball b)
+        {
+            if (b.hitIron || b.lastKind != Ball.ThrowKind.Shot) return;
+            b.hitIron = true;
+            shotClock = ShotClockSecs;
+            passesThisPoss = 0;
+            wantPasses = Random.Range(2, 5);
+        }
         public float shotClock = ShotClockSecs;
         public int possTeam = -1;
 
@@ -80,12 +95,17 @@ namespace Crosse
             float dt = Time.deltaTime;
             if (h != null)
             {
-                if (h.team != possTeam) { possTeam = h.team; shotClock = ShotClockSecs; }
+                if (h.team != possTeam) { possTeam = h.team; shotClock = ShotClockSecs; passesThisPoss = 0; wantPasses = Random.Range(2, 5); }
                 if (h.isGoalie) shotClock = ShotClockSecs; // a keeper clearing it has his own 4-second limit
                 else shotClock -= dt;
             }
             else if (ball.lastKind == Ball.ThrowKind.Pass) shotClock -= dt;      // a pass in the air still counts
-            else if (ball.lastKind == Ball.ThrowKind.Shot) { possTeam = -1; shotClock = ShotClockSecs; } // a shot starts a fresh possession
+            else if (ball.lastKind == Ball.ThrowKind.Shot)
+            {
+                // a shot keeps the clock running until it hits the pipes or the goalie (ShotHitIron), is saved, or the other team gets the ball.
+                // The clock can't run out while a shot is in the air.
+                if (!ball.hitIron) shotClock = Mathf.Max(0.05f, shotClock - dt);
+            }
 
             if (possTeam >= 0 && shotClock <= 0f)
             {
@@ -250,6 +270,7 @@ namespace Crosse
                 awardee = NearestFieldPlayer(spot, -1);
             }
 
+            if (ball.lastKind == Ball.ThrowKind.Shot) { possTeam = -1; shotClock = ShotClockSecs; } // a miss that leaves the field starts a fresh possession
             ball.ResetTo(spot);
             ballAward = awardee;
             StartRecoup();

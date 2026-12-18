@@ -13,7 +13,7 @@ namespace Crosse
     {
         public class Team
         {
-            public int overAndBacks, clearsTried, clearsOk, goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions;
+            public int passes, overAndBacks, clearsTried, clearsOk, goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions;
             public float possTime;
             public int playVCut, playBackdoor, playClearOut, playShots; // playShots: shots taken within 6 s of a play starting
         }
@@ -53,6 +53,7 @@ namespace Crosse
         }
 
         public static void Goal(int team, bool two) { if (!On) return; t[team].goals += two ? 2 : 1; if (two) t[team].twoPointers++; }
+        public static void Pass(int team) { if (On) t[team].passes++; }
         public static void OverAndBack(int team) { if (On) t[team].overAndBacks++; }
 
         static int clearTeam = -1;
@@ -106,7 +107,7 @@ namespace Crosse
 
         static void Add(Team a, Team b)
         {
-            a.overAndBacks += b.overAndBacks; a.clearsTried += b.clearsTried; a.clearsOk += b.clearsOk; a.goals += b.goals; a.twoPointers += b.twoPointers; a.shots += b.shots; a.shotsOnArc += b.shotsOnArc; a.saves += b.saves;
+            a.passes += b.passes; a.overAndBacks += b.overAndBacks; a.clearsTried += b.clearsTried; a.clearsOk += b.clearsOk; a.goals += b.goals; a.twoPointers += b.twoPointers; a.shots += b.shots; a.shotsOnArc += b.shotsOnArc; a.saves += b.saves;
             a.turnovers += b.turnovers; a.shotClockViolations += b.shotClockViolations; a.possessions += b.possessions; a.possTime += b.possTime;
             a.playVCut += b.playVCut; a.playBackdoor += b.playBackdoor; a.playClearOut += b.playClearOut; a.playShots += b.playShots;
         }
@@ -137,6 +138,7 @@ namespace Crosse
             Row(sb, "saves (by this team's goalie)", F(x[0].saves, div), F(x[1].saves, div));
             Row(sb, "possessions", F(x[0].possessions, div), F(x[1].possessions, div));
             Row(sb, "  avg possession (s)", Avg(x[0].possTime, x[0].possessions), Avg(x[1].possTime, x[1].possessions));
+            Row(sb, "passes per possession", Avg(x[0].passes, x[0].possessions), Avg(x[1].passes, x[1].possessions));
             Row(sb, "turnovers (lost the ball)", F(x[0].turnovers, div), F(x[1].turnovers, div));
             Row(sb, "clears: completed / tried", x[0].clearsOk + "/" + x[0].clearsTried, x[1].clearsOk + "/" + x[1].clearsTried);
             Row(sb, "over-and-back violations", F(x[0].overAndBacks, div), F(x[1].overAndBacks, div));

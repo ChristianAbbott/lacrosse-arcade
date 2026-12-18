@@ -106,10 +106,24 @@ namespace Crosse
         public ThrowKind lastKind = ThrowKind.Loose;
         /// <summary>True if the last shot was released from outside the two-point arch.</summary>
         public bool shotFromArc;
+        /// <summary>True once the last shot has hit the goal frame or the goalie (that resets the shot clock, once).</summary>
+        public bool hitIron;
+
+        void OnCollisionEnter(Collision c)
+        {
+            if (holder != null || lastKind != ThrowKind.Shot || hitIron || lastThrower == null) return;
+            Collider o = c.collider;
+            if (o == null) return;
+            bool pipe = o.gameObject.name == "Pipe" && o.GetComponentInParent<Goal>() != null;
+            var a = o.GetComponentInParent<Athlete>();
+            bool goalie = a != null && a.isGoalie && a.team != lastThrower.team;
+            if ((pipe || goalie) && lastThrower.match != null) lastThrower.match.ShotHitIron(this);
+        }
 
         public void Pickup(Athlete a)
         {
             holder = a;
+            hitIron = false;
             bounceShot = false;
             hasBounced = false;
             lastThrower = null;
@@ -127,6 +141,7 @@ namespace Crosse
         {
             lastThrower = thrower;
             lastKind = kind;
+            hitIron = false;
             bounceShot = false;
             hasBounced = false;
             shotFromArc = kind == ThrowKind.Shot && thrower != null && thrower.match != null && thrower.match.OutsideArch(thrower.Pos, thrower.team);

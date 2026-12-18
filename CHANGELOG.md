@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-17 (shot clock and patience, untested in Unity)
+- Shot clock resets only on pipe/goalie contact, saves, or a change of possession (not on every shot). Bots work the ball for 2-4 passes before shooting unless the clock is low or the look is wide open; tighter defensive sag. Sim table gains passes per possession.
+
 ## 2026-12-17 (rules and clear, untested in Unity)
 - Over-and-back rule, 2 second recoup after dead balls (clocks held, bots give room), clear game (offense outlets/breakers/holders with mistakes, defense plans: pressure, drop, tight ride, deny the lane, slow reactions), carrier edge (dodges beat defenders for 0.6 s, less pressure slowdown, defender reaction lag). Sim stats now count clears completed/tried and over-and-backs.
 

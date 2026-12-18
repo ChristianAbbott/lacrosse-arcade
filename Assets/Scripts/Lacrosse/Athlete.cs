@@ -104,6 +104,9 @@ namespace Crosse
         public float dashUntil;
         public float dashReadyAt;
         public float pickupTime;
+        Athlete receivedFrom;
+        float passHold = 1.0f, probeSideUntil;
+        float probeSide = 1f;
         float nextDecisionAt;
         Vector3 dashDir;
 
@@ -916,6 +919,7 @@ namespace Crosse
 
         public void PassTo(Athlete mate)
         {
+            if (!isGoalie) match.NotePass(team);
             Vector3 lead = mate.Pos + mate.velocity * Mathf.Clamp(Vector3.Distance(Pos, mate.Pos) / 18f, 0f, 0.8f);
             Vector3 to = lead - Pos;
             to.y = 0f;
@@ -1010,6 +1014,16 @@ namespace Crosse
 
         void TryPickup()
         {
+            if (isGoalie && match.ball != null && match.ball.holder == null && match.ball.lastKind == Ball.ThrowKind.Shot && !match.ball.hitIron
+                && match.ball.lastThrower != null && match.ball.lastThrower.team != team)
+            {
+                // any contact with the keeper (body or stick, caught or not) resets the shot clock
+                Vector3 bp0 = match.ball.transform.position - Pos;
+                float hy = bp0.y;
+                bp0.y = 0f;
+                bool stickTouch = (match.ball.transform.position - pocket.position).magnitude < 0.9f;
+                if ((bp0.magnitude < 0.95f && hy < 2.3f) || stickTouch) match.ShotHitIron(match.ball);
+            }
             Ball b = match.ball;
             if (!hasStick || b.holder != null || Stunned || Time.time < cantPickupUntil) return;
             if (match.Recouping) return; // dead ball: nobody touches it until the recoup is over
@@ -1061,10 +1075,12 @@ namespace Crosse
                 contestUntil = -1f;
                 if (!isGoalie && b.transform.position.y < 0.6f && b.Velocity.magnitude < 7f) scoopUntil = Time.time + 0.3f; // scooping a ground ball slows you
                 if (isGoalie && b.lastKind == Ball.ThrowKind.Shot) SimStats.Save(team);
+                receivedFrom = b.lastKind == Ball.ThrowKind.Pass ? b.lastThrower : null;
                 b.Pickup(this);
                 match.ClearAward();
                 pickupTime = Time.time;
                 shootDist = Random.Range(7f, 12f);
+                passHold = Random.Range(0.7f, 1.7f);
                 charging = false;
                 charge = 0f;
             }
@@ -1428,6 +1444,19 @@ namespace Crosse
                     if (Time.time < o.rollUntil && Vector3.Distance(o.Pos, enemyGoal) < 14f) roller = o;
                 }
 
+                // work the ball: only shoot after a few passes (or when the clock is running down, or the look is wide open)
+                float heldFor = Time.time - pickupTime;
+                bool clockLow = match.possTeam == team && match.shotClock < 10f;
+                bool patient = clockLow || heldFor > 4.0f || match.passesThisPoss >= match.wantPasses;
+                if (!patient && dGoal < shootDist + 7f)
+                {
+                    // shuffle along the arc and wait for a teammate to come open instead of driving at the cage
+                    if (Time.time >= probeSideUntil) { probeSide = Random.value < 0.5f ? -1f : 1f; probeSideUntil = Time.time + Random.Range(0.8f, 1.6f); }
+                    Vector3 plat = Vector3.Cross(Vector3.up, goalDir) * probeSide;
+                    if (Mathf.Abs(Pos.x) > LacrosseMatch.HalfWid - 4f && Mathf.Sign(plat.x) == Mathf.Sign(Pos.x)) { probeSide = -probeSide; plat = -plat; }
+                    move = (plat * 0.9f - goalDir * (dGoal < shootDist + 2f ? 0.5f : 0f)).normalized * 0.75f;
+                }
+
                 // sidestep a defender who is lunging in
                 if (lunger != null && Time.time >= dodgeReadyAt && Random.value < 0.35f + 0.55f * match.botSkill)
                 {
@@ -1440,7 +1469,7 @@ namespace Crosse
                 if (Time.time >= nextDecisionAt && Time.time - pickupTime > 0.55f)
                 {
                     Athlete cutter = match.offense != null ? match.offense[team].CutterOpen(this) : null;
-                    if (dGoal < shootDist && Mathf.Abs(Pos.x) < 9f)
+                    if (dGoal < shootDist && Mathf.Abs(Pos.x) < 9f && (patient || (dGoal < 7f && threatDist > 3.2f)))
                     {
                         AiShoot(enemyGoal);
                         nextDecisionAt = Time.time + 0.5f;
@@ -1453,6 +1482,11 @@ namespace Crosse
                     else if (roller != null && Random.value < 0.8f && LaneOpenTo(roller) && !match.PassWouldBeOverAndBack(team, Pos, roller.Pos))
                     {
                         PassTo(roller); // the screener rolled to the cage: hit him
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                    else if (!patient && heldFor > passHold && Random.value < 0.75f && BestSwingMate() != null)
+                    {
+                        PassTo(BestSwingMate()); // ball movement: make the defense move
                         nextDecisionAt = Time.time + 0.5f;
                     }
                     else if (threat != null && threatDist < 3.0f)
@@ -1898,6 +1932,33 @@ namespace Crosse
                     cc.Move(n * (min - m));
                 }
             }
+        }
+
+        /// <summary>A teammate to move the ball to: open, clean lane, prefers a better look at the cage (not just whoever is furthest upfield).</summary>
+        Athlete BestSwingMate()
+        {
+            Athlete best = null;
+            float bestScore = 0.2f;
+            Vector3 G = match.GoalPos(1 - team);
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.team != team || o.isGoalie) continue;
+                float d = Vector3.Distance(Pos, o.Pos);
+                if (d < 4f || d > 24f) continue;
+                if (match.PassWouldBeOverAndBack(team, Pos, o.Pos)) continue;
+                float open = 6f;
+                foreach (var e in match.athletes)
+                {
+                    if (e.team == team) continue;
+                    open = Mathf.Min(open, Vector3.Distance(e.Pos, o.Pos));
+                }
+                if (open < 2.6f) continue;
+                if (!LaneClear(Pos, o.Pos)) continue;
+                float look = Mathf.Clamp01((22f - Vector3.Distance(o.Pos, G)) / 16f);
+                float sc = open * 0.12f + look * 0.6f + Random.Range(0f, 0.25f) - (o == receivedFrom ? 0.2f : 0f);
+                if (sc > bestScore) { bestScore = sc; best = o; }
+            }
+            return best;
         }
 
         Athlete BestOpenMate()
