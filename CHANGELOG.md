@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-17 (locomotion V2, untested in Unity)
+- Updated field-player run and lateral defensive shuffle to the owner-approved faster, longer-stride V2 actions. Cadence uses measured athlete travel and a capped forward-dash run; V1 remains selectable. Gameplay unchanged; pending live Unity review.
+
 ## 2026-12-17 (locomotion art preview, untested in Unity)
 - Baked the approved Blender Run V1 and Shuffle V1 body poses onto the existing field-player rig, with mirrored lateral shuffle, speed-based playback and transitions to legacy movement. Gameplay stick/ball, controls, collisions and goalie unchanged; Unity review pending.
 

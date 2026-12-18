@@ -4,14 +4,15 @@ using UnityEngine;
 
 namespace Crosse
 {
-    /// <summary>Art-only baked poses from the approved Blender Run and Shuffle V1 actions.
+    /// <summary>Art-only baked poses from the approved Blender Run and Shuffle actions (V2 default).
     /// Uses the actual athlete velocity; never writes to gameplay transforms or state.</summary>
     internal sealed class FieldPlayerLocomotion
     {
         static readonly string[] Names = { "Pelvis", "Spine", "Neck", "Head",
             "Thigh_L", "Shin_L", "Foot_L", "Thigh_R", "Shin_R", "Foot_R" };
         const int Stride = 7;
-        public const string Preference = "LacrosseAuthoredLocomotionV1";
+        public const string Preference = "LacrosseAuthoredLocomotionV1"; // existing opt-out
+        public const string VersionPreference = "LacrosseAuthoredLocomotionVersion";
 
         [Serializable] public sealed class Data
         {
@@ -52,12 +53,23 @@ namespace Crosse
 
         public static Data Load()
         {
-            var asset = Resources.Load<TextAsset>("Art/LocomotionV1");
+            // Preserve V1 for comparisons, and fall back if the V2 resource is missing.
+            if (PlayerPrefs.GetInt(VersionPreference, 2) != 1)
+            {
+                var v2 = LoadVersion(2);
+                if (v2 != null) return v2;
+            }
+            return LoadVersion(1);
+        }
+
+        static Data LoadVersion(int version)
+        {
+            var asset = Resources.Load<TextAsset>("Art/LocomotionV" + version);
             if (asset == null) return null;
             try
             {
                 var d = JsonUtility.FromJson<Data>(asset.text);
-                if (d != null && d.version == 1 && d.bones != null &&
+                if (d != null && d.version == version && d.bones != null &&
                     d.bones.Length == Names.Length && d.run != null && d.run.Valid() &&
                     d.shuffle != null && d.shuffle.Valid())
                 {
@@ -80,6 +92,8 @@ namespace Crosse
         readonly Quaternion[] bindRot = new Quaternion[Names.Length], localRot = new Quaternion[Names.Length],
             legacyRot = new Quaternion[Names.Length];
         float phase, weight, shuffleMix, mirrorMix;
+        Vector3 lastPosition;
+        bool hasLastPosition;
         public Transform Spine => bones[1];
 
         FieldPlayerLocomotion(Data d, Dictionary<string, Transform> nodes, Transform face, bool sourceRIsRight, float modelHeight)
@@ -124,7 +138,22 @@ namespace Crosse
 
         public void Apply(Athlete a)
         {
-            // Avoid interfering with knockdowns, dashes, face-off freezes or optional legacy view.
+            // Use actual world displacement, not requested velocity (which can remain nonzero
+            // against another player or a boundary). This also follows acceleration and braking.
+            float dt = Time.deltaTime;
+            Vector3 position = a.transform.position;
+            Vector3 travel = hasLastPosition ? Vector3.ProjectOnPlane(position - lastPosition, Vector3.up) : Vector3.zero;
+            Vector3 worldVelocity = hasLastPosition && dt > .00001f
+                ? travel / dt : Vector3.ProjectOnPlane(a.velocity, Vector3.up);
+            lastPosition = position;
+            hasLastPosition = true;
+            // Ignore face-off/respawn teleports rather than jump the animation phase.
+            if (travel.magnitude > Mathf.Max(.75f, dt * 25f))
+            {
+                phase = weight = 0f;
+                return;
+            }
+            // Preserve knockdowns and optional legacy view.
             if (PlayerPrefs.GetInt(Preference, 1) == 0 || a.Stunned ||
                 Vector3.Dot(facing.up, Vector3.up) < .86f)
             {
@@ -134,14 +163,16 @@ namespace Crosse
             Vector3 forward = Vector3.ProjectOnPlane(facing.forward, Vector3.up);
             if (forward.sqrMagnitude < .01f) { weight = 0f; return; }
             Quaternion yaw = Quaternion.LookRotation(forward.normalized, Vector3.up);
-            Vector3 v = Quaternion.Inverse(yaw) * Vector3.ProjectOnPlane(a.velocity, Vector3.up);
-            float speed = v.magnitude, dt = Time.deltaTime;
+            Vector3 v = Quaternion.Inverse(yaw) * worldVelocity;
+            float speed = v.magnitude;
             float lateral = Mathf.Abs(v.x) / Mathf.Max(speed, .01f);
             float forwardFraction = v.z / Mathf.Max(speed, .01f);
             float desiredShuffle = a.stance ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, .82f, lateral)) : 0f;
-            // No authored backpedal yet; retain legacy movement there and during dashes.
+            // No authored backpedal or lateral dodge yet. Forward dash uses the faster
+            // V2 run, while other dash poses retain the previous gameplay-driven fallback.
             float runEligible = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.05f, .5f, forwardFraction));
-            float target = a.Dashing ? 0f : Mathf.InverseLerp(.15f, 1.8f, speed) *
+            bool forwardBurst = data.version == 2 && !a.stance && forwardFraction > .55f;
+            float target = a.Dashing && !forwardBurst ? 0f : Mathf.InverseLerp(.15f, 1.8f, speed) *
                 Mathf.Max(runEligible, desiredShuffle);
             weight = Mathf.MoveTowards(weight, target, dt * 7f);
             shuffleMix = Mathf.MoveTowards(shuffleMix, desiredShuffle, dt * 9f);
@@ -151,7 +182,10 @@ namespace Crosse
 
             float duration = Mathf.Lerp(data.run.duration, data.shuffle.duration, shuffleMix);
             float nominal = Mathf.Lerp(7.8f, 5.9f, shuffleMix);
-            phase = Mathf.Repeat(phase + dt / duration * Mathf.Clamp(speed / nominal, 0f, 1.7f), 1f);
+            // V2 plays its approved cadence at nominal field speed. Cap forward burst
+            // cadence to avoid cartoon windmilling at the short dash's arcade speed.
+            float maxRate = data.version == 2 ? 1.3f : 1.7f;
+            phase = Mathf.Repeat(phase + dt / duration * Mathf.Clamp(speed / nominal, 0f, maxRate), 1f);
 
             // Capture the complete procedural pose before changing any parent. At full weight
             // use the flat body heading and ground origin: do not double-apply legacy bob/lean.

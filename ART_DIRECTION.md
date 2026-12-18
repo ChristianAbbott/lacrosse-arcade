@@ -1,6 +1,6 @@
 # Art direction
 
-Status: **Approved field player, fitted helmet V1, stick V4 and Woodland Field V2; combined runtime preview with Run and Shuffle V1 pending Unity review.** The original code-built visuals remain the fallback.
+Status: **Approved field player, fitted helmet V1, stick V4 and Woodland Field V2; combined runtime preview with Run and Shuffle V2 pending Unity review.** The original code-built visuals remain the fallback.
 
 ## Current look (code-built)
 - Players: helmet with cage, shoulder pads, shorts, socks, cleats, gloves. Blue team (human) and orange team.
@@ -45,3 +45,10 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - Runtime art adapter blends movement based on actual athlete velocity, defensive stance and lateral direction. It preserves the gameplay-driven stick, hand solver, ball, helmet attachment and colliders; no root motion or input changes. Idle/backpedal and dash/knockdown use the prior procedural visuals.
 - The sample source can be rebuilt with `ArtSource/export_locomotion.py` from the two approved editable Blender files in the owner's Library. `LacrosseAuthoredLocomotionV1` PlayerPrefs set to 0 disables just the new pose playback.
 - Blender bake and loop seam checked; Unity editor compilation, retarget fit, foot sliding and stick grip during gameplay have not been tested. Stride distance/playback and hand reach may need tuning for arcade-scale speeds.
+
+## Field-player locomotion V2 — approved field test
+
+- Run V2: 12 frames at 30 fps (0.40 s cycle, 5 steps/s at nominal running speed), 27-degree torso lean and extended leg swing. Shuffle V2: 15 frames at 30 fps (0.50 s cycle, 4 steps/s at nominal lateral speed), lower stance, wider travel and grounded reach-limited hips. Both actions are owner-approved Blender previews; Unity visual review is pending.
+- Default runtime asset is `LocomotionV2.json`. Playback follows measured planar athlete displacement, with a capped faster run for forward dashes. Lateral dashes, knockdowns and backpedal retain the procedural fallback. Neither action changes gameplay speeds, collision, stick or ball state. Full foot locking and a dedicated sprint/dodge action remain future work.
+- Original V1 can be selected by setting PlayerPrefs `LacrosseAuthoredLocomotionVersion` to 1 before scene startup (restart Play Mode); default is 2. `LacrosseAuthoredLocomotionV1 = 0` disables either authored set.
+- Blender cycle endpoints and normalized baked values verified. No Unity compilation, retarget visual review or foot-slide measurements performed on this iteration.

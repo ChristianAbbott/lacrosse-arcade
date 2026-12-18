@@ -1,4 +1,4 @@
-"""Blender 4.x: blender -b -t 1 -P export_locomotion.py -- RUN.blend SHUFFLE.blend output.json"""
+"""Blender 4.x: blender -b -t 1 -P export_locomotion.py -- RUN.blend SHUFFLE.blend output.json [version]"""
 import bpy, json, sys, math
 from pathlib import Path
 
@@ -35,6 +35,9 @@ def bake(path):
     print(path, count, "frames", fps, "fps", "normalization height", height)
     return {"count":count,"duration":count/fps,"values":values}
 
-run, shuffle, output = map(Path, sys.argv[sys.argv.index("--")+1:])
-data={"version":1,"bones":BONES,"run":bake(run),"shuffle":bake(shuffle)}
+args = sys.argv[sys.argv.index("--")+1:]
+run, shuffle, output = map(Path, args[:3])
+version = int(args[3]) if len(args) > 3 else 1
+assert version in (1, 2)
+data={"version":version,"bones":BONES,"run":bake(run),"shuffle":bake(shuffle)}
 output.write_text(json.dumps(data,separators=(",",":"))+"\n")

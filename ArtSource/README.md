@@ -70,3 +70,11 @@ blender -b -t 1 -P ArtSource/export_locomotion.py -- Lacrosse_Run_V1.blend Lacro
 ```
 
 Verify in Unity Play Mode (broadcast and behind-player cameras): forward run with/without ball, lateral defense in both directions, diagonal transitions, stationary idle, backwards defense, dash, check and knockdown; both teams and 3v3–6v6. Watch the gloves, helmet, feet and pocket. Reset/reload and compare with PlayerPrefs `LacrosseAuthoredLocomotionV1 = 0`. Unity was not available for this commit; the bake checks the loop endpoints and finite sample data, not the runtime appearance or compilation.
+
+## Locomotion V2
+
+Run and Shuffle V2 Blender masters are retained in the owner's 3D Prototypes Library. Rebuild with:
+```sh
+blender -b -t 1 -P ArtSource/export_locomotion.py -- Lacrosse_Run_V2.blend Lacrosse_Shuffle_V2.blend Assets/Art/Resources/Art/LocomotionV2.json 2
+```
+V2 defaults to 5 run footsteps/s and 4 shuffle footsteps/s at the nominal full movement speeds. Actual movement cadence follows measured horizontal displacement; forward dash playback is capped to avoid excessive cadence. The shorter character legs and arcade speed may still cause foot slide (no world-space foot locking). No gameplay speed, controls or gameplay state changed. V1 selection: PlayerPrefs `LacrosseAuthoredLocomotionVersion = 1` before entering Play Mode; default 2. Opt-out remains `LacrosseAuthoredLocomotionV1 = 0`. Blender baking checks passed; run the existing Unity test checklist before merging.
