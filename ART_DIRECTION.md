@@ -1,6 +1,6 @@
 # Art direction
 
-Status: **Approved field player, fitted helmet V1, stick V4 and Woodland Field V2; combined runtime preview with Run and Shuffle V2 pending Unity review.** The original code-built visuals remain the fallback.
+Status: **Approved field player, fitted helmet V1, stick V4 and Woodland Field V2; combined runtime preview; V6 run/sprint and fluid transition test branch pending Unity review.** The original code-built visuals remain the fallback.
 
 ## Current look (code-built)
 - Players: helmet with cage, shoulder pads, shorts, socks, cleats, gloves. Blue team (human) and orange team.
@@ -52,3 +52,10 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - Default runtime asset is `LocomotionV2.json`. Playback follows measured planar athlete displacement, with a capped faster run for forward dashes. Lateral dashes, knockdowns and backpedal retain the procedural fallback. Neither action changes gameplay speeds, collision, stick or ball state. Full foot locking and a dedicated sprint/dodge action remain future work.
 - Original V1 can be selected by setting PlayerPrefs `LacrosseAuthoredLocomotionVersion` to 1 before scene startup (restart Play Mode); default is 2. `LacrosseAuthoredLocomotionV1 = 0` disables either authored set.
 - Blender cycle endpoints and normalized baked values verified. No Unity compilation, retarget visual review or foot-slide measurements performed on this iteration.
+
+## Field-player locomotion V6 — fluid transitions (local Unity test pending)
+
+- V6 run: 26 frames at 60 fps (0.433 s), owner-approved longer stride, explicit cleat toe-off, forward lean and more than twice the hip bob of V5. Sprint V1: 22 frames at 60 fps (0.367 s), stronger forward lean and separate faster gait. Shuffle preserves the previously reviewed V2 pose samples at 1.10x playback speed (0.455 s).
+- `Assets/Art/Resources/Art/LocomotionV6.json` includes all three pose clips. The art-only driver uses measured planar travel, frame-rate-independent smoothing, shared step phase, continuously blended run/sprint/shuffle and mirrored shuffle direction. Low-speed motion eases in and stopping eases back to the legacy ready/idle pose. Forward dash uses the sprint blend; non-forward dash, backpedal and knockdown keep procedural fallback. Gameplay speeds, movement, controls, stick/ball physics and grip solver unchanged.
+- V6 is default; explicit PlayerPrefs `LacrosseAuthoredLocomotionVersion` 1 or 2 select the earlier pose data with the updated blend driver. `LacrosseAuthoredLocomotionV1 = 0` remains the complete pose opt-out.
+- The three Blender clips were baked and checked for finite normalized samples and loop endpoints. Simulated analog-input Blender demonstration is NOT actual gameplay. Unity compilation, controller response, retarget fit, foot sliding and dash/recovery transitions have not been verified. Test the short-lived branch before merging to main: light analog input, full running, Cross dash, stop/restart, L2 shuffle and direction reversal, both camera modes, stick grip and knockdown, Console 0 errors/0 warnings.
