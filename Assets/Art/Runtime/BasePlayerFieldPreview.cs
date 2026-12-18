@@ -21,6 +21,7 @@ namespace Crosse
         LacrosseMatch lastMatch;
         GameObject model;
         GameObject helmetPrefab;
+        FieldPlayerLocomotion.Data locomotion;
         float nextScan;
 
         // A scene-local match may be reconstructed by Bootstrap on every scene reload.
@@ -38,6 +39,7 @@ namespace Crosse
         {
             model = Resources.Load<GameObject>(ModelPath);
             helmetPrefab = Resources.Load<GameObject>(FieldPlayerHelmetPreview.ResourcePath);
+            locomotion = FieldPlayerLocomotion.Load();
             if (model == null) Debug.Log("Base player art preview: model unavailable; keeping original players.");
         }
 
@@ -80,7 +82,7 @@ namespace Crosse
                 if (athlete == null || athlete.isGoalie || athlete.facingRoot == null ||
                     athlete.stickRig == null || visuals.ContainsKey(athlete) || rejected.Contains(athlete))
                     continue;
-                var visual = Visual.TryCreate(athlete, model, helmetPrefab);
+                var visual = Visual.TryCreate(athlete, model, helmetPrefab, locomotion);
                 if (visual == null)
                 {
                     rejected.Add(athlete);
@@ -169,11 +171,20 @@ namespace Crosse
                 return x >= y && x >= z ? 0 : y >= z ? 1 : 2;
             }
 
-            public void Pose(bool holdingStick)
+            static void FollowChest(Transform bone, Vector3 before, Vector3 after, Quaternion turn)
+            {
+                bone.SetPositionAndRotation(after + turn * (bone.position - before), turn * bone.rotation);
+            }
+
+            public void Pose(bool holdingStick, Vector3 chestBefore, Vector3 chestAfter, Quaternion chestTurn)
             {
                 upper.Reset();
                 fore.Reset();
                 hand.Reset();
+                // Arms are independent runtime bones; follow the animated chest before grip IK.
+                FollowChest(upper.Bone, chestBefore, chestAfter, chestTurn);
+                FollowChest(fore.Bone, chestBefore, chestAfter, chestTurn);
+                FollowChest(hand.Bone, chestBefore, chestAfter, chestTurn);
                 if (!holdingStick) return; // approved neutral gloves when the stick is dropped.
                 var u = upper.Bone;
                 var f = fore.Bone;
@@ -270,9 +281,10 @@ namespace Crosse
             readonly Arm leftArm, rightArm;
             readonly Leg leftLeg, rightLeg;
             readonly FieldPlayerHelmetPreview helmet;
+            readonly FieldPlayerLocomotion motion;
 
             Visual(Athlete a, GameObject instance, List<Renderer> old,
-                Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet)
+                Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet, FieldPlayerLocomotion authoredMotion)
             {
                 athlete = a;
                 Model = instance;
@@ -280,6 +292,7 @@ namespace Crosse
                 leftArm = la; rightArm = ra;
                 leftLeg = ll; rightLeg = rl;
                 helmet = equippedHelmet;
+                motion = authoredMotion;
             }
 
             static Transform Node(Dictionary<string, Transform> nodes, string name)
@@ -302,7 +315,7 @@ namespace Crosse
                 }
             }
 
-            public static Visual TryCreate(Athlete a, GameObject prefab, GameObject helmetPrefab)
+            public static Visual TryCreate(Athlete a, GameObject prefab, GameObject helmetPrefab, FieldPlayerLocomotion.Data locomotion)
             {
                 Transform facing = a.facingRoot;
                 Transform proxyArmL = facing.Find("ArmL");
@@ -378,6 +391,8 @@ namespace Crosse
                 Leg rl = new Leg(Node(nodes, "Thigh_" + right), Node(nodes, "Shin_" + right),
                     Node(nodes, "Foot_" + right), proxyLegR, facing);
 
+                var motion = FieldPlayerLocomotion.TryBind(locomotion, nodes, facing, sourceRIsRight, PreviewHeight);
+
                 Color team = a.team == 0 ? Mats.Blue : Mats.Orange;
                 foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
                 {
@@ -407,15 +422,22 @@ namespace Crosse
                     Debug.Log("Helmet art preview could not bind " + a.name + "; leaving the authored head visible.");
                 foreach (var r in old) r.enabled = false;
                 instance.SetActive(true);
-                return new Visual(a, instance, old, la, ra, ll, rl, helmet);
+                return new Visual(a, instance, old, la, ra, ll, rl, helmet, motion);
             }
 
             public void Pose(bool showHelmet)
             {
                 if (athlete == null || Model == null) return;
                 helmet?.SetVisible(showHelmet);
+                motion?.Reset();
                 leftLeg.Pose(); rightLeg.Pose();
-                leftArm.Pose(athlete.hasStick); rightArm.Pose(athlete.hasStick);
+                Vector3 before = motion != null ? motion.Spine.position : Vector3.zero;
+                Quaternion beforeTurn = motion != null ? motion.Spine.rotation : Quaternion.identity;
+                motion?.Apply(athlete);
+                Vector3 after = motion != null ? motion.Spine.position : before;
+                Quaternion turn = motion != null ? motion.Spine.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;
+                leftArm.Pose(athlete.hasStick, before, after, turn);
+                rightArm.Pose(athlete.hasStick, before, after, turn);
             }
 
             public void Restore()

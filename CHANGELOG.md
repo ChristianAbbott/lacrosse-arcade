@@ -13,6 +13,11 @@ Newest first. Add a line for every change that affects play, code structure or a
 
 ## 2026-12-17 (sim)
 - Bot-vs-bot simulation mode (branch `claude/offense-plays`, untested in Unity): main menu BOT vs BOT SIM, pick a team size. Both teams are bots, the camera follows the ball, + / - (or D-pad left/right) cycles 1x/2x/4x/8x. Plays 10 games back to back, then logs a per-game table and a run total (goals, shots, shooting %, saves, possessions and length, turnovers, shot-clock violations, play usage and shots within 6 s of a play) to the Console and to `sim_stats.txt` in the Unity persistent data folder. New `SimStats.cs`.
+## 2026-12-17 (locomotion V2, untested in Unity)
+- Updated field-player run and lateral defensive shuffle to the owner-approved faster, longer-stride V2 actions. Cadence uses measured athlete travel and a capped forward-dash run; V1 remains selectable. Gameplay unchanged; pending live Unity review.
+
+## 2026-12-17 (locomotion art preview, untested in Unity)
+- Baked the approved Blender Run V1 and Shuffle V1 body poses onto the existing field-player rig, with mirrored lateral shuffle, speed-based playback and transitions to legacy movement. Gameplay stick/ball, controls, collisions and goalie unchanged; Unity review pending.
 
 ## 2026-12-17 (art preview, untested in Unity)
 - Combined fitted V1 helmet, V4 stick/0.20 m visual ball, and Woodland Field V2 runtime preview. Baked optimized mesh geometry, dynamic field-size turf tiles, procedural sky and cleat-proximity grass bending. No changes to gameplay scripts, collider sizes, goal lines, rules or controls. Pending Unity compile, visual review and profiling.
