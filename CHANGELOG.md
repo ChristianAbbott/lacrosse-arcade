@@ -3,7 +3,7 @@
 Newest first. Add a line for every change that affects play, code structure or art.
 
 ## 2026-12-17 (shuffle steering, untested in Unity)
-- While holding L2 / Ctrl, the right stick (or Left/Right arrows) turns your body so you choose which way you face while shuffling. On defense steering switches the facing assist off for that moment. The camera look-around is off while L2 is held.
+- While shuffling on offense in the behind-player view, your body faces where the camera looks, so the right stick turns the camera (the same look-around as running) and you with it. The first attempt, which spun the body directly with the right stick, was removed.
 
 ## 2026-12-17 (shuffle rework, untested in Unity)
 - Offense shuffle is free: no more turning to the nearest defender, you keep facing the cage and move any direction. Defensive stance is assisted instead of locked: the body turns toward the carrier at a limited rate, and bot defenders do the same, so a defender who is out of position can be beaten.

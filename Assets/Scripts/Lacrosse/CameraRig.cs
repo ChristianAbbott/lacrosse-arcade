@@ -28,6 +28,7 @@ namespace Crosse
         float shakeMag;
 
         /// <summary>Camera heading in degrees (0 = looking down +Z). Always 0 in broadcast view.</summary>
+        public bool Behind { get { return mode == ModeBehind; } }
         public float Yaw { get { return mode == ModeBehind ? yaw + yawOffset : 0f; } }
 
         /// <summary>Turns a stick / WASD input (x = right, y = up the screen) into a world direction for the current view.</summary>

@@ -613,7 +613,6 @@ namespace Crosse
 
             // shuffle (hold L2 / Ctrl): two hands on the stick, side-step and back-pedal while keeping your eyes on the man you're guarding.
             // On offense you can shuffle too, with or without the ball: you face the nearest defender and your stick stays up.
-            float shuffleTurn = Controls.DefenseHeld() ? Controls.ShuffleTurn(HasBall) : 0f; // right stick: turn the body while shuffling
             Vector3 passDir = facing; // where passes go (the left stick / aim), even while the body is turned to a defender
             stance = Controls.DefenseHeld() && hasStick;
             if (stance)
@@ -627,8 +626,7 @@ namespace Crosse
                     Athlete tgt = StanceTarget();
                     Vector3 cur = stancePrev ? stanceFace : (heading.sqrMagnitude > 0.01f ? heading : facing);
                     stanceFace = cur;
-                    if (shuffleTurn != 0f) { /* the player is steering: no assist this frame */ }
-                    else if (tgt != null)
+                    if (tgt != null)
                     {
                         Vector3 f = tgt.Pos - Pos;
                         f.y = 0f;
@@ -642,20 +640,21 @@ namespace Crosse
                 }
                 else
                 {
-                    // offense (with or without the ball): free. The body keeps the way it was facing when you started the shuffle
-                    // (toward the cage), so you can side-step and back-pedal in any direction without being turned to a defender.
-                    if (!stancePrev)
+                    // offense (with or without the ball): free. In the behind-player view you face where the camera looks, and the
+                    // right stick turns the camera (so it turns you). In the broadcast view you keep facing the cage. Either way you
+                    // can side-step and back-pedal any direction without being turned to a defender.
+                    if (match.cam != null && match.cam.Behind)
+                    {
+                        Vector3 cf = match.cam.ToWorld(Vector2.up);
+                        cf.y = 0f;
+                        if (cf.sqrMagnitude > 0.01f) stanceFace = cf.normalized;
+                    }
+                    else if (!stancePrev)
                     {
                         Vector3 g = match.GoalPos(1 - team) - Pos;
                         g.y = 0f;
                         stanceFace = g.magnitude > 3f ? g.normalized : (heading.sqrMagnitude > 0.01f ? heading : facing);
                     }
-                    facing = stanceFace;
-                }
-                if (shuffleTurn != 0f)
-                {
-                    // the right stick steers where you face while shuffling (about 320 degrees per second at full tilt)
-                    stanceFace = Quaternion.AngleAxis(shuffleTurn * 320f * dt, Vector3.up) * stanceFace;
                     facing = stanceFace;
                 }
             }
