@@ -108,6 +108,8 @@ namespace Crosse
         public bool shotFromArc;
         /// <summary>True once the last shot has hit the goal frame or the goalie (that resets the shot clock, once).</summary>
         public bool hitIron;
+        /// <summary>The teammate a pass was thrown to (null for shots, loose balls and passes with no target). Receivers use it to come to the ball.</summary>
+        public Athlete intended;
 
         void OnCollisionEnter(Collision c)
         {
@@ -123,6 +125,7 @@ namespace Crosse
         public void Pickup(Athlete a)
         {
             holder = a;
+            intended = null;
             hitIron = false;
             bounceShot = false;
             hasBounced = false;
@@ -141,6 +144,7 @@ namespace Crosse
         {
             lastThrower = thrower;
             lastKind = kind;
+            intended = null;
             hitIron = false;
             bounceShot = false;
             hasBounced = false;

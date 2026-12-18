@@ -883,6 +883,12 @@ namespace Crosse
             facing = dirH;
             Sfx.Play(Sfx.Whoosh, Mathf.Clamp01(speed / 30f));
             b.Release(dirH * speed + Vector3.up * vy, this, kind);
+            if (kind == Ball.ThrowKind.Pass && passTarget != null && passTarget.team == team)
+            {
+                b.intended = passTarget;
+                if (match.offense != null) match.offense[team].OnPass(passTarget); // his cut is over: he catches now
+            }
+            passTarget = null;
             if (kind == Ball.ThrowKind.Shot && !isGoalie) SimStats.Shot(team, b.shotFromArc);
             if (kind == Ball.ThrowKind.Pass && isGoalie) SimStats.ClearThrown(team);
         }
@@ -917,8 +923,11 @@ namespace Crosse
             else Throw(aim, 15f, 12f, 1.2f);
         }
 
+        Athlete passTarget;
+
         public void PassTo(Athlete mate)
         {
+            passTarget = mate;
             if (!isGoalie) match.NotePass(team);
             Vector3 lead = mate.Pos + mate.velocity * Mathf.Clamp(Vector3.Distance(Pos, mate.Pos) / 18f, 0f, 0.8f);
             Vector3 to = lead - Pos;
@@ -1044,10 +1053,11 @@ namespace Crosse
             }
             else
             {
+                bool mine = b.intended == this && b.lastKind == Ball.ThrowKind.Pass;
                 Vector3 d = b.transform.position - Pos;
-                if (d.y > 2.2f) return;
+                if (d.y > (mine ? 2.7f : 2.2f)) return;
                 d.y = 0f;
-                got = d.magnitude < 1.4f;
+                got = d.magnitude < (mine ? 1.8f : 1.4f); // a bit of forgiveness for the man the pass was thrown to
 
                 // ground-ball scrum: with an opponent also on it, each player needs a moment to scoop, and the quicker one wins
                 if (got && b.transform.position.y < 0.9f)
@@ -1560,7 +1570,14 @@ namespace Crosse
                     move = toSpot.sqrMagnitude > 0.09f ? toSpot.normalized : Vector3.zero; // cutting: full speed
                 }
                 else move = Arrive(Pos, spot);
-                if (move.sqrMagnitude > 0.01f) facing = move.normalized;
+                if (move.sqrMagnitude > 0.15f) facing = move.normalized;
+                else
+                {
+                    // set on my spot: turn to the ball carrier, stick out, ready for the pass
+                    Vector3 tc = holder.Pos - Pos;
+                    tc.y = 0f;
+                    if (tc.sqrMagnitude > 0.01f) facing = tc.normalized;
+                }
             }
             else if (holder != null)
             {
@@ -1641,8 +1658,32 @@ namespace Crosse
                     rel.y = 0f;
                     if (rel.magnitude < 5f && Vector3.Dot(b.Velocity, rel) < 0f) sticksUp = true;
                 }
+                bool myPass = !isGoalie && b.lastKind == Ball.ThrowKind.Pass && b.lastThrower != null && b.lastThrower.team == team && b.intended != null;
+                bool faceBall = false;
                 bool iChase = match.AwardActive ? match.ballAward == this : match.ChaserFor(team) == this;
-                if (iChase)
+                if (myPass && b.intended == this)
+                {
+                    // the pass is coming to me: get to where it will be, square up to it and catch it
+                    Vector3 rp = ReceivePoint(b) - Pos;
+                    rp.y = 0f;
+                    move = rp.magnitude > 0.45f ? rp.normalized : Vector3.zero;
+                    faceBall = true;
+                }
+                else if (myPass && b.lastThrower == this)
+                {
+                    // give-and-go: after passing, cut toward the cage looking for the return pass
+                    Vector3 tg = enemyGoal - Pos;
+                    tg.y = 0f;
+                    move = tg.magnitude > 9f ? tg.normalized * 0.85f : Vector3.zero;
+                    faceBall = true;
+                }
+                else if (myPass)
+                {
+                    // my teammate is catching it: hold my spot, turn to the ball, be ready for the next pass
+                    move = Vector3.zero;
+                    faceBall = true;
+                }
+                else if (iChase)
                 {
                     Vector3 target = b.transform.position + b.Velocity * 0.3f;
                     Vector3 to = target - Pos;
@@ -1654,9 +1695,36 @@ namespace Crosse
                     Vector3 spot = homePos + (b.transform.position - homePos) * 0.35f;
                     move = Arrive(Pos, spot);
                 }
-                if (move.sqrMagnitude > 0.01f) facing = move.normalized;
+                if (faceBall)
+                {
+                    Vector3 tb = b.transform.position - Pos;
+                    tb.y = 0f;
+                    if (tb.sqrMagnitude > 0.01f) facing = tb.normalized;
+                }
+                else if (move.sqrMagnitude > 0.01f) facing = move.normalized;
             }
             return Vector3.ClampMagnitude(move, 1f);
+        }
+
+        /// <summary>Where a pass thrown to me can be caught: the point on its flight (ball between knee and head height) closest to me that I can reach in time.</summary>
+        Vector3 ReceivePoint(Ball b)
+        {
+            float g = 9.81f * b.gravityScale;
+            Vector3 p = b.transform.position, v = b.Velocity;
+            Vector3 best = new Vector3(p.x, 0f, p.z);
+            float bestD = 1e9f;
+            Vector3 land = best;
+            for (int i = 1; i <= 40; i++)
+            {
+                float t = i * 0.05f;
+                Vector3 q = new Vector3(p.x + v.x * t, p.y + v.y * t - 0.5f * g * t * t, p.z + v.z * t);
+                if (q.y < 0.2f) break;
+                land = new Vector3(q.x, 0f, q.z);
+                if (q.y < 0.5f || q.y > 2.3f) continue;
+                float fd = new Vector2(q.x - Pos.x, q.z - Pos.z).magnitude;
+                if (fd <= 7.8f * t + 1.0f && fd < bestD) { bestD = fd; best = land; }
+            }
+            return bestD < 1e8f ? best : land; // can't reach it in time: run to where it comes down
         }
 
         bool LaneOpenTo(Athlete mate)

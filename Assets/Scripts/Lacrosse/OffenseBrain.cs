@@ -266,6 +266,13 @@ namespace Crosse
             return true;
         }
 
+        /// <summary>A pass was thrown to this player: his cut is over, he is catching now.</summary>
+        public void OnPass(Athlete receiver)
+        {
+            State s;
+            if (st.TryGetValue(receiver, out s) && s.kind != Kind.None) EndPlay(s);
+        }
+
         void EndPlay(State s)
         {
             s.kind = Kind.None;
