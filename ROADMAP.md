@@ -1,12 +1,13 @@
 # Roadmap
 
 ## Milestone 1: playable core (done)
-Field, goals, shooting, passing, checks, goalie, bots, face-offs, shot clock, menu, practice mode, 3v3-6v6.
+Field, goals, shooting, passing, checks, basic goalie/bot/face-off prototypes, shot clock, menu, practice mode, 3v3-6v6. Playable core does not mean all prototypes are approved.
 
 ## Milestone 2: depth (in progress)
 - Team defense with slides and rotation (built, needs play-testing)
-- Screens and rolls (built, needs play-testing)
-- Goalie technique and guard pose (built, needs play-testing)
+- Screens and pick-and-rolls (prototype built; reopened for rework and play-testing)
+- Competitive face-offs (basic restart built; skill-based possession contest planned)
+- Goalie AI and guard technique (prototype built; reopened for rework and play-testing)
 - Confirm open bugs: repeated goal after face-off, out-of-bounds whistle, input error fix
 
 ## Next up (agreed 2026-12-17)
@@ -19,6 +20,7 @@ Field, goals, shooting, passing, checks, goalie, bots, face-offs, shot clock, me
 - "To and through" passing and receiver highlight
 - More bot offense sets: V-cut, backdoor and clear-out cuts are built (branch `claude/offense-plays`, needs play-testing); isolation and named sets still to do
 - D-pad play calling for the human on offense, scaling from 3v3 to 6v6 (design in `GAME_DESIGN.md`)
+- Offensive AI rework: spacing, off-ball movement, decisions and coordinated possessions
 
 ## Milestone 4: game flow and realism
 - Face-off battle, clears and rides, penalties and man-up (check PLL rulebook numbers), play behind the net

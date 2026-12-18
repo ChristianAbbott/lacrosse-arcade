@@ -1,7 +1,7 @@
 # Lacrosse game: ideas and to-do list
 
 Style goal: quick to learn, hard to master (like Just Volleyball), but with the real skills a lacrosse player has. Follow PLL rules as closely as possible while staying arcadey.
-Add to this list whenever you think of something. Mark things done by moving them to "Done".
+Add to this list whenever you think of something. Mark things done by moving them to "Done" only once they meet the intended gameplay/visual feel. A working prototype can remain planned until it is refined and approved through play-testing.
 
 ## Next up (agreed 2026-12-17)
 1. [ ] **Integrate the offense AI and plays** (branch `claude/offense-plays`): play-test in the clone, fix what the Console or play shows, then merge into `main`.
@@ -9,13 +9,20 @@ Add to this list whenever you think of something. Mark things done by moving the
 3. [ ] **Dodges and fakes** (suggested first of the gameplay features; to confirm with the player).
 4. [ ] Then, in suggested order: face-off battle, clears and rides, penalties and man-up, play behind the net.
 
-## Ideas not built yet
+## Planned ideas and rework
+
+Includes new ideas and implemented prototypes that still need work.
+
+### Field and rules
+- [ ] **Competitive face-offs (rework):** a basic face-off restart exists, but the two players do not yet meaningfully battle for possession. Design a responsive, skill-based contest inspired by real lacrosse (clamp, counter, rake and release, simplified for controller play), with wing players reacting to loose balls. Play-test fairness, timing and possession outcomes.
 
 ### Offense
 - [ ] **Right-stick dodges and fakes:** split, face, roll, bull, swim dodges, an L1 modifier, combos, fake taps, and bots that react to them.
 - [ ] **"To and through" passing:** pass quality depends on how the passer and receiver are moving, planted passes are telegraphed, the left stick picks the receiver, bots cut toward the carrier, and the receiver is highlighted.
 - [ ] **D-pad play calling (offense):** call a simple play with the D-pad and the bots run it. Plays are defined by roles in priority order so they scale from 3v3 to 6v6. Draft: Up = isolation/clear-out, Right = two-man game (screen and roll), Left = motion/backdoor, Down = reset. Reference sets: 2-2-2 from X with scissor cuts, 4-2 umbrella, 3 high pairs, motion triggers (dodge-and-read), man-up 4-man wheel. Formations: 6v6 2-2-2, 5v5 1-4-1 or 2-2-1, 4v4 2-2, 3v3 triangle.
 - [ ] **More bot offense sets:** isolation and the named sets above (V-cut, backdoor and clear-out cuts and spread spacing are built but untested).
+- [ ] **Offensive AI (rework):** improve AI teammates and opponents; they currently feel rough to play with. Work on spacing, off-ball movement and cuts, support for the ball carrier, decision-making on passes/shots/dodges, and coordinated possessions without crowding or standing still. Test across 3v3–6v6.
+- [ ] **Screens and pick-and-rolls (rework):** a prototype lets an off-ball player set a screen that slows/blocks defenders, and bots attempt a screen, roll to the cage and pass to the roller. Refine screen placement, timing, contact, roll routes, passing decisions and defensive counters until these plays are reliable and feel natural in actual matches.
 - [ ] **Quick-stick shots:** catch and shoot in one motion without stopping.
 - [ ] **Shot variety:** more shot types beyond overhand, quick stick and bounce (for example sidearm and underhand), each with its own wind-up and accuracy.
 
@@ -34,6 +41,7 @@ Add to this list whenever you think of something. Mark things done by moving the
 - [ ] **Better slide timing:** read the dodger's speed and angle, and recover to the open man faster.
 
 ### Goalie
+- [ ] **Goalie AI (rework):** reassess positioning, angle coverage, reaction and shot reading, save consistency, movement and clearing decisions. Existing prototype includes fixed dominant hand, predicted ball paths with gravity/drag/bounce, reaction delay and noise, guard pose, step-out and pipe positioning, and clears to open teammates. Keep what works; tune and play-test against varied shot types and offensive situations before marking complete.
 - [ ] **Leg and body blocks:** save with the pads and body, including the five-hole gap between the legs.
 - [ ] **Short steps and hip turns:** the goalie shuffles and turns the hips to face the ball instead of sliding.
 - [ ] **Leaving the crease to clear:** step out to scoop a loose ball or start a clear.
@@ -44,6 +52,13 @@ Add to this list whenever you think of something. Mark things done by moving the
 - [ ] **Stick tilt on the model:** hold the stick on a diagonal like in the reference photos, so the hands and stick look more natural. Elbows and hands are too small to judge from the current high, far camera.
 - [ ] **Graphics pass with another agent:** art goes in `Assets/Art/` and shaders in `Assets/Shaders/`; code stays in `Assets/Scripts/`.
 - [ ] **Move and shot animation polish:** keep improving the throw whip, pass motion and follow-through.
+- [ ] **Modular player customization:** swappable player body/uniform/equipment pieces, preserving compatible rigging and gameplay attachment points.
+- [ ] **Custom team jerseys and colors:** configurable home/away uniforms and readable team palettes.
+- [ ] **Stadium customization:** alternate venues, field treatments, stands, signage and crowd presentation.
+- [ ] **Different stick and helmet designs:** interchangeable original equipment styles with consistent grip, pocket and ball-release alignment.
+- [ ] **Shot trails and impact effects:** readable, stylized feedback for powerful shots, saves, checks and impacts without obscuring the ball.
+- [ ] **Goal celebrations:** short expressive animations that fit the fast match flow.
+- [ ] **Cinematic pregame introductions:** quick, skippable player/team introductions and stadium camera shots.
 
 ### Presentation (suggested 2026-12-17)
 - [ ] Goal replays, announcer and crowd reactions to chances, a box score after the game, goal celebrations.
@@ -54,6 +69,9 @@ Add to this list whenever you think of something. Mark things done by moving the
 
 ### Modes and tools
 - [ ] **Bot-vs-bot simulation mode** (top tool): both teams are bots; plays full games without a human, can run faster than real time, and logs stats to the Console and a file: goals per game, shots, shot quality (distance, open or covered), saves, turnovers, how often each play (V-cut, backdoor, clear-out) ran and led to a shot, possession lengths, shot-clock violations. Optional debug overlay for spots, lanes and defense roles. Used to tune the offense and defense between play sessions.
+- [ ] **Instant replays:** replay goals and standout plays from useful camera angles.
+- [ ] **Automatic gameplay screenshots:** capture real Unity gameplay from broadcast and behind-player cameras for sharing and progress comparisons; keep separate from Blender renders and concept art.
+- [ ] **Shareable browser-based game demo:** evaluate a Unity WebGL build with controller and keyboard support, suitable performance and a simple shareable link for friends.
 - [ ] **Practice mode dummies:** a dummy defender and teammate in the practice field, so passes and dodges can be practiced too.
 - [ ] **"Where to change what" guide** for tuning, kept in the README.
 - [ ] **AGENTS.md** telling other AI agents who owns which folder and where the design rules are.
@@ -104,7 +122,7 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 
 ### Field and rules
 - Square PLL-style goal, crease, white-line field, two-point arch (now 9.5 m)
-- Face-offs, shot clock, sudden death, ground-ball scoops and scrums
+- Shot clock, sudden death, ground-ball scoops and scrums
 - Out-of-bounds possession rules (pass vs shot, carrier out of bounds), with the awarded player placed on the field and a longer whistle cooldown
 - Foul for a body check from behind
 - Field size grows with team size: 3v3 up to 6v6, plus a wider and longer field for each step
@@ -117,7 +135,6 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 - Bounce shots: hold L1 or V when releasing; the ball skips off the grass
 - Throw and pass animation: the stick cocks back, whips through and follows through, with a torso twist, and the release is delayed a little so passes and shots look natural
 - Stick hand switch
-- Screens: a player without the ball can set a screen that slows and blocks defenders; bots set screens for the carrier and roll to the cage, and the carrier uses the screen and passes to the roller
 - Cradling and pocket passes
 - Knockdowns and yard sales
 
@@ -126,12 +143,8 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 - Team defense: the on-ball defender plays press, force or soft depending on the carrier's distance to goal; teammates pick up the nearest uncovered attacker, slide and rotate; a screened defender switches with a teammate; when defenders are short the least dangerous attacker is left open
 - The HUD shows the defense mode
 
-### Goalie
-- Fixed dominant hand, no switching
-- Reads the ball path with gravity, drag and bounce, reaches the predicted point with noise and a reaction time, and stands taller or lower to cut the angle
-- Guard pose from the goalie tutorial: shoulder-width feet, slight knee bend, stick upright above the shoulder, hands about 14 inches apart, square to the ball, stepping out to cut the angle, and playing the pipe at sharp angles
+### Goalie equipment
 - A bigger, wider stick head like a real goalie stick
-- Clears to open teammates
 
 ### Bot offense (branch claude/offense-plays, untested)
 - Spread spacing: off-ball bots hold spots around the cage instead of following the carrier
