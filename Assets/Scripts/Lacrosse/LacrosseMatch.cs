@@ -75,6 +75,7 @@ namespace Crosse
 
         void UpdateShotClock()
         {
+            if (Recouping) return;
             Athlete h = ball.holder;
             float dt = Time.deltaTime;
             if (h != null)
@@ -94,9 +95,9 @@ namespace Crosse
                 if (h != null) h.cantPickupUntil = Time.time + 1.5f;
                 ball.ResetTo(spot);
                 ballAward = other;
-                awardUntil = Time.time + 2.5f;
+                StartRecoup();
                 SimStats.ShotClock(possTeam);
-                Flash("SHOT CLOCK - TURNOVER", 1.5f);
+                Flash("SHOT CLOCK - TURNOVER", 2.0f);
                 Sfx.Play(Sfx.Whistle);
                 possTeam = -1;
                 shotClock = ShotClockSecs;
@@ -112,6 +113,65 @@ namespace Crosse
 
         public Athlete ballAward;
         float awardUntil;
+
+        // ---- dead-ball recoup: after a whistle everyone gets a moment to reset before the ball can be picked up
+        public const float RecoupSecs = 2.0f;
+        float recoupUntil;
+        public bool Recouping { get { return Time.time < recoupUntil; } }
+        void StartRecoup()
+        {
+            recoupUntil = Time.time + RecoupSecs;
+            awardUntil = Time.time + RecoupSecs + 2.5f;
+            nextOutCheck = Time.time + RecoupSecs + 1.5f;
+        }
+
+        // ---- over and back: once a team has the ball in its attacking half it may not throw it back over the midline
+        readonly bool[] crossed = new bool[2];
+        float obRelProg;
+        /// <summary>True if a pass from 'from' to 'to' would send the ball back over the midline after this team crossed it.</summary>
+        public bool PassWouldBeOverAndBack(int t, Vector3 from, Vector3 to)
+        {
+            if (!crossed[t]) return false;
+            float dir = t == 0 ? 1f : -1f;
+            return from.z * dir > 0.3f && to.z * dir < 0.8f;
+        }
+
+        void UpdateOverAndBack()
+        {
+            if (phase != Phase.Playing || Recouping) return;
+            Athlete h = ball.holder;
+            if (h != null)
+            {
+                if (h.isGoalie) { crossed[0] = crossed[1] = false; obRelProg = -99f; return; }
+                crossed[1 - h.team] = false;
+                float prog = h.Pos.z * h.AttackDir.z;
+                if (prog > 0.8f) crossed[h.team] = true;
+                obRelProg = prog;
+                return;
+            }
+            if (ball.lastKind == Ball.ThrowKind.Shot) { crossed[0] = crossed[1] = false; return; }
+            if (ball.lastKind != Ball.ThrowKind.Pass || ball.lastThrower == null) return;
+            int t = ball.lastThrower.team;
+            if (!crossed[t] || obRelProg < 0.3f) return;
+            if (ball.transform.position.z * ball.lastThrower.AttackDir.z < -0.3f) OverAndBack(t);
+        }
+
+        void OverAndBack(int t)
+        {
+            Vector3 p = ball.transform.position;
+            Vector3 spot = new Vector3(Mathf.Clamp(p.x, -HalfWid + 1.5f, HalfWid - 1.5f), 0.4f, 0f);
+            Athlete other = NearestFieldPlayer(spot, 1 - t);
+            ball.ResetTo(spot);
+            ballAward = other;
+            StartRecoup();
+            PlaceAwardee(other, spot);
+            crossed[0] = crossed[1] = false;
+            possTeam = -1;
+            shotClock = ShotClockSecs;
+            SimStats.OverAndBack(t);
+            Sfx.Play(Sfx.Whistle);
+            Flash("OVER AND BACK - " + (t == 0 ? "ORANGE" : "BLUE") + " BALL", 2.0f);
+        }
         float nextOutCheck;
         public bool AwardActive { get { return ballAward != null && Time.time < awardUntil && ball != null && ball.holder == null; } }
         public void ClearAward() { ballAward = null; }
@@ -163,11 +223,10 @@ namespace Crosse
                 ball.ResetTo(cs);
                 carrier.cantPickupUntil = Time.time + 1.5f;
                 ballAward = other;
-                awardUntil = Time.time + 2.5f;
-                nextOutCheck = Time.time + 1.5f;
+                StartRecoup();
                 PlaceAwardee(other, cs);
                 Sfx.Play(Sfx.Whistle);
-                Flash(other != null ? "OUT OF BOUNDS - " + (other.team == 0 ? "BLUE" : "ORANGE") + " BALL" : "OUT OF BOUNDS", 1.5f);
+                Flash(other != null ? "OUT OF BOUNDS - " + (other.team == 0 ? "BLUE" : "ORANGE") + " BALL" : "OUT OF BOUNDS", 2.0f);
                 return;
             }
 
@@ -191,11 +250,10 @@ namespace Crosse
 
             ball.ResetTo(spot);
             ballAward = awardee;
-            awardUntil = Time.time + 2.5f;
-            nextOutCheck = Time.time + 1.5f;
+            StartRecoup();
             PlaceAwardee(awardee, spot);
             Sfx.Play(Sfx.Whistle);
-            Flash(awardee != null ? "OUT OF BOUNDS - " + (awardee.team == 0 ? "BLUE" : "ORANGE") + " BALL" : "OUT OF BOUNDS", 1.5f);
+            Flash(awardee != null ? "OUT OF BOUNDS - " + (awardee.team == 0 ? "BLUE" : "ORANGE") + " BALL" : "OUT OF BOUNDS", 2.0f);
         }
 
         // In the Editor, Unity only passes gamepad input to the game while the Game view has focus. Ask it not to.
@@ -501,7 +559,7 @@ namespace Crosse
                 case Phase.Playing:
                     if (!overtime)
                     {
-                        timeLeft -= Time.deltaTime;
+                        if (!Recouping) timeLeft -= Time.deltaTime;
                         if (timeLeft <= 0f)
                         {
                             timeLeft = 0f;
@@ -510,6 +568,7 @@ namespace Crosse
                         }
                     }
                     CheckOutOfBounds();
+                    UpdateOverAndBack();
                     UpdateShotClock();
                     UpdateControlled();
                     break;
@@ -549,6 +608,7 @@ namespace Crosse
                 simDone = false;
                 Restart();
             }
+            if (ball != null && ball.holder != null) SimStats.ResolveClear(ball.holder);
             if (phase == Phase.Playing) SimStats.Possession(ball != null && ball.holder != null && !ball.holder.isGoalie ? ball.holder.team : -1);
         }
 
@@ -620,6 +680,8 @@ namespace Crosse
             possTeam = -1;
             shotClock = ShotClockSecs;
             ballAward = null;
+            crossed[0] = crossed[1] = false;
+            recoupUntil = 0f;
             ball.ResetTo(new Vector3(0f, 0.4f, 0f));
             phase = Phase.Countdown;
             phaseTimer = 2.5f;

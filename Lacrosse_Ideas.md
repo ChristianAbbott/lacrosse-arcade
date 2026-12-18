@@ -21,7 +21,7 @@ Add to this list whenever you think of something. Mark things done by moving the
 
 ### Game flow and realism (suggested 2026-12-17)
 - [ ] **Face-off battle:** a short timing / button-tap mini-game, with wing players running for the ground ball. Today the ball is just dropped.
-- [ ] **Clears and rides:** after a save the goalie outlets, the team pushes up the field, and the other team rides them. Pairs with fast breaks and the goalie outlet below.
+- [~] **Clears and rides:** (first version built on the integration branch, untested; tune with the sim)  after a save the goalie outlets, the team pushes up the field, and the other team rides them. Pairs with fast breaks and the goalie outlet below.
 - [ ] **Penalties and man-up:** a foul sends a player off for a short time and the other team plays a man up. Includes the 4-man wheel set. Check penalty times, shot clock and other rule numbers against the real PLL rulebook before copying them (our 30 s shot clock is an arcade shortcut).
 - [ ] **Play behind the net (X):** the carrier can go behind the goal, run an X attack or wrap around. Needs the net and posts to block passes and shots.
 - [ ] **Positions and roles:** attackmen, midfielders, defenders, a long-stick midfielder and a goalie, each with simple strengths (speed, shooting, checking), so a team built with roles plays differently.

@@ -86,6 +86,121 @@ namespace Crosse
             nextTeamPlayAt = Time.time + 1.4f; // get spread out first, then start cutting
         }
 
+        // ------------------------------------------------------------------------------------------ the clear
+
+        class ClearState
+        {
+            public int role;          // 0 outlet (short, wide), 1 breaker (midfield), 2 hold (waits at the line)
+            public int side;          // -1 / +1 in x
+            public float startAt;     // a slow reaction delays the break (a mistake)
+            public Vector3 offset;    // a sloppy player picks a poor spot
+            public Vector3 spot;
+            public float nextEval;
+        }
+
+        readonly Dictionary<Athlete, ClearState> clr = new Dictionary<Athlete, ClearState>();
+        float clearLastCall = -99f, clearStart;
+
+        /// <summary>
+        /// Our goalie has the ball. Players get open for him: the two nearest the cage are the OUTLETS (short and wide, and they
+        /// step back toward the keeper if smothered), midfielders BREAK upfield to the sides, and the rest HOLD at the line.
+        /// Each player re-picks his exact spot from a few candidates, taking the one furthest from any defender.
+        /// Mistakes: some players start late, some pick a poor spot.
+        /// </summary>
+        public Job ClearJob(Athlete a, Athlete goalie)
+        {
+            if (Time.time - clearLastCall > 1.0f) AssignClear();
+            clearLastCall = Time.time;
+
+            ClearState c;
+            Job j;
+            j.kind = Kind.None;
+            j.sprint = false;
+            if (!clr.TryGetValue(a, out c)) { j.spot = a.Pos; return j; }
+
+            if (Time.time < c.startAt) { j.spot = a.Pos; return j; } // slow off the mark
+
+            if (Time.time >= c.nextEval)
+            {
+                c.nextEval = Time.time + 0.3f;
+                c.spot = PickClearSpot(a, c);
+            }
+            j.spot = c.spot;
+            j.sprint = Time.time - c.startAt < 2.0f;
+            return j;
+        }
+
+        void AssignClear()
+        {
+            clr.Clear();
+            clearStart = Time.time;
+            Vector3 g0 = match.GoalPos(team);
+            var P = new List<Athlete>();
+            foreach (var a in match.athletes)
+                if (a.team == team && !a.isGoalie && !a.isControlled) P.Add(a);
+            P.Sort((x, y) => Flat(x.Pos, g0).CompareTo(Flat(y.Pos, g0)));
+
+            int n = P.Count;
+            int nOut = n >= 4 ? 2 : 1;
+            int nHold = n >= 6 ? 2 : (n >= 3 ? 1 : 0);
+            float slow = 0.28f * (1.4f - match.botSkill);   // chance of a slow start
+            float sloppy = 0.18f * (1.4f - match.botSkill); // chance of a poor spot
+            int outSide = Random.value < 0.5f ? -1 : 1;
+            int brkSide = Random.value < 0.5f ? -1 : 1;
+            int holdSide = Random.value < 0.5f ? -1 : 1;
+            for (int i = 0; i < n; i++)
+            {
+                var c = new ClearState();
+                if (i < nOut) { c.role = 0; c.side = outSide; outSide = -outSide; }
+                else if (i >= n - nHold) { c.role = 2; c.side = holdSide; holdSide = -holdSide; }
+                else { c.role = 1; c.side = brkSide; brkSide = -brkSide; }
+                c.startAt = clearStart + (Random.value < slow ? Random.Range(0.45f, 1.1f) : Random.Range(0f, 0.15f));
+                c.offset = Random.value < sloppy ? new Vector3(Random.Range(-5f, 5f), 0f, Random.Range(-3f, 3f)) : Vector3.zero;
+                c.spot = P[i].Pos;
+                clr[P[i]] = c;
+            }
+        }
+
+        Vector3 PickClearSpot(Athlete a, ClearState c)
+        {
+            Vector3 g0 = match.GoalPos(team);
+            Vector3 fwd = Fwd;
+            float F = LacrosseMatch.HalfWid, GZ = LacrosseMatch.GoalZ;
+            float d, lat;
+            if (c.role == 0) { d = 11.5f; lat = c.side * F * 0.62f; }
+            else if (c.role == 1) { d = GZ * 0.72f; lat = c.side * F * 0.45f; }
+            else { d = GZ - 1.5f; lat = c.side * F * 0.3f; }   // hold: just short of the midline
+
+            Vector3 baseSpot = g0 + fwd * d + Vector3.right * lat + c.offset;
+            // candidates: the base spot, shifted wider / narrower; outlets also come back toward the keeper when smothered
+            Vector3[] cand = { baseSpot, baseSpot + Vector3.right * 4f, baseSpot - Vector3.right * 4f, baseSpot + fwd * 3f, baseSpot - fwd * 3f };
+            Vector3 best = baseSpot;
+            float bestScore = -99f;
+            for (int i = 0; i < cand.Length; i++)
+            {
+                Vector3 s = cand[i];
+                s.x = Mathf.Clamp(s.x, -(F - 2f), F - 2f);
+                s.z = Mathf.Clamp(s.z, -(LacrosseMatch.GoalZ + 1f), LacrosseMatch.GoalZ + 1f);
+                if (Flat(s, g0) < 5.5f) continue; // out of the crease area
+                float clear = 8f;
+                foreach (var e in match.athletes)
+                {
+                    if (e.team == team || e.isGoalie) continue;
+                    clear = Mathf.Min(clear, Flat(e.Pos, s));
+                }
+                float score = clear - 0.12f * Flat(s, baseSpot) - 0.05f * Flat(s, a.Pos);
+                if (score > bestScore) { bestScore = score; best = s; }
+            }
+            // an outlet who is covered tight steps back toward the goalie (the keeper's safety valve)
+            if (c.role == 0)
+            {
+                float near = 9f;
+                foreach (var e in match.athletes) { if (e.team != team && !e.isGoalie) near = Mathf.Min(near, Flat(e.Pos, a.Pos)); }
+                if (near < 2.2f) best = g0 + fwd * 7.5f + Vector3.right * c.side * F * 0.4f;
+            }
+            return best;
+        }
+
         // ------------------------------------------------------------------------------------------ per-athlete job
 
         public Job Get(Athlete a, Athlete holder)
@@ -404,6 +519,7 @@ namespace Crosse
 
                 float d = Flat(a.Pos, passer.Pos);
                 if (d < 4f || d > 24f) continue;
+                if (match.PassWouldBeOverAndBack(team, passer.Pos, a.Pos)) continue;
 
                 float open = 9f;
                 bool laneOk = true;

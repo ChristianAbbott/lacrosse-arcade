@@ -84,6 +84,7 @@ namespace Crosse
             foreach (var d in D) { float x = Flat(d.Pos, hp); if (x < bd) { bd = x; best = d; } }
             if (primary != null && D.Contains(primary) && Flat(primary.Pos, hp) < bd + 1.5f) best = primary;
             primary = best;
+            if (ride) { Ride(D, A, holder, goal, hp); return; }
 
             // screened? switch with the nearest teammate who can take the carrier (the screener's defender usually)
             if (primary.Screened && !ride && Random.value < 0.9f)
@@ -213,6 +214,133 @@ namespace Crosse
                 spot.y = 0f;
                 roles[d] = new Role { onBall = false, sliding = false, man = man, spot = spot };
             }
+        }
+
+        // ------------------------------------------------------------------------------------------ riding the clear
+
+        float rideLast = -99f;
+        int rideDrop;
+        float rideTight, rideDeny;
+        readonly Dictionary<Athlete, float> rideLate = new Dictionary<Athlete, float>();
+
+        /// <summary>
+        /// The other team's goalie has the ball (a clear). Each clear the team picks a plan, so it is never the same:
+        ///   - one defender pressures the goalie at the crease edge,
+        ///   - some defenders DROP back to our own half so the offense can't get a man-up break,
+        ///   - the others RIDE their man: either tight and goal-side, or DENY - stand in the passing lane between the goalie
+        ///     and the nearest outlet so the keeper has nobody to throw to.
+        /// A defender may also be slow to react (a mistake), so the keeper sometimes finds a man open.
+        /// </summary>
+        void Ride(List<Athlete> D, List<Athlete> A, Athlete holder, Vector3 goal, Vector3 hp)
+        {
+            if (Time.time - rideLast > 1.0f)
+            {
+                int n = D.Count;
+                rideDrop = n >= 2 ? Mathf.Clamp(Mathf.RoundToInt(n * Random.Range(0.1f, 0.4f)), 0, n - 2) : 0;
+                rideTight = Random.Range(1.2f, 2.2f);
+                rideDeny = Random.Range(0.3f, 0.7f);
+                rideLate.Clear();
+                float slow = 0.26f * (1.4f - match.botSkill); // chance a defender is slow to pick up his man
+                foreach (var d in D) rideLate[d] = Random.value < slow ? Time.time + Random.Range(0.5f, 1.1f) : 0f;
+            }
+            rideLast = Time.time;
+
+            roles[primary] = new Role { onBall = true, sliding = false, man = holder, spot = hp, mode = Mode.Press, forceX = 0f };
+
+            var rem = new List<Athlete>();
+            foreach (var d in D) if (d != primary) rem.Add(d);
+            if (rem.Count == 0) return;
+
+            // droppers: the defenders already farthest back (closest to our own goal)
+            rem.Sort((x, y) => Flat(y.Pos, hp).CompareTo(Flat(x.Pos, hp)));
+            int dn = Mathf.Min(rideDrop, rem.Count);
+            var droppers = rem.GetRange(0, dn);
+            var riders = rem.GetRange(dn, rem.Count - dn);
+
+            // attackers: the ones nearest the keeper are the outlets, the riders take them; the rest are the break-outs the droppers watch
+            A.Sort((x, y) => Flat(x.Pos, hp).CompareTo(Flat(y.Pos, hp)));
+            var near = new List<Athlete>();
+            var far = new List<Athlete>();
+            for (int i = 0; i < A.Count; i++) { if (i < riders.Count) near.Add(A[i]); else far.Add(A[i]); }
+            far.Sort((x, y) => Flat(x.Pos, goal).CompareTo(Flat(y.Pos, goal)));
+
+            var riderMen = Match(riders, near);
+            var dropMen = Match(droppers, far);
+
+            // the outlet closest to the keeper: the one an adjacent-denying defender goes after
+            Athlete adj = near.Count > 0 ? near[0] : null;
+
+            foreach (var d in riders)
+            {
+                Athlete man; riderMen.TryGetValue(d, out man);
+                Vector3 spot;
+                if (man == null) spot = hp + (goal - hp).normalized * 9f;
+                else
+                {
+                    Vector3 mp = man.Pos;
+                    bool deny = man == adj ? rideDeny > 0.45f : (d.GetInstanceID() & 1) == 0 && rideDeny > 0.55f;
+                    if (deny)
+                    {
+                        // between the keeper and the man, close to the man: take away the pass
+                        Vector3 toB = hp - mp; toB.y = 0f;
+                        spot = mp + toB.normalized * 1.3f;
+                    }
+                    else
+                    {
+                        Vector3 tg = goal - mp; tg.y = 0f;
+                        spot = mp + tg.normalized * rideTight;
+                    }
+                }
+                Place(d, man, spot);
+            }
+            foreach (var d in droppers)
+            {
+                Athlete man; dropMen.TryGetValue(d, out man);
+                Vector3 spot;
+                if (man == null)
+                {
+                    Vector3 dirB = hp - goal; dirB.y = 0f;
+                    spot = goal + dirB.normalized * 14f;
+                }
+                else
+                {
+                    Vector3 tg = goal - man.Pos; tg.y = 0f;
+                    spot = man.Pos + tg.normalized * 3.5f; // settled: goal-side with room
+                }
+                Place(d, man, spot);
+            }
+        }
+
+        void Place(Athlete d, Athlete man, Vector3 spot)
+        {
+            float late;
+            if (rideLate.TryGetValue(d, out late) && Time.time < late) spot = d.Pos; // slow to react: still standing there
+            Vector3 goal = match.GoalPos(team);
+            Vector3 fg = spot - goal; fg.y = 0f;
+            if (fg.magnitude < 4.3f) spot = goal + (fg.sqrMagnitude < 0.01f ? Vector3.forward : fg.normalized) * 4.3f;
+            spot.y = 0f;
+            roles[d] = new Role { onBall = false, sliding = false, man = man, spot = spot };
+        }
+
+        /// <summary>Greedy nearest pairing of defenders to attackers.</summary>
+        static Dictionary<Athlete, Athlete> Match(List<Athlete> ds, List<Athlete> men)
+        {
+            var res = new Dictionary<Athlete, Athlete>();
+            var pairs = new List<KeyValuePair<float, int>>();
+            for (int i = 0; i < ds.Count; i++)
+                for (int j = 0; j < men.Count; j++)
+                    pairs.Add(new KeyValuePair<float, int>(Flat(ds[i].Pos, men[j].Pos), i * 16 + j));
+            pairs.Sort((x, y) => x.Key.CompareTo(y.Key));
+            var usedD = new HashSet<int>();
+            var usedA = new HashSet<int>();
+            foreach (var pr in pairs)
+            {
+                int i = pr.Value / 16, j = pr.Value % 16;
+                if (usedD.Contains(i) || usedA.Contains(j)) continue;
+                usedD.Add(i); usedA.Add(j);
+                res[ds[i]] = men[j];
+            }
+            return res;
         }
 
         static Athlete NearestAttacker(Athlete d, List<Athlete> A)

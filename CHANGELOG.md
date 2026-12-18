@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-17 (rules and clear, untested in Unity)
+- Over-and-back rule, 2 second recoup after dead balls (clocks held, bots give room), clear game (offense outlets/breakers/holders with mistakes, defense plans: pressure, drop, tight ride, deny the lane, slow reactions), carrier edge (dodges beat defenders for 0.6 s, less pressure slowdown, defender reaction lag). Sim stats now count clears completed/tried and over-and-backs.
+
 ## 2026-12-17 (sim)
 - Bot-vs-bot simulation mode (branch `claude/offense-plays`, untested in Unity): main menu BOT vs BOT SIM, pick a team size. Both teams are bots, the camera follows the ball, + / - (or D-pad left/right) cycles 1x/2x/4x/8x. Plays 10 games back to back, then logs a per-game table and a run total (goals, shots, shooting %, saves, possessions and length, turnovers, shot-clock violations, play usage and shots within 6 s of a play) to the Console and to `sim_stats.txt` in the Unity persistent data folder. New `SimStats.cs`.
 

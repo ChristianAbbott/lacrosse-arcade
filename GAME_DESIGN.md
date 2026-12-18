@@ -32,6 +32,13 @@ The human on offense will call a simple play with the D-pad; the bot teammates r
 Draft mapping: **Up** = isolation / clear-out (everyone clears the carrier's side, he goes 1v1); **Right** = two-man game (nearest teammate screens, then rolls); **Left** = motion / backdoor cuts (weak side cuts, strong side circles); **Down** = reset (spread to the wings, outlet to the top, hold the ball).
 Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two on the wings/middle, two up top, including the carrier); 5v5 = 1-4-1 or 2-2-1; 4v4 = 2-2 (two behind/crease, two up top); 3v3 = triangle (top plus two wings, one cutting to the crease). Named sets from the notes to add later: 2-2-2 from X with scissor cuts, 4-2 umbrella, 3 high pairs, motion triggers (dodge-and-read), man-up 4-man wheel.
 
+## Rules added 2026-12-17 (untested in Unity)
+- **Over and back:** once a team has the ball in its attacking half, a pass that sends it back over the midline is a turnover (the other team gets it at the midline). Bots avoid those passes. Passes only; carrying the ball back is allowed.
+- **Dead-ball recoup:** after out of bounds, a shot-clock turnover or an over-and-back there is a 2 second pause before the ball can be picked up. The game clock and shot clock are held, and bots on the other team give the restart 5 m of room.
+- **The clear:** when a goalie has the ball his team gets open. The two players nearest the cage are outlets (short and wide, stepping back to the keeper if smothered), midfielders break upfield to the sides, and the rest hold just short of the midline. Spots are re-picked to be as far from defenders as possible. Mistakes: some players start late or choose a poor spot, and the keeper's pass can be loose.
+- **Riding the clear:** each clear the defense picks a plan: one man pressures the goalie, some defenders drop back so there is no man-up break, the others ride their man tight or DENY (stand in the passing lane to the nearest outlet). Some defenders react late, so the keeper sometimes finds a man open.
+- **Carrier edge:** a dash or dodge that goes around a defender (not straight into him, which is still a body block) leaves that defender beaten for 0.6 s: slower, no stick checks, no body block. Pressure now slows the carrier less, and on-ball bot defenders read the carrier with a short lag (shorter for skilled bots), so they no longer stay glued on.
+
 ## Camera
 Chosen in the main menu (CAMERA item, saved between sessions).
 - **Broadcast:** fixed high view behind your team; stick up = toward their goal.

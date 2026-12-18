@@ -12,7 +12,7 @@ namespace Crosse
     {
         public class Team
         {
-            public int goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions;
+            public int overAndBacks, clearsTried, clearsOk, goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions;
             public float possTime;
             public int playVCut, playBackdoor, playClearOut, playShots; // playShots: shots taken within 6 s of a play starting
         }
@@ -52,6 +52,18 @@ namespace Crosse
         }
 
         public static void Goal(int team, bool two) { if (!On) return; t[team].goals += two ? 2 : 1; if (two) t[team].twoPointers++; }
+        public static void OverAndBack(int team) { if (On) t[team].overAndBacks++; }
+
+        static int clearTeam = -1;
+        /// <summary>A goalie threw the ball: a clear attempt. It succeeds if a teammate (not the goalie) ends up holding it.</summary>
+        public static void ClearThrown(int team) { if (!On) return; t[team].clearsTried++; clearTeam = team; }
+        public static void ResolveClear(Athlete holder)
+        {
+            if (!On || clearTeam < 0 || holder == null) return;
+            if (holder.team == clearTeam && !holder.isGoalie) t[clearTeam].clearsOk++;
+            if (!(holder.team == clearTeam && holder.isGoalie)) clearTeam = -1;
+        }
+
         public static void Save(int goalieTeam) { if (On) t[goalieTeam].saves++; }
         public static void ShotClock(int team) { if (On) t[team].shotClockViolations++; }
 
@@ -93,7 +105,7 @@ namespace Crosse
 
         static void Add(Team a, Team b)
         {
-            a.goals += b.goals; a.twoPointers += b.twoPointers; a.shots += b.shots; a.shotsOnArc += b.shotsOnArc; a.saves += b.saves;
+            a.overAndBacks += b.overAndBacks; a.clearsTried += b.clearsTried; a.clearsOk += b.clearsOk; a.goals += b.goals; a.twoPointers += b.twoPointers; a.shots += b.shots; a.shotsOnArc += b.shotsOnArc; a.saves += b.saves;
             a.turnovers += b.turnovers; a.shotClockViolations += b.shotClockViolations; a.possessions += b.possessions; a.possTime += b.possTime;
             a.playVCut += b.playVCut; a.playBackdoor += b.playBackdoor; a.playClearOut += b.playClearOut; a.playShots += b.playShots;
         }
@@ -125,6 +137,8 @@ namespace Crosse
             Row(sb, "possessions", F(x[0].possessions, div), F(x[1].possessions, div));
             Row(sb, "  avg possession (s)", Avg(x[0].possTime, x[0].possessions), Avg(x[1].possTime, x[1].possessions));
             Row(sb, "turnovers (lost the ball)", F(x[0].turnovers, div), F(x[1].turnovers, div));
+            Row(sb, "clears: completed / tried", x[0].clearsOk + "/" + x[0].clearsTried, x[1].clearsOk + "/" + x[1].clearsTried);
+            Row(sb, "over-and-back violations", F(x[0].overAndBacks, div), F(x[1].overAndBacks, div));
             Row(sb, "shot clock violations", F(x[0].shotClockViolations, div), F(x[1].shotClockViolations, div));
             Row(sb, "plays: v-cut / backdoor / clear-out", x[0].playVCut + "/" + x[0].playBackdoor + "/" + x[0].playClearOut, x[1].playVCut + "/" + x[1].playBackdoor + "/" + x[1].playClearOut);
             int p0 = x[0].playVCut + x[0].playBackdoor + x[0].playClearOut, p1 = x[1].playVCut + x[1].playBackdoor + x[1].playClearOut;
