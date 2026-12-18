@@ -342,6 +342,7 @@ namespace Crosse
             ball = Ball.Create(world);
             cam = CameraRig.Create(this);
             AimGuide.Create(this);
+            BallMarker.Create(this);
 
             for (int t = 0; t < 2; t++)
             {

@@ -13,6 +13,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Athlete` | One player or goalie: movement, stance, stick, checks, shooting state machine, throw animation, screens, goalie model and logic, bot AI |
 | `OffenseBrain` | One per team. Gives each off-ball bot a spot around the cage (`SlotDefs`, scaled to field width and team size) and launches one cut at a time (V-cut, backdoor, clear-out) by reading the defense roles from `TeamDefense`. `Get(athlete, holder)` returns a `Job` (spot, sprint); `CutterOpen(passer)` returns an open cutter to pass to |
 | `SimStats.cs` | Static counters for the bot-vs-bot sim (`LacrosseMatch.Sim`). Other systems report events with one line; per-game and run tables go to the Console and `sim_stats.txt`. |
+| `BallMarker.cs` | Ground blob shadow under the loose ball and a height ring while it is above stick height (grows with height, gone at stick height). |
 | `TeamDefense` | One per team. Assigns defenders, picks press/force/soft, slides, rotation, switches on screens |
 | `Ball` | Physics ball, bounce shots (manual bounce in `FixedUpdate`), pickup state |
 | `Goal` | Goal geometry and scoring trigger. Public consts `GoalHalfW`, `GoalHeight` |
