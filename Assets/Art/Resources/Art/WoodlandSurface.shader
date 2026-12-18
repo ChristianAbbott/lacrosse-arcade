@@ -76,5 +76,39 @@ Shader "Crosse/WoodlandSurface"
             }
             ENDHLSL
         }
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull Off
+            HLSLPROGRAM
+            #pragma vertex shadowVert
+            #pragma fragment shadowFrag
+            #pragma target 3.5
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            float3 _LightDirection;
+            float3 _LightPosition;
+            struct A { float4 positionOS:POSITION; float3 normalOS:NORMAL; };
+            float4 shadowVert(A a):SV_POSITION
+            {
+                float3 p=TransformObjectToWorld(a.positionOS.xyz);
+                float3 n=TransformObjectToWorldNormal(a.normalOS);
+                float3 l=_LightDirection;
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                l=normalize(_LightPosition-p);
+                #endif
+                float4 clipPos=TransformWorldToHClip(ApplyShadowBias(p,n,l));
+                #if UNITY_REVERSED_Z
+                clipPos.z=min(clipPos.z,clipPos.w*UNITY_NEAR_CLIP_VALUE);
+                #else
+                clipPos.z=max(clipPos.z,clipPos.w*UNITY_NEAR_CLIP_VALUE);
+                #endif
+                return clipPos;
+            }
+            half4 shadowFrag():SV_Target{return 0;}
+            ENDHLSL
+        }
     }
 }
