@@ -278,7 +278,7 @@ namespace Crosse
                 else
                 {
                     Vector3 mp = man.Pos;
-                    bool deny = man == adj ? rideDeny > 0.45f : (d.GetInstanceID() & 1) == 0 && rideDeny > 0.55f;
+                    bool deny = man == adj ? rideDeny > 0.45f : (d.index & 1) == 0 && rideDeny > 0.55f;
                     if (deny)
                     {
                         // between the keeper and the man, close to the man: take away the pass

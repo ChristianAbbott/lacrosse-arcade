@@ -8,6 +8,7 @@ namespace Crosse
     /// Only collected when LacrosseMatch.Sim is on; the per-game and run summaries go to the Console and to sim_stats.txt.
     /// Index 0 = blue, 1 = orange.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class SimStats
     {
         public class Team
