@@ -171,7 +171,7 @@ namespace Crosse
         {
             var g = Gamepad.current;
             string s = g != null
-                ? "Pad: " + g.displayName + "   R2=" + g.rightTrigger.ReadValue().ToString("F2") + "   L2=" + g.leftTrigger.ReadValue().ToString("F2")
+                ? "Pad: " + g.displayName + "   R2=" + g.rightTrigger.ReadValue().ToString("F2") + "   L2=" + g.leftTrigger.ReadValue().ToString("F2") + "   shuffle=" + (DefenseHeld() ? "ON" : "off")
                 : "No gamepad detected (using mouse / keyboard)";
             return s;
         }
@@ -216,7 +216,7 @@ namespace Crosse
         public static bool DefenseHeld()
         {
             var g = Gamepad.current;
-            if (g != null && g.leftTrigger.ReadValue() > 0.5f) return true;
+            if (g != null && (g.leftTrigger.ReadValue() > 0.35f || g.leftTrigger.isPressed)) return true;
             var k = Keyboard.current;
             return k != null && (k.leftCtrlKey.isPressed || k.cKey.isPressed);
         }
