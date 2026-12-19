@@ -215,8 +215,16 @@ namespace Crosse
         /// <summary>Hold for the defensive stance: left trigger, or Ctrl / C on the keyboard.</summary>
         public static bool DefenseHeld()
         {
-            var g = Gamepad.current;
-            if (g != null && (g.leftTrigger.ReadValue() > 0.35f || g.leftTrigger.isPressed)) return true;
+            // check every connected gamepad (not just .current), and fall back to any device exposing a trigger-like control,
+            // so a pad seen as a generic joystick (Steam Input, DS4Windows, Bluetooth) still works
+            foreach (var pad in Gamepad.all)
+                if (pad.leftTrigger.ReadValue() > 0.35f || pad.leftTrigger.isPressed) return true;
+            foreach (var dev in InputSystem.devices)
+            {
+                if (dev is Gamepad || dev is Keyboard || dev is Mouse) continue;
+                var c = dev.TryGetChildControl<UnityEngine.InputSystem.Controls.AxisControl>("leftTrigger");
+                if (c != null && c.ReadValue() > 0.35f) return true;
+            }
             var k = Keyboard.current;
             return k != null && (k.leftCtrlKey.isPressed || k.cKey.isPressed);
         }
