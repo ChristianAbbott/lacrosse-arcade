@@ -36,6 +36,7 @@ namespace Crosse
 
         public void Shake(float seconds)
         {
+            if (!GameSettings.ScreenShake) return;
             shakeUntil = Time.time + seconds;
             shakeMag = 0.3f;
         }
@@ -75,7 +76,7 @@ namespace Crosse
         {
             Athlete p = match.controlled;
             if (p.shotPhase != Athlete.ShotPhase.None) return; // the right stick is the shooting stick right now
-            yaw = Mathf.Repeat(yaw + Controls.CameraTurn(p.HasBall) * 150f * Time.deltaTime, 360f);
+            yaw = Mathf.Repeat(yaw + Controls.CameraTurn(p.HasBall) * GameSettings.TurnRate * Time.deltaTime, 360f);
         }
 
         void Broadcast()

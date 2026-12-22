@@ -43,6 +43,13 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - **Shot clock:** a shot no longer resets it. It resets only when the shot hits the goal frame (pipes) or any part of the goalie (body, or stick even if not caught), on a save, or when the other team gets the ball. A miss that leaves the field starts a fresh possession. The clock can't run out while a shot is in the air.
 - **Bot patience:** each possession bots want 2-4 passes before they shoot. Until then the carrier shuffles along the arc instead of driving at the cage and moves the ball to an open teammate who has a better look. They shoot early only when the look is wide open inside 7 m, the clock is under 10 s, or they've held it 4 s with no pass. Defenders sag a little less.
 
+## Menus
+- **Play Now:** team size 3v3-6v6, or Watch Bots.
+- **Team & Player:** team name and colour, rival colour, player name, number, stick hand (names come from lists so a controller can pick them).
+- **Practice:** free shoot, or the skills course (four gates, then score from three rings; timed).
+- **Tutorial:** seven lessons, any can be skipped, replayable any time.
+- **Settings:** difficulty, game length, camera view, turn speed, invert, shake, volume.
+
 ## Camera
 Chosen in the main menu (CAMERA item, saved between sessions).
 - **Broadcast:** high, wide view.

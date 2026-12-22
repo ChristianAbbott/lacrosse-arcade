@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-22 (menus, untested in Unity)
+- Main menu: Play Now, Team & Player, Practice (free shoot / skills course), Tutorial, Settings, Quit.
+- Team & Player: team name, team and rival colours, player name, number, stick hand.
+- Settings: difficulty, game length, camera view, turn speed, invert, screen shake, volume. Camera moved here; bot vs bot is under Play Now.
+- Skills course (timed, best time saved) and a skippable tutorial. New files: GameSettings.cs, Drill.cs.
+
 ## 2026-12-22 (camera and player switching, untested in Unity)
 - You only switch players by pressing switch (control still follows your own passes). No more jumping to whoever is closer to the ball.
 - The camera turns with the right stick in both views and stays where you leave it; no auto re-aim. Shot aim is flipped when the camera looks back the other way.

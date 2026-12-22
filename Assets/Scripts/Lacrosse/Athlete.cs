@@ -133,6 +133,8 @@ namespace Crosse
             a.isGoalie = goalie;
             a.homePos = pos;
             if (goalie) a.rightHanded = Random.value < 0.8f; // a goalie keeps one dominant hand for the whole game
+            // your own player starts with the stick hand picked on the TEAM & PLAYER screen
+            if (team == 0 && index == 0 && !goalie) a.rightHanded = !TeamSetup.LeftHanded;
             a.facing = a.AttackDir;
             a.heading = a.AttackDir;
 

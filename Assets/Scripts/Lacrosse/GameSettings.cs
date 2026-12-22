@@ -1,0 +1,60 @@
+using UnityEngine;
+
+namespace Crosse
+{
+    /// <summary>Player options from the SETTINGS screen, saved in PlayerPrefs.</summary>
+    public static class GameSettings
+    {
+        public static readonly string[] DifficultyNames = { "ROOKIE", "PRO", "ALL-STAR" };
+        static readonly float[] BotSkills = { 0.35f, 0.6f, 0.85f };
+        public static readonly string[] LengthNames = { "1:30", "2:30", "4:00" };
+        static readonly float[] Lengths = { 90f, 150f, 240f };
+        public static readonly string[] TurnNames = { "SLOW", "NORMAL", "FAST" };
+        static readonly float[] TurnRates = { 90f, 150f, 220f };
+        public static readonly string[] VolumeNames = { "OFF", "25%", "50%", "75%", "100%" };
+
+        static int Read(string key, int def, int count) { return Mathf.Clamp(PlayerPrefs.GetInt(key, def), 0, count - 1); }
+        static void Write(string key, int v, int count) { PlayerPrefs.SetInt(key, (v % count + count) % count); PlayerPrefs.Save(); }
+
+        public static int Difficulty { get { return Read("LacrosseDifficulty", 1, 3); } set { Write("LacrosseDifficulty", value, 3); } }
+        public static int Length { get { return Read("LacrosseLength", 1, 3); } set { Write("LacrosseLength", value, 3); } }
+        public static int TurnSpeed { get { return Read("LacrosseTurnSpeed", 1, 3); } set { Write("LacrosseTurnSpeed", value, 3); } }
+        public static int Volume { get { return Read("LacrosseVolume", 4, 5); } set { Write("LacrosseVolume", value, 5); ApplyVolume(); } }
+        public static bool InvertCamera { get { return PlayerPrefs.GetInt("LacrosseInvertCam", 0) == 1; } set { Write("LacrosseInvertCam", value ? 1 : 0, 2); } }
+        public static bool ScreenShake { get { return PlayerPrefs.GetInt("LacrosseShake", 1) == 1; } set { Write("LacrosseShake", value ? 1 : 0, 2); } }
+
+        public static float BotSkill { get { return BotSkills[Difficulty]; } }
+        public static float MatchSeconds { get { return Lengths[Length]; } }
+        public static float TurnRate { get { return TurnRates[TurnSpeed] * (InvertCamera ? -1f : 1f); } }
+        public static void ApplyVolume() { AudioListener.volume = Volume / 4f; }
+    }
+
+    /// <summary>Your team and your player from the TEAM &amp; PLAYER screen. Names come from lists so a controller can pick them.</summary>
+    public static class TeamSetup
+    {
+        public static readonly string[] TeamNames = { "BLUE", "RIPTIDE", "IRONCLADS", "TIMBERWOLVES", "COMETS", "OUTLAWS", "SENTINELS", "VIPERS" };
+        public static readonly string[] PlayerNames = { "ROOKIE", "ACE", "DUKE", "BLAZE", "TANK", "SNIPER", "GHOST", "CAPTAIN" };
+        public static readonly string[] ColorNames = { "BLUE", "ORANGE", "RED", "GREEN", "PURPLE", "GOLD", "BLACK", "TEAL" };
+        static readonly Color[] Colors = {
+            new Color(0.15f, 0.45f, 0.95f), new Color(1.0f, 0.5f, 0.1f), new Color(0.85f, 0.13f, 0.16f), new Color(0.1f, 0.6f, 0.3f),
+            new Color(0.5f, 0.22f, 0.75f), new Color(0.95f, 0.75f, 0.1f), new Color(0.24f, 0.24f, 0.28f), new Color(0.05f, 0.65f, 0.7f) };
+
+        static int Read(string key, int def, int count) { return Mathf.Clamp(PlayerPrefs.GetInt(key, def), 0, count - 1); }
+        static void Write(string key, int v, int count) { PlayerPrefs.SetInt(key, (v % count + count) % count); PlayerPrefs.Save(); }
+
+        public static int TeamName { get { return Read("LacrosseTeamName", 0, TeamNames.Length); } set { Write("LacrosseTeamName", value, TeamNames.Length); } }
+        public static int PlayerName { get { return Read("LacrossePlayerName", 0, PlayerNames.Length); } set { Write("LacrossePlayerName", value, PlayerNames.Length); } }
+        public static int TeamColor { get { return Read("LacrosseTeamColor", 0, Colors.Length); } set { Write("LacrosseTeamColor", value, Colors.Length); } }
+        public static int RivalColor { get { return Read("LacrosseRivalColor", 1, Colors.Length); } set { Write("LacrosseRivalColor", value, Colors.Length); } }
+        public static int Number { get { return Read("LacrosseNumber", 7, 100); } set { Write("LacrosseNumber", value, 100); } }
+        public static bool LeftHanded { get { return PlayerPrefs.GetInt("LacrosseLefty", 0) == 1; } set { Write("LacrosseLefty", value ? 1 : 0, 2); } }
+
+        public static Color Home { get { return Colors[TeamColor]; } }
+        /// <summary>The other team. Never the same colour as yours.</summary>
+        public static Color Away { get { return Colors[RivalColor == TeamColor ? (TeamColor + 1) % Colors.Length : RivalColor]; } }
+        public static string HomeName { get { return TeamNames[TeamName]; } }
+        public static string AwayName { get { return TeamName == 0 ? "ORANGE" : "RIVALS"; } }
+        public static string Name(int team) { return team == 0 ? HomeName : AwayName; }
+        public static string PlayerTag { get { return "#" + Number + " " + PlayerNames[PlayerName]; } }
+    }
+}

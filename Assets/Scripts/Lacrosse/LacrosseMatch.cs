@@ -14,14 +14,13 @@ namespace Crosse
         public static float HalfLen { get { return 32f + (TeamSize - 3) * 2f; } }
         public static float GoalZ { get { return HalfLen - 7f; } }   // goal sits well in front of the end line so you can play behind the net      // goal sits well in front of the end boards so you can play behind the net
         public const float CreaseR = 2.74f;  // 9 ft crease radius
-        const float MatchSeconds = 150f;
         const int WinScore = 7;
 
         public enum Phase { Countdown, Playing, GoalPause, GameOver }
 
         public Phase phase = Phase.Countdown;
         public float phaseTimer = 3f;
-        public float timeLeft = MatchSeconds;
+        public float timeLeft;
         public bool overtime;
         public int[] score = new int[2];
         /// <summary>0..1, how sharp the bots are. Raise it for a harder game.</summary>
@@ -50,6 +49,7 @@ namespace Crosse
         bool pWasShot;
         float pGoalieHoldAt = -1f, pLooseSince = -1f;
         Athlete pPlayer, pGoalie;
+        Drill drill; // tutorial or skills course, null in free practice and matches
 
         string banner = "GET READY";
         float bannerExpire = -1f; // when > 0 the banner fades out and disappears at that time
@@ -191,7 +191,7 @@ namespace Crosse
             shotClock = ShotClockSecs;
             SimStats.OverAndBack(t);
             Sfx.Play(Sfx.Whistle);
-            Flash("OVER AND BACK - " + (t == 0 ? "ORANGE" : "BLUE") + " BALL", 2.0f);
+            Flash("OVER AND BACK - " + TeamSetup.Name(1 - t) + " BALL", 2.0f);
         }
         float nextOutCheck;
         public bool AwardActive { get { return ballAward != null && Time.time < awardUntil && ball != null && ball.holder == null; } }
@@ -247,7 +247,7 @@ namespace Crosse
                 StartRecoup();
                 PlaceAwardee(other, cs);
                 Sfx.Play(Sfx.Whistle);
-                Flash(other != null ? "OUT OF BOUNDS - " + (other.team == 0 ? "BLUE" : "ORANGE") + " BALL" : "OUT OF BOUNDS", 2.0f);
+                Flash(other != null ? "OUT OF BOUNDS - " + TeamSetup.Name(other.team) + " BALL" : "OUT OF BOUNDS", 2.0f);
                 return;
             }
 
@@ -275,7 +275,7 @@ namespace Crosse
             StartRecoup();
             PlaceAwardee(awardee, spot);
             Sfx.Play(Sfx.Whistle);
-            Flash(awardee != null ? "OUT OF BOUNDS - " + (awardee.team == 0 ? "BLUE" : "ORANGE") + " BALL" : "OUT OF BOUNDS", 2.0f);
+            Flash(awardee != null ? "OUT OF BOUNDS - " + TeamSetup.Name(awardee.team) + " BALL" : "OUT OF BOUNDS", 2.0f);
         }
 
         // In the Editor, Unity only passes gamepad input to the game while the Game view has focus. Ask it not to.
@@ -316,6 +316,10 @@ namespace Crosse
         void Awake()
         {
             Application.targetFrameRate = 120;
+            GameSettings.ApplyVolume();
+            // bot-vs-bot runs keep the standard settings so their stats stay comparable
+            if (!Sim) botSkill = GameSettings.BotSkill;
+            timeLeft = Sim ? 150f : GameSettings.MatchSeconds;
             defense = new TeamDefense[] { new TeamDefense(this, 0), new TeamDefense(this, 1) };
             offense = new OffenseBrain[] { new OffenseBrain(this, 0), new OffenseBrain(this, 1) };
             ConfigureInput();
@@ -359,6 +363,7 @@ namespace Crosse
             {
                 foreach (var a in athletes) { if (a.team == 0) pPlayer = a; else pGoalie = a; }
                 controlled = null;
+                if (Drill.Kind != Drill.Free) drill = new Drill(this, Drill.Kind);
                 PracticeReset();
                 return;
             }
@@ -372,6 +377,7 @@ namespace Crosse
         void PracticeReset()
         {
             Vector3 spot = new Vector3(0f, 0f, 9f);
+            if (drill != null) spot = drill.ResetSpot(spot);
             pGoalie.Teleport(pGoalie.homePos, pGoalie.AttackDir);
             pPlayer.Teleport(spot, Vector3.forward);
             ball.ResetTo(spot + Vector3.up * 0.5f);
@@ -389,7 +395,8 @@ namespace Crosse
         void PracticeUpdate()
         {
             KeepBallInPlay();
-            if (Controls.RestartPressed()) { PracticeReset(); return; }
+            if (Controls.RestartPressed()) { if (drill != null) drill.Restart(); PracticeReset(); return; }
+            if (drill != null) drill.Update(pPlayer);
 
             if (phase == Phase.GoalPause)
             {
@@ -400,7 +407,11 @@ namespace Crosse
 
             // count shots when one leaves the stick
             bool inFlight = ball.holder == null && ball.lastKind == Ball.ThrowKind.Shot;
-            if (inFlight && !pWasShot) pShots++;
+            if (inFlight && !pWasShot)
+            {
+                pShots++;
+                if (drill != null) drill.OnShot(pPlayer.Pos);
+            }
             pWasShot = inFlight;
 
             // the goalie made the save: after a moment the ball comes back to you
@@ -624,6 +635,7 @@ namespace Crosse
             if (Practice)
             {
                 pGoals++;
+                if (drill != null) drill.OnGoal();
                 Sfx.Play(Sfx.Horn);
                 cam.Shake(0.3f);
                 bool two2 = ball.lastKind == Ball.ThrowKind.Shot && ball.shotFromArc;
@@ -647,13 +659,13 @@ namespace Crosse
             }
             phase = Phase.GoalPause;
             phaseTimer = 2.5f;
-            banner = (scorer == 0 ? "BLUE" : "ORANGE") + (two ? " SCORES 2!" : " SCORES!");
+            banner = TeamSetup.Name(scorer) + (two ? " SCORES 2!" : " SCORES!");
         }
 
         void EndMatch()
         {
             phase = Phase.GameOver;
-            string w = score[0] > score[1] ? "BLUE WINS!" : "ORANGE WINS!";
+            string w = TeamSetup.Name(score[0] > score[1] ? 0 : 1) + " WINS!";
             banner = w + "\nPress R / Start to play again";
             if (Sim)
             {
@@ -696,7 +708,7 @@ namespace Crosse
             score[0] = 0;
             score[1] = 0;
             if (Sim) SimStats.ResetGame();
-            timeLeft = MatchSeconds;
+            timeLeft = Sim ? 150f : GameSettings.MatchSeconds;
             overtime = false;
             ResetKickoff();
         }
@@ -730,7 +742,13 @@ namespace Crosse
 
             if (Practice)
             {
-                Shadowed(new Rect(0f, 10f, w, h / 12f), "PRACTICE", midStyle, new Color(1f, 0.85f, 0.2f));
+                Shadowed(new Rect(0f, 10f, w, h / 12f), drill != null ? drill.Title : "PRACTICE", midStyle, new Color(1f, 0.85f, 0.2f));
+                if (drill != null)
+                {
+                    bool usePad = UnityEngine.InputSystem.Gamepad.current != null;
+                    Shadowed(new Rect(0f, h * 0.20f, w, h / 20f), drill.Instruction(usePad), smallStyle, Color.white);
+                    Shadowed(new Rect(0f, h * 0.25f, w, h / 30f), drill.SkipHint(usePad), smallStyle, new Color(1f, 1f, 1f, 0.7f));
+                }
                 Shadowed(new Rect(0f, 10f + h / 14f, w, h / 30f), "Goals " + pGoals + "    Saved " + pSaves + "    Shots " + pShots + "      (R / Options: reset ball     Esc / Share: main menu)", smallStyle, Color.white);
             }
             else
@@ -750,6 +768,14 @@ namespace Crosse
             if (overtime) Shadowed(new Rect(w * 0.5f - 150f, 10f + h / 14f + h / 28f, 300f, h / 30f), "SUDDEN DEATH", smallStyle, new Color(1f, 0.85f, 0.2f));
             }
 
+            if (!Practice)
+            {
+                Shadowed(new Rect(w * 0.5f - 420f, 14f, 220f, h / 30f), TeamSetup.HomeName, smallStyle, Color.white);
+                Shadowed(new Rect(w * 0.5f + 200f, 14f, 220f, h / 30f), TeamSetup.AwayName, smallStyle, Color.white);
+            }
+            if (!Sim && controlled != null && controlled.index == 0 && !controlled.isGoalie)
+                Shadowed(new Rect(w - 312f, 8f, 300f, h / 30f), TeamSetup.PlayerTag, smallStyle, new Color(1f, 0.92f, 0.2f));
+
             if (Sim)
             {
                 Shadowed(new Rect(0f, h - h / 11f, w, h / 30f), "BOT vs BOT   game " + Mathf.Min(SimStats.games + (simDone ? 0 : 1), SimGames) + " of " + SimGames + "   speed " + SimSpeeds[simSpeedIdx] + "x   (+ / - or D-pad left/right: speed     Esc: menu)   stats in sim_stats.txt",
@@ -761,13 +787,13 @@ namespace Crosse
             Shadowed(new Rect(12f, 8f, 360f, h / 30f), TeamSize + "v" + TeamSize + "   (T / D-pad up: change team size)", smallStyle, new Color(1f, 1f, 1f, 0.8f));
 
             if (!Practice && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie && ball.holder.team == 0)
-                Shadowed(new Rect(12f, 8f + h / 30f, 460f, h / 30f), "Orange defense: " + defense[1].ModeLabel, smallStyle, new Color(1f, 0.75f, 0.35f, 0.95f));
+                Shadowed(new Rect(12f, 8f + h / 30f, 460f, h / 30f), TeamSetup.AwayName + " defense: " + defense[1].ModeLabel, smallStyle, new Color(1f, 0.75f, 0.35f, 0.95f));
 
             if (!Practice && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie)
             {
                 string play = offense[ball.holder.team].PlayLabel;
                 if (play.Length > 0)
-                    Shadowed(new Rect(12f, 8f + h / 15f, 460f, h / 30f), (ball.holder.team == 0 ? "Blue" : "Orange") + " play: " + play, smallStyle, new Color(0.7f, 0.95f, 1f, 0.95f));
+                    Shadowed(new Rect(12f, 8f + h / 15f, 460f, h / 30f), TeamSetup.Name(ball.holder.team) + " play: " + play, smallStyle, new Color(0.7f, 0.95f, 1f, 0.95f));
             }
 
             // banner
