@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-22 (off-ball play, untested in Unity)
+- Setting "After you pass": follow the ball (default) or stay off ball. Square / X calls for the ball; a bot carrier passes if the lane is open.
+
 ## 2026-12-22 (pause, stats, builds, season; untested in Unity)
 - Pause menu (Options / Share / Esc / P): resume, restart, settings, controls, quit. Options no longer restarts a match instantly.
 - Results screen with team stats and player of the game, then rematch or main menu.

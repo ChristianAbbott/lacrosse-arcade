@@ -877,6 +877,14 @@ namespace Crosse
             if (Time.time < flashUntil)
                 Shadowed(new Rect(0f, h * 0.16f, w, h * 0.14f), flashText, midStyle, new Color(1f, 0.85f, 0.2f));
 
+            // off ball with a teammate carrying: remind the player he can ask for it
+            if (!Sim && !Practice && phase == Phase.Playing && controlled != null && !controlled.HasBall
+                && ball.holder != null && ball.holder.team == controlled.team)
+            {
+                string key = UnityEngine.InputSystem.Gamepad.current == null ? "X" : Controls.IsPlayStation() ? "Square" : "X";
+                Shadowed(new Rect(0f, h * 0.70f, w, h / 30f), "OFF BALL   get open, then press " + key + " to call for it", smallStyle, new Color(1f, 1f, 1f, 0.8f));
+            }
+
             // lost-stick prompt for the human player
             if (controlled != null && !controlled.hasStick)
                 Shadowed(new Rect(0f, h * 0.62f, w, h * 0.1f), "GRAB YOUR STICK!", midStyle, Color.white);

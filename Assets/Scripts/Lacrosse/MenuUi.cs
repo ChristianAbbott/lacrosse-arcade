@@ -109,6 +109,7 @@ namespace Crosse
                 "INVERT CAMERA:  < " + OnOff(GameSettings.InvertCamera) + " >",
                 "SCREEN SHAKE:  < " + OnOff(GameSettings.ScreenShake) + " >",
                 "VOLUME:  < " + GameSettings.VolumeNames[GameSettings.Volume] + " >",
+                "AFTER YOU PASS:  < " + (GameSettings.StayOffBall ? "STAY OFF BALL" : "FOLLOW THE BALL") + " >",
                 "BACK" };
         }
 
@@ -126,13 +127,14 @@ namespace Crosse
             else if (i == 4) GameSettings.InvertCamera = !GameSettings.InvertCamera;
             else if (i == 5) GameSettings.ScreenShake = !GameSettings.ScreenShake;
             else if (i == 6) GameSettings.Volume += d;
+            else if (i == 7) GameSettings.StayOffBall = !GameSettings.StayOffBall;
         }
 
         static readonly string[] PadControls = {
             "Move / aim passes: left stick",
             "Shoot: right stick back, then forward. Left stick places the shot",
             "Turn camera: right stick left / right",
-            "Pass: R2 or Square        Switch player (no ball): R2",
+            "Pass: R2 or Square        Switch player (no ball): R2        Call for the ball: Square",
             "Shuffle / defensive stance: hold L2",
             "Stick check: R1 or Triangle",
             "Sticks up / screen / bounce shot: L1",
@@ -142,7 +144,7 @@ namespace Crosse
             "Move: W A S D        Aim passes: mouse",
             "Shoot: hold left click and release (tap for a quick stick)",
             "Turn camera: Left / Right arrows",
-            "Pass: right click        Switch player: Q or Tab",
+            "Pass: right click        Switch player: Q or Tab        Call for the ball: X",
             "Shuffle / defensive stance: hold Ctrl or C",
             "Stick check: F",
             "Sticks up / screen / bounce shot: V",

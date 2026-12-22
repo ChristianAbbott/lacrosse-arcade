@@ -176,6 +176,15 @@ namespace Crosse
             return s;
         }
 
+        /// <summary>Off ball, ask your carrier for a pass: Square on a pad, X on the keyboard.</summary>
+        public static bool CallPressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.buttonWest.wasPressedThisFrame) return true;
+            var k = Keyboard.current;
+            return k != null && k.xKey.wasPressedThisFrame;
+        }
+
         public static bool PassPressed()
         {
             var g = Gamepad.current;

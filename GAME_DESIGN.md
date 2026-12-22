@@ -56,6 +56,9 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - Builds apply to your created player only. Speedster: +8% speed, -7% shot power. Shooter: +8% shot power, 30% less shot error, -4% speed. Defender: +25% check strength, +10% shuffle speed, 25% more shot error.
 - Season: five games, title game (bots one notch harder) with 3+ wins. A game quit part-way doesn't count.
 
+## Off-ball play
+Setting "After you pass" chooses between following the ball (default) and staying with your player. Off ball, Square (keyboard X) calls for the ball for 1.5 s; the bot carrier (goalie included) throws it only if the lane is open and it is not over-and-back.
+
 ## Camera
 Chosen in the main menu (CAMERA item, saved between sessions).
 - **Broadcast:** high, wide view.

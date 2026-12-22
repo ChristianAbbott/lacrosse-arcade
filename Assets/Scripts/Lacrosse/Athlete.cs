@@ -287,6 +287,20 @@ namespace Crosse
             else if (build == 3) { checkMul = 1.25f; stanceMul = 1.1f; shotErrMul = 1.25f; }            // defender
         }
 
+        float callUntil; // you asked for the ball and are waiting on your carrier
+
+        /// <summary>A bot carrier looks for your call: he throws it if the lane to you is open, so get free first.</summary>
+        bool TryAnswerCall()
+        {
+            Athlete me = match.controlled;
+            if (me == null || me == this || me.team != team || Time.time > me.callUntil || pendingThrow) return false;
+            if (Time.time - pickupTime < 0.3f) return false;
+            if (match.PassWouldBeOverAndBack(team, Pos, me.Pos) || !LaneClear(Pos, me.Pos)) return false;
+            me.callUntil = 0f;
+            PassTo(me);
+            return true;
+        }
+
         void Update()
         {
             if (match.Paused) return;
@@ -697,6 +711,12 @@ namespace Crosse
             if (!HasBall)
             {
                 CancelShot(false);
+                Athlete carrier = match.ball.holder;
+                if (carrier != null && carrier.team == team && Controls.CallPressed())
+                {
+                    callUntil = Time.time + 1.5f;
+                    match.Flash("CALLING FOR IT", 0.8f);
+                }
             }
             else
             {
@@ -1005,7 +1025,7 @@ namespace Crosse
             if (isGoalie && !isControlled) errDeg += Random.Range(0f, 2.5f) * (1.3f - match.botSkill); // a keeper's clear is not always on the money
             to = Quaternion.AngleAxis(Random.Range(-errDeg, errDeg), Vector3.up) * to;
             Throw(to, Mathf.Clamp(10f + dist * 0.7f, 12f, 24f), dist, 1.4f);
-            if (isControlled && team == 0) match.SwitchTo(mate);
+            if (isControlled && team == 0 && !GameSettings.StayOffBall) match.SwitchTo(mate);
         }
 
         public void StartDash(Vector3 dir)
@@ -1542,7 +1562,8 @@ namespace Crosse
                     StartDodge(lat * Mathf.Sign(s) + goalDir * 0.3f);
                 }
 
-                if (Time.time >= nextDecisionAt && Time.time - pickupTime > 0.55f)
+                if (TryAnswerCall()) nextDecisionAt = Time.time + 0.5f;
+                else if (Time.time >= nextDecisionAt && Time.time - pickupTime > 0.55f)
                 {
                     Athlete cutter = match.offense != null ? match.offense[team].CutterOpen(this) : null;
                     if (dGoal < shootDist && Mathf.Abs(Pos.x) < 9f && (patient || (dGoal < 7f && threatDist > 3.2f)))
@@ -1948,7 +1969,8 @@ namespace Crosse
                         if (open > bestOpen) { bestOpen = open; outlet = m; }
                     }
                 }
-                if (outlet != null)
+                if (TryAnswerCall()) { } // your call for the clear comes first
+                else if (outlet != null)
                 {
                     Vector3 toO = outlet.Pos - Pos;
                     toO.y = 0f;
