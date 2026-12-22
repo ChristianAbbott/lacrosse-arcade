@@ -34,6 +34,13 @@ namespace Crosse
             return Quaternion.Euler(0f, Yaw, 0f) * new Vector3(m.x, 0f, m.y);
         }
 
+        /// <summary>Picks up a camera view changed in the pause menu.</summary>
+        public void ApplyMode()
+        {
+            mode = SavedMode;
+            Cam.fieldOfView = mode == ModeBehind ? 62f : 50f;
+        }
+
         public void Shake(float seconds)
         {
             if (!GameSettings.ScreenShake) return;
@@ -66,7 +73,7 @@ namespace Crosse
             if (match.controlled == null) { if (!LacrosseMatch.Sim) return; Broadcast(); return; } // bot-vs-bot: nobody to follow, so follow the ball
             LookAround();
             if (mode == ModeBehind) BehindPlayer(); else Broadcast();
-            if (Time.time < shakeUntil)
+            if (Time.time < shakeUntil && Time.timeScale > 0f)
                 transform.position += Random.insideUnitSphere * shakeMag * ((shakeUntil - Time.time) / 0.4f);
         }
 

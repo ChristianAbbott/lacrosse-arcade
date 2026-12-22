@@ -50,6 +50,12 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - **Tutorial:** seven lessons, any can be skipped, replayable any time.
 - **Settings:** difficulty, game length, camera view, turn speed, invert, shake, volume.
 
+## Pause, results and season
+- Pause: Options / Share / Esc / P. In practice Options still resets the ball.
+- Results: score, shots, saves, turnovers, ground balls, passes, shot clock violations, player of the game.
+- Builds apply to your created player only. Speedster: +8% speed, -7% shot power. Shooter: +8% shot power, 30% less shot error, -4% speed. Defender: +25% check strength, +10% shuffle speed, 25% more shot error.
+- Season: five games, title game (bots one notch harder) with 3+ wins. A game quit part-way doesn't count.
+
 ## Camera
 Chosen in the main menu (CAMERA item, saved between sessions).
 - **Broadcast:** high, wide view.

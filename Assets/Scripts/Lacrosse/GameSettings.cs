@@ -49,11 +49,22 @@ namespace Crosse
         public static int Number { get { return Read("LacrosseNumber", 7, 100); } set { Write("LacrosseNumber", value, 100); } }
         public static bool LeftHanded { get { return PlayerPrefs.GetInt("LacrosseLefty", 0) == 1; } set { Write("LacrosseLefty", value ? 1 : 0, 2); } }
 
+        public static readonly string[] BuildNames = { "BALANCED", "SPEEDSTER", "SHOOTER", "DEFENDER" };
+        public static readonly string[] BuildNotes = { "No strengths, no weaknesses.", "Faster on foot, a softer shot.", "Harder, truer shot, a step slower.", "Better checks and shuffle, a wilder shot." };
+        public static int Build { get { return Read("LacrosseBuild", 0, BuildNames.Length); } set { Write("LacrosseBuild", value, BuildNames.Length); } }
+
         public static Color Home { get { return Colors[TeamColor]; } }
         /// <summary>The other team. Never the same colour as yours.</summary>
-        public static Color Away { get { return Colors[RivalColor == TeamColor ? (TeamColor + 1) % Colors.Length : RivalColor]; } }
+        public static Color Away
+        {
+            get
+            {
+                if (Season.InGame) return Colors[Season.CurrentOpponentColor];
+                return Colors[RivalColor == TeamColor ? (TeamColor + 1) % Colors.Length : RivalColor];
+            }
+        }
         public static string HomeName { get { return TeamNames[TeamName]; } }
-        public static string AwayName { get { return TeamName == 0 ? "ORANGE" : "RIVALS"; } }
+        public static string AwayName { get { return Season.InGame ? TeamNames[Season.CurrentOpponentName] : TeamName == 0 ? "ORANGE" : "RIVALS"; } }
         public static string Name(int team) { return team == 0 ? HomeName : AwayName; }
         public static string PlayerTag { get { return "#" + Number + " " + PlayerNames[PlayerName]; } }
     }

@@ -1,0 +1,174 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Crosse
+{
+    /// <summary>
+    /// The in-game menus: pause (resume, restart, settings, controls, quit) and the end-of-game results.
+    /// The match calls Tick() first thing every frame and Draw() at the end of its HUD.
+    /// </summary>
+    public class GameMenu
+    {
+        enum Page { Closed, Pause, Settings, Controls, Results }
+        Page page = Page.Closed;
+        readonly LacrosseMatch match;
+        readonly MenuUi ui = new MenuUi();
+        int sel;
+        int closedFrame = -1;
+        float speedBefore = 1f;
+        float overAt = -1f;
+
+        public GameMenu(LacrosseMatch m) { match = m; }
+
+        /// <summary>True while a menu is up, and on the frame it closes (so the button that closed it does nothing in play).</summary>
+        public bool Blocking { get { return page != Page.Closed || Time.frameCount <= closedFrame; } }
+
+        bool SeasonGame { get { return Season.InGame; } }
+
+        string[] Rows
+        {
+            get
+            {
+                if (page == Page.Settings) return MenuUi.SettingsRows();
+                if (page == Page.Controls) return new[] { "BACK" };
+                if (page == Page.Results) return SeasonGame ? new[] { "CONTINUE" } : new[] { "REMATCH", "MAIN MENU" };
+                return SeasonGame ? new[] { "RESUME", "SETTINGS", "CONTROLS", "QUIT (GAME WON'T COUNT)" }
+                                  : new[] { "RESUME", "RESTART", "SETTINGS", "CONTROLS", "QUIT TO MENU" };
+            }
+        }
+
+        bool PauseRequested()
+        {
+            if (Controls.PracticeTogglePressed()) return true; // Share, Esc, P
+            var g = Gamepad.current;
+            // Options pauses a match. In practice it resets the ball, and after a finished sim it starts another run.
+            return g != null && g.startButton.wasPressedThisFrame && !LacrosseMatch.Practice && !match.SimFinished;
+        }
+
+        /// <summary>Returns true when the match should not update this frame.</summary>
+        public bool Tick()
+        {
+            if (page == Page.Closed)
+            {
+                if (match.phase == LacrosseMatch.Phase.GameOver && !LacrosseMatch.Sim)
+                {
+                    if (overAt < 0f) overAt = Time.unscaledTime;
+                    else if (Time.unscaledTime - overAt > 1.5f) Open(Page.Results);
+                }
+                else
+                {
+                    overAt = -1f;
+                    if (PauseRequested()) { Open(Page.Pause); return true; }
+                }
+                return Blocking;
+            }
+
+            ui.Read();
+            var pad = Gamepad.current;
+            var key = Keyboard.current;
+            bool resume = page == Page.Pause && ((pad != null && (pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame))
+                                                 || (key != null && key.pKey.wasPressedThisFrame));
+            int n = Rows.Length;
+            if (ui.move != 0) sel = (sel + ui.move + n) % n;
+            if (page == Page.Settings && ui.side != 0) ChangeSetting(sel, ui.side);
+            if (ui.confirm) Activate(sel);
+            else if (ui.back && (page == Page.Settings || page == Page.Controls)) Go(Page.Pause);
+            else if ((ui.back && page == Page.Pause) || resume) Close();
+            return true;
+        }
+
+        void Open(Page p)
+        {
+            speedBefore = Time.timeScale;
+            Time.timeScale = 0f;
+            Go(p);
+        }
+
+        void Go(Page p) { page = p; sel = 0; }
+
+        void Close()
+        {
+            page = Page.Closed;
+            closedFrame = Time.frameCount;
+            Time.timeScale = speedBefore;
+        }
+
+        void ChangeSetting(int i, int d)
+        {
+            MenuUi.ChangeSetting(i, d);
+            match.ApplySettings();
+        }
+
+        void Activate(int i)
+        {
+            string row = Rows[i];
+            if (page == Page.Settings) { if (row == "BACK") Go(Page.Pause); else ChangeSetting(i, 1); return; }
+            if (row == "BACK") Go(Page.Pause);
+            else if (row == "RESUME") Close();
+            else if (row == "RESTART" || row == "REMATCH") { Close(); overAt = -1f; match.RestartGame(); }
+            else if (row == "SETTINGS") Go(Page.Settings);
+            else if (row == "CONTROLS") Go(Page.Controls);
+            else
+            {
+                PlayerPrefs.SetInt(Bootstrap.MenuPref, 1);
+                if (SeasonGame) PlayerPrefs.SetInt(MainMenu.OpenSeasonPref, 1);
+                Season.InGame = false;
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            }
+        }
+
+        public void Draw()
+        {
+            if (page == Page.Closed) return;
+            float w = Screen.width, h = Screen.height;
+            GUI.color = new Color(0f, 0f, 0f, 0.82f);
+            GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+
+            float y0 = h * 0.28f, area = h * 0.6f;
+            if (page == Page.Results)
+            {
+                ui.Title(h * 0.04f, h * 0.11f, TeamSetup.Name(match.score[0] > match.score[1] ? 0 : 1) + " WINS");
+                DrawStats(h * 0.18f);
+                y0 = h * 0.72f;
+                area = h * 0.2f;
+            }
+            else ui.Title(h * 0.08f, h * 0.13f, page == Page.Settings ? "SETTINGS" : page == Page.Controls ? "CONTROLS" : "PAUSED");
+
+            if (page == Page.Controls)
+            {
+                var lines = MenuUi.ControlLines;
+                for (int i = 0; i < lines.Length; i++) ui.Line(h * 0.25f + i * h * 0.055f, lines[i]);
+                y0 = h * 0.82f;
+                area = h * 0.1f;
+            }
+            if (page == Page.Settings) ui.Line(h * 0.91f, "A new game length applies from the next game.", 0.6f);
+
+            int clicked = ui.List(Rows, ref sel, y0, area);
+            if (clicked >= 0) { sel = clicked; Activate(clicked); }
+        }
+
+        void DrawStats(float y)
+        {
+            var a = SimStats.t[0];
+            var b = SimStats.t[1];
+            float h = Screen.height, step = h * 0.045f;
+            ui.Line(y, TeamSetup.HomeName + "      vs      " + TeamSetup.AwayName, 1f);
+            string[] rows = {
+                Stat(match.score[0], "score", match.score[1]),
+                Stat(a.shots, "shots", b.shots),
+                Stat(a.saves, "saves", b.saves),
+                Stat(a.turnovers, "turnovers", b.turnovers),
+                Stat(match.GroundBalls(0), "ground balls", match.GroundBalls(1)),
+                Stat(a.passes, "passes", b.passes),
+                Stat(a.shotClockViolations, "shot clock violations", b.shotClockViolations) };
+            for (int i = 0; i < rows.Length; i++) ui.Line(y + (i + 1) * step, rows[i]);
+            ui.Line(y + (rows.Length + 1.6f) * step, "PLAYER OF THE GAME:  " + match.PlayerOfTheGame(), 1f);
+            if (SeasonGame) ui.Line(y + (rows.Length + 2.6f) * step, "Season: " + Season.Status);
+        }
+
+        static string Stat(int a, string name, int b) { return a.ToString().PadLeft(4) + "      " + name + "      " + b.ToString().PadRight(4); }
+    }
+}

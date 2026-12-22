@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-22 (pause, stats, builds, season; untested in Unity)
+- Pause menu (Options / Share / Esc / P): resume, restart, settings, controls, quit. Options no longer restarts a match instantly.
+- Results screen with team stats and player of the game, then rematch or main menu.
+- Controls screen. Player builds: balanced, speedster, shooter, defender.
+- Season: five games, then a title game with three or more wins. New files: GameMenu.cs, MenuUi.cs, Season.cs.
+- UI is deliberately plain; the owner will restyle it later.
+
 ## 2026-12-22 (menus, untested in Unity)
 - Main menu: Play Now, Team & Player, Practice (free shoot / skills course), Tutorial, Settings, Quit.
 - Team & Player: team name, team and rival colours, player name, number, stick hand.

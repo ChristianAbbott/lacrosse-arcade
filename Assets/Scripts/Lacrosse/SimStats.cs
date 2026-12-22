@@ -5,7 +5,7 @@ namespace Crosse
 {
     /// <summary>
     /// Counters for the bot-vs-bot simulation mode. Static so any system can report an event with one line.
-    /// Only collected when LacrosseMatch.Sim is on; the per-game and run summaries go to the Console and to sim_stats.txt.
+    /// Collected in every match (not practice); in the bot-vs-bot sim the per-game and run summaries go to the Console and to sim_stats.txt.
     /// Index 0 = blue, 1 = orange.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -42,7 +42,14 @@ namespace Crosse
             possOf = -1;
         }
 
-        static bool On { get { return LacrosseMatch.Sim; } }
+        static bool On { get { return !LacrosseMatch.Practice; } }
+
+        /// <summary>After a goal or restart: the next pickup starts a fresh possession rather than counting as a turnover.</summary>
+        public static void EndPossession()
+        {
+            if (possOf >= 0) t[possOf].possTime += Time.time - possStart;
+            possOf = -1;
+        }
 
         public static void Shot(int team, bool fromArc)
         {

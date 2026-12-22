@@ -50,6 +50,52 @@ namespace Crosse
         float pGoalieHoldAt = -1f, pLooseSince = -1f;
         Athlete pPlayer, pGoalie;
         Drill drill; // tutorial or skills course, null in free practice and matches
+        GameMenu menu;
+        bool recorded; // this game's result has been added to the season
+
+        public bool Paused { get { return menu != null && menu.Blocking; } }
+        public bool SimFinished { get { return Sim && simDone; } }
+        public void RestartGame()
+        {
+            if (Practice) { if (drill != null) drill.Restart(); pGoals = pShots = pSaves = 0; PracticeReset(); }
+            else Restart();
+        }
+
+        /// <summary>Settings changed from the pause menu.</summary>
+        public void ApplySettings()
+        {
+            if (!Sim) botSkill = Skill();
+            cam.ApplyMode();
+        }
+
+        // the season's title game is played one notch harder
+        static float Skill()
+        {
+            float s = GameSettings.BotSkill;
+            return Season.InGame && Season.TitleGame ? Mathf.Min(0.95f, s + 0.2f) : s;
+        }
+
+        public int GroundBalls(int team)
+        {
+            int n = 0;
+            foreach (var a in athletes) if (a.team == team) n += a.statGroundBalls;
+            return n;
+        }
+
+        public string PlayerOfTheGame()
+        {
+            Athlete best = null;
+            float bs = -1f;
+            foreach (var a in athletes)
+            {
+                float s = a.statGoals * 3f + a.statAssists * 2f + a.statSaves + a.statGroundBalls * 0.5f;
+                if (s > bs) { bs = s; best = a; }
+            }
+            if (best == null) return "-";
+            string who = best.team == 0 && best.index == 0 && !best.isGoalie ? TeamSetup.PlayerTag
+                       : TeamSetup.Name(best.team) + (best.isGoalie ? " goalie" : " player " + (best.index + 1));
+            return who + "   (" + best.statGoals + " G, " + best.statAssists + " A, " + best.statSaves + " SV, " + best.statGroundBalls + " GB)";
+        }
 
         string banner = "GET READY";
         float bannerExpire = -1f; // when > 0 the banner fades out and disappears at that time
@@ -318,7 +364,9 @@ namespace Crosse
             Application.targetFrameRate = 120;
             GameSettings.ApplyVolume();
             // bot-vs-bot runs keep the standard settings so their stats stay comparable
-            if (!Sim) botSkill = GameSettings.BotSkill;
+            if (!Sim) botSkill = Skill();
+            menu = new GameMenu(this);
+            SimStats.ResetGame();
             timeLeft = Sim ? 150f : GameSettings.MatchSeconds;
             defense = new TeamDefense[] { new TeamDefense(this, 0), new TeamDefense(this, 1) };
             offense = new OffenseBrain[] { new OffenseBrain(this, 0), new OffenseBrain(this, 1) };
@@ -537,13 +585,8 @@ namespace Crosse
 
         void Update()
         {
-            if (Controls.PracticeTogglePressed())
-            {
-                PlayerPrefs.SetInt(Bootstrap.MenuPref, 1); // back to the main menu
-                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
-                return;
-            }
-            if (Controls.TeamSizePressed())
+            if (menu.Tick()) return;
+            if (Controls.TeamSizePressed() && !Season.InGame)
             {
                 int ns = TeamSize >= 6 ? 3 : TeamSize + 1;
                 PlayerPrefs.SetInt(SizePref, ns);
@@ -552,7 +595,8 @@ namespace Crosse
             }
             if (Practice) { PracticeUpdate(); return; }
             if (Sim) SimUpdate();
-            else if (Controls.RestartPressed()) { Restart(); return; }
+            if (ball.holder != null) SimStats.ResolveClear(ball.holder);
+            if (phase == Phase.Playing) SimStats.Possession(ball.holder != null && !ball.holder.isGoalie ? ball.holder.team : -1);
             KeepBallInPlay();
 
             switch (phase)
@@ -622,8 +666,6 @@ namespace Crosse
                 simDone = false;
                 Restart();
             }
-            if (ball != null && ball.holder != null) SimStats.ResolveClear(ball.holder);
-            if (phase == Phase.Playing) SimStats.Possession(ball != null && ball.holder != null && !ball.holder.isGoalie ? ball.holder.team : -1);
         }
 
         public void OnGoal(int defendingTeam)
@@ -648,6 +690,13 @@ namespace Crosse
             int scorer = 1 - defendingTeam;
             bool two = ball.lastKind == Ball.ThrowKind.Shot && ball.shotFromArc && ball.lastThrower != null && ball.lastThrower.team == scorer;
             score[scorer] += two ? 2 : 1;
+            Athlete shooter = ball.lastThrower;
+            if (shooter != null && shooter.team == scorer)
+            {
+                shooter.statGoals++;
+                Athlete helper = shooter.receivedFrom;
+                if (helper != null && helper != shooter && helper.team == scorer) helper.statAssists++;
+            }
             SimStats.Goal(scorer, two);
             Sfx.Play(Sfx.Horn);
             cam.Shake(0.5f);
@@ -666,7 +715,12 @@ namespace Crosse
         {
             phase = Phase.GameOver;
             string w = TeamSetup.Name(score[0] > score[1] ? 0 : 1) + " WINS!";
-            banner = w + "\nPress R / Start to play again";
+            banner = w;
+            if (!Sim && Season.InGame && !recorded)
+            {
+                recorded = true;
+                Season.Record(score[0] > score[1]);
+            }
             if (Sim)
             {
                 SimStats.EndGame(score[0], score[1], overtime);
@@ -692,6 +746,7 @@ namespace Crosse
                 // face-off: one centre from each team at midfield, facing each other
                 if (!a.isGoalie && a.index == 0) a.Teleport(new Vector3(0f, 0f, a.team == 0 ? -1.4f : 1.4f), a.AttackDir);
             }
+            SimStats.EndPossession();
             possTeam = -1;
             shotClock = ShotClockSecs;
             ballAward = null;
@@ -707,7 +762,9 @@ namespace Crosse
         {
             score[0] = 0;
             score[1] = 0;
-            if (Sim) SimStats.ResetGame();
+            SimStats.ResetGame();
+            foreach (var a in athletes) a.ClearStats();
+            recorded = false;
             timeLeft = Sim ? 150f : GameSettings.MatchSeconds;
             overtime = false;
             ResetKickoff();
@@ -734,6 +791,12 @@ namespace Crosse
 
         void OnGUI()
         {
+            DrawHud();
+            if (menu != null) menu.Draw();
+        }
+
+        void DrawHud()
+        {
             MakeStyles();
             float w = Screen.width, h = Screen.height;
             bigStyle.fontSize = Mathf.RoundToInt(h / 11f);
@@ -749,7 +812,7 @@ namespace Crosse
                     Shadowed(new Rect(0f, h * 0.20f, w, h / 20f), drill.Instruction(usePad), smallStyle, Color.white);
                     Shadowed(new Rect(0f, h * 0.25f, w, h / 30f), drill.SkipHint(usePad), smallStyle, new Color(1f, 1f, 1f, 0.7f));
                 }
-                Shadowed(new Rect(0f, 10f + h / 14f, w, h / 30f), "Goals " + pGoals + "    Saved " + pSaves + "    Shots " + pShots + "      (R / Options: reset ball     Esc / Share: main menu)", smallStyle, Color.white);
+                Shadowed(new Rect(0f, 10f + h / 14f, w, h / 30f), "Goals " + pGoals + "    Saved " + pSaves + "    Shots " + pShots + "      (R / Options: reset ball     Esc / Share: pause)", smallStyle, Color.white);
             }
             else
             {
@@ -778,7 +841,7 @@ namespace Crosse
 
             if (Sim)
             {
-                Shadowed(new Rect(0f, h - h / 11f, w, h / 30f), "BOT vs BOT   game " + Mathf.Min(SimStats.games + (simDone ? 0 : 1), SimGames) + " of " + SimGames + "   speed " + SimSpeeds[simSpeedIdx] + "x   (+ / - or D-pad left/right: speed     Esc: menu)   stats in sim_stats.txt",
+                Shadowed(new Rect(0f, h - h / 11f, w, h / 30f), "BOT vs BOT   game " + Mathf.Min(SimStats.games + (simDone ? 0 : 1), SimGames) + " of " + SimGames + "   speed " + SimSpeeds[simSpeedIdx] + "x   (+ / - or D-pad left/right: speed     Esc: pause)   stats in sim_stats.txt",
                     smallStyle, new Color(0.7f, 0.95f, 1f, 0.95f));
                 var s0 = SimStats.t[0]; var s1 = SimStats.t[1];
                 Shadowed(new Rect(0f, 10f + h / 14f + h / 28f, w, h / 30f), "shots " + s0.shots + "-" + s1.shots + "   saves " + s0.saves + "-" + s1.saves + "   turnovers " + s0.turnovers + "-" + s1.turnovers + "   shot-clock " + s0.shotClockViolations + "-" + s1.shotClockViolations,
@@ -855,18 +918,18 @@ namespace Crosse
                 if (Controls.IsPlayStation())
                 {
                     line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    R2 / Square: Pass    Circle: Fake";
-                    line2 = "Defense - L2: Shuffle (any time, with or without the ball)   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   R2: Switch player      Cross: Dash   L3/R3: Hand   Options: Restart";
+                    line2 = "Defense - L2: Shuffle (any time, with or without the ball)   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   R2: Switch player      Cross: Dash   L3/R3: Hand   Options: Pause";
                 }
                 else
                 {
                     line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    RT / X: Pass    B: Fake";
-                    line2 = "Defense - LT: Stance   RB / Y: Stick check   LB: Sticks up / screen   RT: Switch player      A: Dash   L3/R3: Hand   Start: Restart";
+                    line2 = "Defense - LT: Stance   RB / Y: Stick check   LB: Sticks up / screen   RT: Switch player      A: Dash   L3/R3: Hand   Start: Pause";
                 }
             }
             else
             {
                 line1 = "WASD: Move    Mouse: aim pass    Left click: hold to wind up, release to shoot (tap = quick)    Right click: Pass    G: Fake";
-                line2 = "Defense - Ctrl: Shuffle + back-pedal (any time)   F: Stick check   V: Sticks up / set screen      Space: Dash   Q: Switch   E: Hand   R: Restart";
+                line2 = "Defense - Ctrl: Shuffle + back-pedal (any time)   F: Stick check   V: Sticks up / set screen      Space: Dash   Q: Switch   E: Hand   Esc: Pause";
             }
 
             line2 += pad ? "   R Stick left/right: look around" : "   Left/Right arrows: look around";

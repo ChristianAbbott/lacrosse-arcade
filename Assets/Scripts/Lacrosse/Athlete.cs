@@ -106,7 +106,7 @@ namespace Crosse
         public float dashUntil;
         public float dashReadyAt;
         public float pickupTime;
-        Athlete receivedFrom;
+        public Athlete receivedFrom;
         float passHold = 1.0f, probeSideUntil;
         float probeSide = 1f;
         float nextDecisionAt;
@@ -134,7 +134,11 @@ namespace Crosse
             a.homePos = pos;
             if (goalie) a.rightHanded = Random.value < 0.8f; // a goalie keeps one dominant hand for the whole game
             // your own player starts with the stick hand picked on the TEAM & PLAYER screen
-            if (team == 0 && index == 0 && !goalie) a.rightHanded = !TeamSetup.LeftHanded;
+            if (team == 0 && index == 0 && !goalie)
+            {
+                a.rightHanded = !TeamSetup.LeftHanded;
+                if (!LacrosseMatch.Sim) a.ApplyBuild(TeamSetup.Build);
+            }
             a.facing = a.AttackDir;
             a.heading = a.AttackDir;
 
@@ -271,8 +275,21 @@ namespace Crosse
 
         // ---------------------------------------------------------------- update
 
+        // box score, and the multipliers from your player's build (1 = normal)
+        [System.NonSerialized] public int statGoals, statAssists, statSaves, statGroundBalls;
+        float runMul = 1f, stanceMul = 1f, shotPowerMul = 1f, shotErrMul = 1f, checkMul = 1f;
+        public void ClearStats() { statGoals = statAssists = statSaves = statGroundBalls = 0; receivedFrom = null; }
+
+        void ApplyBuild(int build)
+        {
+            if (build == 1) { runMul = 1.08f; shotPowerMul = 0.93f; }                                   // speedster
+            else if (build == 2) { shotPowerMul = 1.08f; shotErrMul = 0.7f; runMul = 0.96f; }           // shooter
+            else if (build == 3) { checkMul = 1.25f; stanceMul = 1.1f; shotErrMul = 1.25f; }            // defender
+        }
+
         void Update()
         {
+            if (match.Paused) return;
             float dt = Time.deltaTime;
             AnimateHand(dt);
             AnimateLimbs(dt);
@@ -493,6 +510,7 @@ namespace Crosse
             else if (isGoalie) accel = 45f;
             if (sticksUp) speed *= 0.8f;
             if (screening) speed *= 0.25f; // planted: a screen is a wall, not a runner
+            speed *= runMul * (stance ? stanceMul : 1f);
             Vector3 screenPush = Vector3.zero;
             if (!isGoalie)
             {
@@ -798,7 +816,7 @@ namespace Crosse
             if (charge > 0.92f) err += 0.08f;                               // cranked it
             err += dist * 0.010f;                                           // farther = harder
             if (Mathf.Abs(shotTarget.x) > 0.85f || shotTarget.y > 0.85f || shotTarget.y < 0.1f) err += 0.10f; // picking a corner is risky
-            return err;
+            return err * shotErrMul;
         }
 
         void FireShot()
@@ -823,7 +841,7 @@ namespace Crosse
             if (dirH.sqrMagnitude < 0.01f) dirH = AttackDir;
             dirH.Normalize();
 
-            float speed = quick ? 19f : Mathf.Lerp(15f, 31f, c);
+            float speed = (quick ? 19f : Mathf.Lerp(15f, 31f, c)) * shotPowerMul;
             float maxRange = quick ? 13f : Mathf.Lerp(10f, 44f, c);
             float th = tw.y;
             if (td > maxRange)
@@ -1131,7 +1149,8 @@ namespace Crosse
             {
                 contestUntil = -1f;
                 if (!isGoalie && b.transform.position.y < 0.6f && b.Velocity.magnitude < 7f) scoopUntil = Time.time + 0.3f; // scooping a ground ball slows you
-                if (isGoalie && b.lastKind == Ball.ThrowKind.Shot) SimStats.Save(team);
+                if (isGoalie && b.lastKind == Ball.ThrowKind.Shot) { SimStats.Save(team); statSaves++; }
+                if (!isGoalie && b.lastKind != Ball.ThrowKind.Pass && b.transform.position.y < 0.9f) statGroundBalls++;
                 receivedFrom = b.lastKind == Ball.ThrowKind.Pass ? b.lastThrower : null;
                 b.Pickup(this);
                 match.ClearAward();
@@ -1280,7 +1299,7 @@ namespace Crosse
             float expo = toChecker.sqrMagnitude > 0.01f
                 ? Mathf.Clamp01((Vector3.Dot(toChecker.normalized, StickSide) + 1f) * 0.5f) // 0 = body side, 1 = stick side
                 : 0.5f;
-            float c = baseChance + 0.35f * expo;
+            float c = (baseChance + 0.35f * expo) * by.checkMul;
             if (!isControlled) c *= Mathf.Lerp(1.25f, 0.7f, match.botSkill); // skilled bots protect the ball better
             return Mathf.Clamp(c, 0.03f, 0.95f);
         }
