@@ -4,9 +4,9 @@ namespace Crosse
 {
     /// <summary>
     /// Game camera with two views (picked in the main menu, saved in PlayerPrefs):
-    ///   0 BROADCAST      : fixed direction, high behind the human team, easing toward the action.
-    ///   1 BEHIND PLAYER  : low over-the-shoulder camera behind the player you control. It looks toward the goal you attack
-    ///                      (or toward the ball when you are defending), so it never chases its own tail. Movement is relative to the view.
+    ///   0 BROADCAST      : high and wide, easing toward the action.
+    ///   1 BEHIND PLAYER  : low over-the-shoulder camera behind the player you control.
+    /// In both views the right stick turns the camera, it stays where you leave it, and movement is relative to the view.
     /// </summary>
     public class CameraRig : MonoBehaviour
     {
@@ -20,16 +20,13 @@ namespace Crosse
         int mode;
         Vector3 focus;
         Vector3 focusVel;
-        float yaw, yawVel;       // automatic heading (toward the goal or the ball)
-        float yawOffset;         // look-around turn added by the player (right stick left/right)
-        float lastTurnAt = -99f;
-        bool yawInit;
+        float yaw;               // camera heading, changed only by the player (0 = looking at the goal you attack)
         float shakeUntil;
         float shakeMag;
 
-        /// <summary>Camera heading in degrees (0 = looking down +Z). Always 0 in broadcast view.</summary>
+        /// <summary>Camera heading in degrees (0 = looking down +Z).</summary>
         public bool Behind { get { return mode == ModeBehind; } }
-        public float Yaw { get { return mode == ModeBehind ? yaw + yawOffset : 0f; } }
+        public float Yaw { get { return yaw; } }
 
         /// <summary>Turns a stick / WASD input (x = right, y = up the screen) into a world direction for the current view.</summary>
         public Vector3 ToWorld(Vector2 m)
@@ -66,69 +63,42 @@ namespace Crosse
         {
             if (match == null || match.ball == null) return;
             if (match.controlled == null) { if (!LacrosseMatch.Sim) return; Broadcast(); return; } // bot-vs-bot: nobody to follow, so follow the ball
+            LookAround();
             if (mode == ModeBehind) BehindPlayer(); else Broadcast();
             if (Time.time < shakeUntil)
                 transform.position += Random.insideUnitSphere * shakeMag * ((shakeUntil - Time.time) / 0.4f);
         }
 
+        // Right stick left/right (or arrow keys) turns the view in both camera modes. It stays where you leave it:
+        // it never re-aims at the ball or the goal by itself.
+        void LookAround()
+        {
+            Athlete p = match.controlled;
+            if (p.shotPhase != Athlete.ShotPhase.None) return; // the right stick is the shooting stick right now
+            yaw = Mathf.Repeat(yaw + Controls.CameraTurn(p.HasBall) * 150f * Time.deltaTime, 360f);
+        }
+
         void Broadcast()
         {
+            Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
             Vector3 f = match.controlled != null ? Vector3.Lerp(match.controlled.Pos, match.ball.transform.position, 0.3f) : match.ball.transform.position;
+            f += fwd * 3f;
             f.x = Mathf.Clamp(f.x, -7f, 7f);
-            f.z = Mathf.Clamp(f.z + 3f, -24f, 24f);
+            f.z = Mathf.Clamp(f.z, -24f, 24f);
             f.y = 0f;
 
             focus = Vector3.SmoothDamp(focus, f, ref focusVel, 0.25f);
-            transform.position = focus + new Vector3(0f, 17f, -14f);
+            transform.position = focus - fwd * 14f + Vector3.up * 17f;
             transform.LookAt(focus + Vector3.up * 0.5f);
         }
 
         void BehindPlayer()
         {
-            Athlete p = match.controlled;
-            Vector3 pp = p.Pos; pp.y = 0f;
-            Vector3 ballP = match.ball.transform.position; ballP.y = 0f;
-            Vector3 goal = match.GoalPos(1 - p.team); goal.y = 0f;
-
-            // what the camera looks toward: the goal when you (or a teammate) have the ball, the ball when you are defending
-            Vector3 target;
-            if (p.HasBall) target = goal;
-            else if (match.ball.holder != null && match.ball.holder.team == p.team) target = Vector3.Lerp(goal, ballP, 0.35f);
-            else target = ballP;
-
-            Vector3 d = target - pp;
-            d.y = 0f;
-            if (!yawInit)
-            {
-                yaw = d.sqrMagnitude > 0.01f ? Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg : (p.team == 0 ? 0f : 180f);
-                yawInit = true;
-            }
-            else if (d.sqrMagnitude > 16f) // closer than 4 m: hold the heading so the view doesn't spin
-            {
-                float want = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-                yaw = Mathf.SmoothDampAngle(yaw, want, ref yawVel, 0.4f);
-            }
-
-            // look-around: the player can turn the view with the right stick; it eases back to the goal / ball view after a pause,
-            // and snaps back while a shot is being taken so the shot target lines up with the goal
-            float dt = Time.deltaTime;
-            bool shooting = p.shotPhase != Athlete.ShotPhase.None;
-            float turn = shooting ? 0f : Controls.CameraTurn(p.HasBall);
-            if (Mathf.Abs(turn) > 0.01f)
-            {
-                yawOffset += turn * 150f * dt;
-                lastTurnAt = Time.time;
-            }
-            else if (shooting) yawOffset = Mathf.MoveTowardsAngle(yawOffset, 0f, 420f * dt);
-            else if (Time.time - lastTurnAt > 2f) yawOffset = Mathf.MoveTowardsAngle(yawOffset, 0f, 70f * dt);
-            yawOffset = Mathf.DeltaAngle(0f, yawOffset);
-
+            Vector3 pp = match.controlled.Pos; pp.y = 0f;
             focus = Vector3.SmoothDamp(focus, pp, ref focusVel, 0.10f);
-            Vector3 fwd = Quaternion.Euler(0f, yaw + yawOffset, 0f) * Vector3.forward;
-            Vector3 pos = focus - fwd * 8.5f + Vector3.up * 5.4f;
-            pos.x = Mathf.Clamp(pos.x, -LacrosseMatch.HalfWid - 4f, LacrosseMatch.HalfWid + 4f);
-            pos.z = Mathf.Clamp(pos.z, -LacrosseMatch.HalfLen - 5f, LacrosseMatch.HalfLen + 5f);
-            transform.position = pos;
+            Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            // no clamping to the field edges: clamping one axis would twist the view near the lines
+            transform.position = focus - fwd * 8.5f + Vector3.up * 5.4f;
             transform.LookAt(focus + fwd * 7f + Vector3.up * 1.0f);
         }
     }

@@ -45,9 +45,13 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 
 ## Camera
 Chosen in the main menu (CAMERA item, saved between sessions).
-- **Broadcast:** fixed high view behind your team; stick up = toward their goal.
-- **Behind player:** low camera behind the player you control, looking at the goal you attack (or the ball on defense). Stick up = away from the camera. Shots and passes use the same view.
-Look around: right stick left/right (Left/Right arrows) turns the view; it returns to the goal/ball view after about 2 s and snaps back while you shoot.
+- **Broadcast:** high, wide view.
+- **Behind player:** low camera behind the player you control.
+Look around: right stick left/right (Left/Right arrows) turns either view, and it stays where you leave it. The left stick moves relative to the view, so you can drift one way while watching the other. With the ball, only a mostly sideways push turns the camera (pull back / push forward is the shot).
+
+## Player switching
+You switch only when you choose to (R2 without the ball, Q / Tab). Control also follows your own passes to the receiver. It never jumps to a teammate who is closer to the ball.
+
 More angles (sideline, top-down) were considered and can be added later.
 
 ## Core mechanics

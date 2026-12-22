@@ -740,9 +740,15 @@ namespace Crosse
             return dir;
         }
 
+        // shot targets are stored in world left/right; flip the stick when the camera is turned to look back the other way
+        float AimSide()
+        {
+            return match.cam != null && match.cam.ToWorld(Vector2.right).x < 0f ? -1f : 1f;
+        }
+
         void UpdateShotTarget(Vector2 m, float dt)
         {
-            Vector2 want = new Vector2(Mathf.Clamp(m.x, -1f, 1f), Mathf.Clamp01(0.5f + 0.5f * m.y));
+            Vector2 want = new Vector2(Mathf.Clamp(m.x * AimSide(), -1f, 1f), Mathf.Clamp01(0.5f + 0.5f * m.y));
             shotTarget = Vector2.MoveTowards(shotTarget, want, 9f * dt);
         }
 
@@ -752,7 +758,7 @@ namespace Crosse
             shotQuick = quick;
             charge = c;
             aimEndAt = Time.time + (quick ? 0.14f : Mathf.Lerp(0.2f, 0.4f, c));
-            shotTarget = new Vector2(Mathf.Clamp(m.x, -1f, 1f), Mathf.Clamp01(0.5f + 0.5f * m.y));
+            shotTarget = new Vector2(Mathf.Clamp(m.x * AimSide(), -1f, 1f), Mathf.Clamp01(0.5f + 0.5f * m.y));
         }
 
         /// <summary>Stop a shot. A cancel with the fake button is a deke: defenders close by may bite.</summary>

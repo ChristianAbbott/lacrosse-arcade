@@ -51,7 +51,6 @@ namespace Crosse
         float pGoalieHoldAt = -1f, pLooseSince = -1f;
         Athlete pPlayer, pGoalie;
 
-        float controlLockUntil;
         string banner = "GET READY";
         float bannerExpire = -1f; // when > 0 the banner fades out and disappears at that time
         string flashText = "";
@@ -469,7 +468,6 @@ namespace Crosse
             controlled = a;
             a.isControlled = true;
             a.ring.SetActive(true);
-            controlLockUntil = Time.time + 1.0f;
         }
 
         void UpdateControlled()
@@ -492,42 +490,23 @@ namespace Crosse
                 if (pick != null)
                 {
                     SwitchTo(pick);
-                    controlLockUntil = Time.time + 2.0f;
                 }
                 return;
             }
 
-            // after going out of bounds, hand control to the player who was awarded the ball
-            if (AwardActive && ballAward.team == 0)
+            // Control only changes when you ask for it (above) or when you pass (Athlete hands control to your receiver).
+            // It never jumps to whoever is closer to the ball. This just picks your first player when a match starts.
+            if (controlled != null) return;
+            Athlete first = null;
+            float bd = 1e9f;
+            foreach (var a in athletes)
             {
-                SwitchTo(ballAward);
-                return;
+                if (a.team != 0 || a.isGoalie) continue;
+                Vector3 d = a.Pos - bp;
+                d.y = 0f;
+                if (d.magnitude < bd) { bd = d.magnitude; first = a; }
             }
-
-            Athlete want = controlled;
-            if (ball.holder != null && ball.holder.team == 0 && !ball.holder.isGoalie)
-            {
-                want = ball.holder;
-            }
-            else if (controlled == null || controlled.Stunned || Time.time > controlLockUntil)
-            {
-                Athlete best = null;
-                float bd = 1e9f;
-                float curDist = 1e9f;
-                foreach (var a in athletes)
-                {
-                    if (a.team != 0 || a.isGoalie || a.Stunned) continue;
-                    Vector3 d = a.Pos - bp;
-                    d.y = 0f;
-                    float m = d.magnitude;
-                    if (a == controlled) curDist = m;
-                    if (m < bd) { bd = m; best = a; }
-                }
-                // only auto-switch when a teammate is clearly closer, and never while we're already near the ball
-                bool curOk = controlled != null && !controlled.Stunned;
-                if (best != null && (!curOk || (curDist > 5f && bd < curDist - 4f))) want = best;
-            }
-            SwitchTo(want);
+            SwitchTo(first);
         }
 
         // Safety net: if the ball ever escapes the field, put it back near where it left.
@@ -864,8 +843,7 @@ namespace Crosse
                 line2 = "Defense - Ctrl: Shuffle + back-pedal (any time)   F: Stick check   V: Sticks up / set screen      Space: Dash   Q: Switch   E: Hand   R: Restart";
             }
 
-            if (CameraRig.SavedMode == CameraRig.ModeBehind)
-                line2 += pad ? "   R Stick left/right: look around" : "   Left/Right arrows: look around";
+            line2 += pad ? "   R Stick left/right: look around" : "   Left/Right arrows: look around";
 
             float barH = lineH * 3f + 10f;
             GUI.color = new Color(0f, 0f, 0f, 0.45f);

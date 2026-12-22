@@ -2,6 +2,10 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-22 (camera and player switching, untested in Unity)
+- You only switch players by pressing switch (control still follows your own passes). No more jumping to whoever is closer to the ball.
+- The camera turns with the right stick in both views and stays where you leave it; no auto re-aim. Shot aim is flipped when the camera looks back the other way.
+
 ## 2026-12-17 (shuffle steering, untested in Unity)
 - While shuffling on offense in the behind-player view, your body faces where the camera looks, so the right stick turns the camera (the same look-around as running) and you with it. The first attempt, which spun the body directly with the right stick, was removed.
 
