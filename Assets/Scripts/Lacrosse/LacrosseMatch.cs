@@ -958,21 +958,21 @@ namespace Crosse
                 if (Controls.IsPlayStation())
                 {
                     line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    R2 / Square: Pass    L1 while shooting: Bounce shot    Circle: Fake";
-                    line2 = "Defense - L2: Shuffle (any time, with or without the ball)   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   Circle: Switch player    R2 / Square: Call for it      Cross: Dash / dodge (side = split, back = roll)   L3/R3: Hand   Options: Pause";
+                    line2 = "L2: Shuffle   R1: Check   L1: Sticks up / screen   Circle: Switch   Cross: Dash   L3/R3: Hand   Options: Pause";
                 }
                 else
                 {
                     line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    RT / X: Pass    LB while shooting: Bounce shot    B: Fake";
-                    line2 = "Defense - LT: Stance   RB / Y: Stick check   LB: Sticks up / screen   B: Switch player    RT / X: Call for it      A: Dash / dodge (side = split, back = roll)   L3/R3: Hand   Start: Pause";
+                    line2 = "LT: Shuffle   RB: Check   LB: Sticks up / screen   B: Switch   A: Dash   L3/R3: Hand   Start: Pause";
                 }
             }
             else
             {
                 line1 = "WASD: Move    Mouse: aim pass    Left click: hold to wind up, release to shoot (tap = quick)    Right click: Pass    G: Fake";
-                line2 = "Defense - Ctrl: Shuffle + back-pedal (any time)   F: Stick check   V: Sticks up / set screen      Space: Dash / dodge   Q: Switch   E: Hand   Esc: Pause";
+                line2 = "Ctrl: Shuffle   F: Check   V: Sticks up / screen / bounce   Space: Dash   Q: Switch   E: Hand   Esc: Pause";
             }
 
-            line2 += pad ? "   R Stick left/right: look around" : "   Left/Right arrows: look around";
+            line2 += pad ? "   R Stick: Look" : "   Arrows: Look";
 
             float barH = lineH * 3f + 10f;
             GUI.color = new Color(0f, 0f, 0f, 0.45f);
