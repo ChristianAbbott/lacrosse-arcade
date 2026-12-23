@@ -9,7 +9,7 @@ namespace Crosse
     {
         readonly Dictionary<Athlete, GameObject> models = new();
         readonly Dictionary<Renderer, bool> hidden = new();
-        Mesh stick;
+        Mesh stick, teamStick; // teamStick = your gear colours
         Material material;
         GameObject ballVisual;
         GameObject ballOwner;
@@ -56,7 +56,8 @@ namespace Crosse
                 if (shaft == null || head == null) continue;
                 var r = shaft.GetComponent<Renderer>();
                 if (r == null) continue;
-                var obj = ApprovedArtMesh.Place("Approved stick V4", a.stickRig, stick, material);
+                if (a.team == 0 && teamStick == null) teamStick = Painted(stick);
+                var obj = ApprovedArtMesh.Place("Approved stick V4", a.stickRig, a.team == 0 ? teamStick : stick, material);
                 obj.transform.localPosition = a.pocket.localPosition;
                 obj.transform.localRotation = head.localRotation;
                 models.Add(a,obj);
@@ -64,6 +65,31 @@ namespace Crosse
                 foreach (var h in head.GetComponentsInChildren<Renderer>(true)) Hide(h);
             }
         }
+        /// <summary>The stick with the STICK HEAD and STICK SHAFT colours painted on (the mesh itself if both are standard).</summary>
+        internal static Mesh Painted(Mesh source)
+        {
+            Color? head = TeamSetup.GearColor(TeamSetup.Gear.StickHead), shaft = TeamSetup.GearColor(TeamSetup.Gear.StickShaft);
+            if (source == null || (head == null && shaft == null)) return source;
+            var mesh = Instantiate(source);
+            var v = mesh.vertices;
+            var c = mesh.colors32;
+            bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear; // the stick shader reads vertex colours as they are
+            for (int i = 0; i < c.Length; i++)
+            {
+                Color32 k = c[i];
+                bool metal = (k.r == 199 && k.g == 205 && k.b == 212) || (k.r == 169 && k.g == 176 && k.b == 186); // shaft
+                bool plastic = !metal && k.r > 180 && v[i].y > -.35f; // head, strings and throat
+                Color? paint = metal ? shaft : plastic ? head : null;
+                if (paint == null) continue;
+                float shade = Mathf.Min(1f, k.r / (metal ? 199f : 238f));
+                Color n = paint.Value * shade;
+                n.a = 1f;
+                c[i] = linear ? n.linear : n;
+            }
+            mesh.colors32 = c;
+            return mesh;
+        }
+
         void Hide(Renderer r) { if (r == null || hidden.ContainsKey(r)) return; hidden.Add(r,r.enabled); r.enabled=false; }
         void Restore()
         {
@@ -73,6 +99,8 @@ namespace Crosse
             models.Clear();
             if (ballVisual != null) Destroy(ballVisual);
             ballOwner=null; ballVisual=null; originalBall=null;
+            if (teamStick != null && teamStick != stick) Destroy(teamStick);
+            teamStick = null;
         }
         void OnDestroy(){ Restore(); if(stick!=null) Destroy(stick); if(material!=null) Destroy(material); }
     }

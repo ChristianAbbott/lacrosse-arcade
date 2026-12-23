@@ -58,6 +58,21 @@ namespace Crosse
         public static readonly string[] BuildNotes = { "No strengths, no weaknesses.", "Faster on foot, a softer shot.", "Harder, truer shot, a step slower.", "Better checks and shuffle, a wilder shot." };
         public static int Build { get { return Read("LacrosseBuild", 0, BuildNames.Length); } set { Write("LacrosseBuild", value, BuildNames.Length); } }
 
+        // ---- gear colours (your team only). 0 = STANDARD, the colour the model was made with.
+        public enum Gear { Helmet, Cage, Shorts, Socks, Gloves, Pads, Cleats, StickHead, StickShaft }
+        public static readonly string[] GearNames = { "HELMET", "FACE MASK", "SHORTS", "SOCKS", "GLOVES", "ELBOW PADS", "CLEATS", "STICK HEAD", "STICK SHAFT" };
+        public static readonly string[] GearColorNames = { "STANDARD", "WHITE", "SILVER", "BLACK", "NAVY", "BLUE", "ORANGE", "RED", "GREEN", "PURPLE", "GOLD", "TEAL", "PINK" };
+        static readonly Color[] GearPalette = {
+            Color.clear, new Color(0.93f, 0.92f, 0.94f), new Color(0.66f, 0.68f, 0.72f), new Color(0.13f, 0.13f, 0.16f), new Color(0.11f, 0.16f, 0.36f),
+            new Color(0.15f, 0.45f, 0.95f), new Color(1.0f, 0.5f, 0.1f), new Color(0.85f, 0.13f, 0.16f), new Color(0.1f, 0.6f, 0.3f),
+            new Color(0.5f, 0.22f, 0.75f), new Color(0.95f, 0.75f, 0.1f), new Color(0.05f, 0.65f, 0.7f), new Color(0.95f, 0.36f, 0.62f) };
+
+        public static int GearChoice(Gear g) { return Read("LacrosseGear" + g, 0, GearPalette.Length); }
+        public static void SetGearChoice(Gear g, int v) { Write("LacrosseGear" + g, v, GearPalette.Length); }
+        /// <summary>The colour picked for a piece of gear, or null for the standard one.</summary>
+        public static Color? GearColor(Gear g) { int i = GearChoice(g); return i == 0 ? (Color?)null : GearPalette[i]; }
+        public static void ResetGear() { for (int i = 0; i < GearNames.Length; i++) SetGearChoice((Gear)i, 0); }
+
         public static Color Home { get { return Colors[TeamColor]; } }
         /// <summary>The other team. Never the same colour as yours.</summary>
         public static Color Away

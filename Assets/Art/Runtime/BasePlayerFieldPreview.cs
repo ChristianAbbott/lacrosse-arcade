@@ -401,7 +401,7 @@ namespace Crosse
                 if (toon != null)
                 {
                     foreach (var anim in instance.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
-                    var look = toon.Dress(instance, nodes, team);
+                    var look = toon.Dress(instance, nodes, team, a.team == 0);
                     if (look == null)
                     {
                         UnityEngine.Object.Destroy(instance);

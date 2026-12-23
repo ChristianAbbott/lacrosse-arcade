@@ -39,7 +39,7 @@ namespace Crosse
         readonly List<Matrix4x4> bindposes = new List<Matrix4x4>();
         readonly List<string> rowNames = new List<string>();
         readonly List<Color[]> rows = new List<Color[]>();
-        readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
+        readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
 
         internal static ToonPlayerModel Load()
         {
@@ -89,9 +89,45 @@ namespace Crosse
 
         static Color[] Tones(Color c) => new[] { c * .80f, c, c, Color.Lerp(c, Color.white, .15f) };
 
-        Material MaterialFor(Color team)
+        static float Light(Color c) => c.r * .3f + c.g * .59f + c.b * .11f;
+
+        /// <summary>Which gear setting colours a palette row, and the row whose colour stands for that whole piece.</summary>
+        static bool GearFor(string row, out TeamSetup.Gear gear, out string main)
         {
-            if (materials.TryGetValue(team, out var m) && m != null) return m;
+            switch (row)
+            {
+                case "HelmetShell": case "HelmetFacet": case "HelmetEdge": case "HelmetHardware":
+                    gear = TeamSetup.Gear.Helmet; main = "HelmetShell"; return true;
+                case "HelmetCage": case "HelmetCageDark": gear = TeamSetup.Gear.Cage; main = "HelmetCage"; return true;
+                case "B_Shorts": gear = TeamSetup.Gear.Shorts; main = "B_Shorts"; return true;
+                case "B_Sock": gear = TeamSetup.Gear.Socks; main = "B_Sock"; return true;
+                case "B_GloveDark": case "B_GloveMid": case "B_GloveLight": gear = TeamSetup.Gear.Gloves; main = "B_GloveMid"; return true;
+                case "B_Pad": case "B_PadLight": gear = TeamSetup.Gear.Pads; main = "B_Pad"; return true;
+                case "B_CleatUpper": case "B_CleatPanel": gear = TeamSetup.Gear.Cleats; main = "B_CleatUpper"; return true;
+                default: gear = default; main = null; return false;
+            }
+        }
+
+        /// <summary>The chosen colour, keeping the light and shade steps the row had.</summary>
+        Color[] Repaint(Color[] original, string main, Color chosen)
+        {
+            int m = rowNames.IndexOf(main);
+            float reference = Mathf.Max(.05f, Light((m >= 0 ? rows[m] : original)[2]));
+            var t = new Color[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float k = Light(original[i]) / reference;
+                t[i] = k <= 1f ? chosen * k : Color.Lerp(chosen, Color.white, Mathf.Clamp01((k - 1f) * .5f));
+            }
+            return t;
+        }
+
+        /// <summary>custom = your team: the gear colours from TEAM &amp; PLAYER are painted on.</summary>
+        Material MaterialFor(Color team, bool custom)
+        {
+            string id = ColorUtility.ToHtmlStringRGB(team);
+            if (custom) for (int i = 0; i < TeamSetup.GearNames.Length; i++) id += "," + TeamSetup.GearChoice((TeamSetup.Gear)i);
+            if (materials.TryGetValue(id, out var m) && m != null) return m;
             var tex = new Texture2D(4, rows.Count, TextureFormat.RGBA32, false)
                 { name = "Player palette", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < rows.Count; y++)
@@ -104,13 +140,15 @@ namespace Crosse
                     case "B_ShirtEdge": t = Tones(Color.Lerp(team, Color.white, .35f)); break;
                     case "B_Shorts": t = Tones(Color.Lerp(team, new Color(.10f, .09f, .13f), .72f)); break;
                 }
+                if (custom && GearFor(rowNames[y], out var gear, out string main) && TeamSetup.GearColor(gear) is Color chosen)
+                    t = Repaint(rows[y], main, chosen);
                 for (int x = 0; x < 4; x++) { Color c = t[x]; c.a = 1f; tex.SetPixel(x, y, c); }
             }
             tex.Apply(false, true);
             m = new Material(shader) { name = "Toon player" };
             m.SetTexture("_Palette", tex);
             m.SetFloat("_Rows", rows.Count);
-            materials[team] = m;
+            materials[id] = m;
             return m;
         }
 
@@ -326,10 +364,21 @@ namespace Crosse
             return false;
         }
 
+        /// <summary>Frees the meshes and materials; only for a copy nothing else is using.</summary>
+        internal void Release()
+        {
+            foreach (var m in materials.Values)
+                if (m != null) { UnityEngine.Object.Destroy(m.GetTexture("_Palette")); UnityEngine.Object.Destroy(m); }
+            materials.Clear();
+            UnityEngine.Object.Destroy(body);
+            UnityEngine.Object.Destroy(bareHead);
+            UnityEngine.Object.Destroy(helmetHead);
+        }
+
         // ------------------------------------------------------------------ dressing one player
 
         /// <summary>Replaces the imported parts on one spawned copy of the prefab with the merged meshes.</summary>
-        internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, Color team)
+        internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, Color team, bool custom)
         {
             var bones = new Transform[boneNames.Count];
             for (int i = 0; i < bones.Length; i++)
@@ -339,7 +388,7 @@ namespace Crosse
                 r.enabled = false;
                 UnityEngine.Object.Destroy(r.gameObject);
             }
-            Material mat = MaterialFor(team);
+            Material mat = MaterialFor(team, custom);
             Make("Body", body);
             var look = new Look { bare = Make("Bare head", bareHead), helmeted = Make("Helmet", helmetHead) };
             look.ShowHelmet(true);

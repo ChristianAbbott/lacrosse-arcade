@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (player preview and gear colours)
+- TEAM & PLAYER now shows the turning in-game player holding your stick. New GEAR COLORS screen: jersey, helmet, face mask, shorts, socks, gloves, elbow pads, cleats, stick head and stick shaft. Your team wears them in matches; rivals and goalies are unchanged. New: `Assets/Art/Runtime/PlayerPreview.cs`.
+
 ## 2026-12-23 (shared animation responsibilities)
 - Added `ANIMATION_RESPONSIBILITIES.md` and linked it from `AGENTS.md` to route motion-authoring and gameplay-integration requests, coordinate handoffs and avoid duplicated work. Documentation only; no gameplay or asset changes.
 

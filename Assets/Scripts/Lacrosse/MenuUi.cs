@@ -8,6 +8,7 @@ namespace Crosse
     {
         public int move, side;
         public bool confirm, back;
+        public float centre = 0.5f; // where the rows and small text sit, as a share of the screen width
         float nextNav, nextNavX;
         GUIStyle title, item, sub;
 
@@ -61,8 +62,11 @@ namespace Crosse
         {
             Styles();
             sub.fontSize = Mathf.RoundToInt(Screen.height / 40f);
-            Text(new Rect(0f, y, Screen.width, Screen.height / 28f), text, sub, new Color(1f, 1f, 1f, alpha));
+            Text(new Rect(Screen.width * (centre - 0.5f), y, Screen.width, Screen.height / 28f), text, sub, new Color(1f, 1f, 1f, alpha));
         }
+
+        /// <summary>Row width: narrower when the rows are moved aside for the player preview.</summary>
+        public float Width { get { return Mathf.Min(Screen.width * (centre < 0.5f ? 0.46f : 0.7f), Screen.height * 0.85f); } }
 
         /// <summary>Draws the rows between y0 and y0 + area. Returns the row clicked with the mouse, or -1.</summary>
         public int List(string[] rows, ref int sel, float y0, float area)
@@ -70,12 +74,12 @@ namespace Crosse
             Styles();
             float w = Screen.width, h = Screen.height;
             float step = Mathf.Min(h * 0.085f, area / rows.Length);
-            float bh = step * 0.84f, bw = Mathf.Min(w * 0.7f, h * 0.85f);
+            float bh = step * 0.84f, bw = Width;
             item.fontSize = Mathf.RoundToInt(bh * 0.5f);
             int clicked = -1;
             for (int i = 0; i < rows.Length; i++)
             {
-                var r = new Rect(w * 0.5f - bw * 0.5f, y0 + i * step, bw, bh);
+                var r = new Rect(w * centre - bw * 0.5f, y0 + i * step, bw, bh);
                 if (Event.current.type == EventType.MouseMove && r.Contains(Event.current.mousePosition)) sel = i;
                 bool on = i == sel;
                 GUI.color = on ? new Color(1f, 0.85f, 0.2f, 0.95f) : new Color(1f, 1f, 1f, 0.12f);
