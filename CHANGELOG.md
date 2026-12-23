@@ -2,6 +2,11 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (fixes from the first bot-vs-bot run)
+- Fixed: the ball could stay in the net after a restart and keep counting goals.
+- Shots and passes from field players aim from the new release point.
+- Fewer penalties: bots no longer lunge into a carrier's back, and only hits clearly from behind are called.
+
 ## 2026-12-23 (motions, dodges, face-offs, penalties, markers; compiles, not yet played)
 - Stick motions: cradle, defensive positions, sticks up, pass target, catch give, check chop, wind-up, release and follow-through. Goalie leans, steps and drops to saves and winds up his clears.
 - Dodges: with the ball, Cross sideways is a split dodge (switches hands), back is a roll dodge (spins, stick protected).

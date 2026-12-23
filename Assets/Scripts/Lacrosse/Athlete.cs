@@ -971,7 +971,14 @@ namespace Crosse
 
             Ball b = match.ball;
             // field players let go up over the stick-side shoulder, in front of the body (the stick is still coming through)
-            if (!isGoalie && b.holder == this) b.transform.position = Pos + Vector3.up * 1.9f + StickSide * 0.4f + dirH * 0.45f;
+            if (!isGoalie && b.holder == this)
+            {
+                Vector3 from = Pos + Vector3.up * 1.9f + StickSide * 0.4f + dirH * 0.45f;
+                Vector3 aimAt = Pos + dirH * targetDist;
+                Vector3 line = new Vector3(aimAt.x - from.x, 0f, aimAt.z - from.z);
+                if (targetDist > 1.5f && line.sqrMagnitude > 0.25f) { targetDist = line.magnitude; dirH = line / targetDist; }
+                b.MoveTo(from);
+            }
             float startY = b.transform.position.y;
             float t = Mathf.Max(0.15f, targetDist / speed);
             float g = 9.81f * b.gravityScale;
@@ -1220,7 +1227,7 @@ namespace Crosse
             toChecker.y = 0f;
 
             // a body check into the back is a foul: the checker is penalised, the carrier keeps the ball
-            if (!stickCheck && toChecker.sqrMagnitude > 0.01f && Vector3.Dot(toChecker.normalized, heading) < -0.5f)
+            if (!stickCheck && toChecker.sqrMagnitude > 0.01f && Vector3.Dot(toChecker.normalized, heading) < -0.75f)
             {
                 by.stunUntil = Time.time + 1.5f;
                 by.velocity = Vector3.zero;
@@ -1429,7 +1436,7 @@ namespace Crosse
             checkResolved = true;
             checkHit = true;
             // hacking at a man from behind is a gamble: it can be called a slash
-            if (Vector3.Dot(-to / d, h.heading) < -0.5f && !h.Spinning && Random.value < 0.3f
+            if (Vector3.Dot(-to / d, h.heading) < -0.75f && !h.Spinning && Random.value < 0.15f
                 && match.CallPenalty(this, h, "SLASHING", 15f)) return;
             h.GetChecked(this, stance ? 0.52f : 0.40f, true); // set in the stance = a better check
         }
@@ -1733,6 +1740,7 @@ namespace Crosse
                             else if (dh < 2.1f && Random.value < checkP * (0.5f + match.botSkill)) TryStickCheck(toH);
                             else if (lunges && dh < 3.2f && Time.time >= dashReadyAt && Vector3.Dot(holder.velocity, toH) > 2f
                                      && Vector3.Dot((Pos - hp).normalized, holder.velocity.normalized) > -0.4f
+                                     && Vector3.Dot((Pos - hp).normalized, holder.heading) > -0.3f // never lunge into his back
                                      && Random.value < 0.25f * (0.5f + match.botSkill)) StartDash(toH);
                             nextDecisionAt = Time.time + 0.55f;
                         }

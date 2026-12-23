@@ -156,6 +156,18 @@ namespace Crosse
             rb.angularVelocity = Random.insideUnitSphere * 10f;
         }
 
+        /// <summary>
+        /// Teleport the ball. The body is interpolated, so moving only the transform can be overwritten by the old physics
+        /// position (the ball stayed in the net after a restart): move both.
+        /// </summary>
+        public void MoveTo(Vector3 position)
+        {
+            rb.interpolation = RigidbodyInterpolation.None;
+            rb.position = position;
+            transform.position = position;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+        }
+
         public void ResetTo(Vector3 position)
         {
             holder = null;
@@ -165,7 +177,7 @@ namespace Crosse
             lastKind = ThrowKind.Loose;
             col.enabled = true;
             rb.isKinematic = false;
-            transform.position = position;
+            MoveTo(position);
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
         }
