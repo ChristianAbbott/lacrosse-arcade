@@ -26,6 +26,8 @@ namespace Crosse
         /// <summary>After you pass: false = control follows the ball to your receiver, true = you stay with your player and play off ball.</summary>
         public static bool StayOffBall { get { return PlayerPrefs.GetInt("LacrosseOffBall", 0) == 1; } set { Write("LacrosseOffBall", value ? 1 : 0, 2); } }
 
+        public static bool Penalties { get { return PlayerPrefs.GetInt("LacrossePenalties", 1) == 1; } set { Write("LacrossePenalties", value ? 1 : 0, 2); } }
+
         public static float BotSkill { get { return BotSkills[Difficulty]; } }
         public static float MatchSeconds { get { return Lengths[Length]; } }
         public static float TurnRate { get { return TurnRates[TurnSpeed] * (InvertCamera ? -1f : 1f); } }

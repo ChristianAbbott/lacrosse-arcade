@@ -70,6 +70,14 @@ You switch only when you choose to (R2 without the ball, Q / Tab). Control also 
 
 More angles (sideline, top-down) were considered and can be added later.
 
+## Dodges, face-offs, penalties (2026-12-23, not yet played)
+- Carrier move on Cross: ahead = burst, sideways = split (stick swaps to that side), back = roll (stick checks miss during the spin).
+- Face-off: one player per team; fastest press after the whistle rakes the ball to their side. Early press gives the other team the ball.
+- Penalties are arcade length (15 to 20 s, releasable). At most one man in the box per team (two at 5v5 and 6v6). Real PLL times are 30 s for technicals and 1 to 3 minutes for personal fouls.
+
+## Stick poses
+The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it. Art scripts should not move the arms or stick on their own.
+
 ## Core mechanics
 - **Shooting:** wind-up charges power. After release a short aim window (about 0.14 s quick, 0.2-0.4 s charged) lets the left stick place the shot (across and up the goal). Error radius depends on charge, distance, movement and skill. Too far = falls short.
 - **Bounce shots:** hold L1/V when releasing. The ball skips off the grass; a low shot is harder for the goalie to read.

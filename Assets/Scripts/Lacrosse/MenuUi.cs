@@ -110,6 +110,7 @@ namespace Crosse
                 "SCREEN SHAKE:  < " + OnOff(GameSettings.ScreenShake) + " >",
                 "VOLUME:  < " + GameSettings.VolumeNames[GameSettings.Volume] + " >",
                 "AFTER YOU PASS:  < " + (GameSettings.StayOffBall ? "STAY OFF BALL" : "FOLLOW THE BALL") + " >",
+                "PENALTIES:  < " + OnOff(GameSettings.Penalties) + " >",
                 "BACK" };
         }
 
@@ -128,6 +129,7 @@ namespace Crosse
             else if (i == 5) GameSettings.ScreenShake = !GameSettings.ScreenShake;
             else if (i == 6) GameSettings.Volume += d;
             else if (i == 7) GameSettings.StayOffBall = !GameSettings.StayOffBall;
+            else if (i == 8) GameSettings.Penalties = !GameSettings.Penalties;
         }
 
         static readonly string[] PadControls = {
@@ -138,7 +140,8 @@ namespace Crosse
             "Shuffle / defensive stance: hold L2",
             "Stick check: R1 or Triangle",
             "Sticks up / screen / bounce shot: L1",
-            "Dash: Cross        Fake: Circle        Switch hands: L3 / R3",
+            "Dash: Cross (with the ball: push sideways = split dodge, back = roll dodge)",
+            "Face-off: Cross on the whistle        Fake: Circle        Switch hands: L3 / R3",
             "Pause: Options or Share" };
         static readonly string[] KeyControls = {
             "Move: W A S D        Aim passes: mouse",
@@ -148,7 +151,8 @@ namespace Crosse
             "Shuffle / defensive stance: hold Ctrl or C",
             "Stick check: F",
             "Sticks up / screen / bounce shot: V",
-            "Dash: Space        Fake: G        Switch hands: E",
+            "Dash: Space (with the ball: push sideways = split dodge, back = roll dodge)",
+            "Face-off: Space on the whistle        Fake: G        Switch hands: E",
             "Pause: Esc or P" };
 
         public static string[] ControlLines { get { return Gamepad.current != null ? PadControls : KeyControls; } }

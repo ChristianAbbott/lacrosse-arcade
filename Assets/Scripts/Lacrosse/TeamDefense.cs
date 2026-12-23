@@ -69,7 +69,7 @@ namespace Crosse
             var A = new List<Athlete>();
             foreach (var a in match.athletes)
             {
-                if (a.isGoalie) continue;
+                if (a.isGoalie || a.Out) continue;
                 if (a.team == team) { if (!a.Stunned) D.Add(a); }
                 else if (a != holder) A.Add(a);
             }

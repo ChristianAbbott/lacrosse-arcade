@@ -2,6 +2,14 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (motions, dodges, face-offs, penalties, markers; compiles, not yet played)
+- Stick motions: cradle, defensive positions, sticks up, pass target, catch give, check chop, wind-up, release and follow-through. Goalie leans, steps and drops to saves and winds up his clears.
+- Dodges: with the ball, Cross sideways is a split dodge (switches hands), back is a roll dodge (spins, stick protected).
+- Face-offs: press Cross / Space on the whistle; early is a violation. Replaces the popped ball.
+- Penalties: illegal body check from behind (20 s) and slashing from behind (15 s), with man-up play; a goal by the other team ends them. Can be turned off in Settings.
+- Marker over your player and edge arrows to you and the ball when off screen.
+- New files: AthleteStick.cs, FaceOff.cs, HudMarkers.cs.
+
 ## 2026-12-22 (off-ball play, untested in Unity)
 - Setting "After you pass": follow the ball (default) or stay off ball. Square / X calls for the ball; a bot carrier passes if the lane is open.
 

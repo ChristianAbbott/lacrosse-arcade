@@ -306,7 +306,7 @@ namespace Crosse
             // the bots that are free to be placed (screeners / rollers are run by their own code, the human runs himself)
             var P = new List<Athlete>();
             foreach (var a in match.athletes)
-                if (a.team == team && !a.isGoalie && a != holder && !a.isControlled && !a.Busy) P.Add(a);
+                if (a.team == team && !a.isGoalie && !a.Out && a != holder && !a.isControlled && !a.Busy) P.Add(a);
             if (P.Count == 0) return;
 
             // spots, skipping any the carrier is standing on
@@ -365,7 +365,7 @@ namespace Crosse
             float pressD = 99f;
             foreach (var e in match.athletes)
             {
-                if (e.team == team || e.isGoalie) continue;
+                if (e.team == team || e.isGoalie || e.Out) continue;
                 enemies.Add(e);
                 pressD = Mathf.Min(pressD, Flat(e.Pos, holder.Pos));
             }
@@ -520,7 +520,7 @@ namespace Crosse
             {
                 Athlete a = kv.Key;
                 State s = kv.Value;
-                if (a == null || a == passer || a.team != team || s.kind == Kind.None || s.pts == null) continue;
+                if (a == null || a == passer || a.Out || a.team != team || s.kind == Kind.None || s.pts == null) continue;
                 bool madeHisMove = s.leg >= 1 || s.arrived || s.pts.Length == 1;
                 if (!madeHisMove) continue;
 

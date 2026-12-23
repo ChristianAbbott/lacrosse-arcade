@@ -51,6 +51,7 @@ namespace Crosse
         Athlete pPlayer, pGoalie;
         Drill drill; // tutorial or skills course, null in free practice and matches
         GameMenu menu;
+        FaceOff faceOff;
         bool recorded; // this game's result has been added to the season
 
         public bool Paused { get { return menu != null && menu.Blocking; } }
@@ -169,13 +170,6 @@ namespace Crosse
             }
         }
 
-        /// <summary>Face-off: the two centres line up at midfield and the ball is popped up between them.</summary>
-        void FaceOffPop()
-        {
-            ball.ResetTo(new Vector3(0f, 0.4f, 0f));
-            ball.Release(new Vector3(Random.Range(-1f, 1f) * 5f, 4.5f, Random.Range(-1f, 1f) * 2f));
-        }
-
         public Athlete ballAward;
         float awardUntil;
 
@@ -249,7 +243,7 @@ namespace Crosse
             float bd = 1e9f;
             foreach (var a in athletes)
             {
-                if (a.isGoalie || !a.hasStick) continue;
+                if (a.isGoalie || !a.hasStick || a.Out) continue;
                 if (onlyTeam >= 0 && a.team != onlyTeam) continue;
                 Vector3 d = a.Pos - spot;
                 d.y = 0f;
@@ -349,6 +343,30 @@ namespace Crosse
             p.SetValue(target, System.Enum.Parse(p.PropertyType, value));
         }
 
+        /// <summary>
+        /// Send 'by' to the box and give 'victim' the ball. False (no call) in practice, with penalties switched off,
+        /// or when the team already has as many men in the box as this format allows.
+        /// </summary>
+        public bool CallPenalty(Athlete by, Athlete victim, string name, float secs)
+        {
+            if (Practice || phase != Phase.Playing || by == null || by.isGoalie || by.Out || victim == null) return false;
+            if (!Sim && !GameSettings.Penalties) return false;
+            int serving = 0;
+            foreach (var a in athletes) if (a.team == by.team && a.Out) serving++;
+            if (serving >= (TeamSize >= 5 ? 2 : 1)) return false;
+
+            by.EnterBox(secs);
+            if (!victim.isGoalie) victim.TakeFreeBall();
+            ballAward = null;
+            possTeam = victim.team;
+            shotClock = ShotClockSecs;
+            passesThisPoss = 0;
+            Sfx.Play(Sfx.Whistle);
+            Flash("PENALTY - " + name + " - " + TeamSetup.Name(victim.team) + " MAN UP", 2.2f);
+            Debug.Log("[Lacrosse] Penalty on team " + by.team + ": " + name);
+            return true;
+        }
+
         /// <summary>Short pop-up message (BIG HIT!, YARD SALE!).</summary>
         public void Flash(string text, float seconds)
         {
@@ -366,6 +384,7 @@ namespace Crosse
             // bot-vs-bot runs keep the standard settings so their stats stay comparable
             if (!Sim) botSkill = Skill();
             menu = new GameMenu(this);
+            faceOff = new FaceOff(this);
             SimStats.ResetGame();
             timeLeft = Sim ? 150f : GameSettings.MatchSeconds;
             defense = new TeamDefense[] { new TeamDefense(this, 0), new TeamDefense(this, 1) };
@@ -506,7 +525,7 @@ namespace Crosse
             Vector3 bp = ball.transform.position;
             foreach (var a in athletes)
             {
-                if (a.team != team || a.Stunned || a.isGoalie) continue;
+                if (a.team != team || a.Stunned || a.isGoalie || a.Out) continue;
                 Vector3 d = a.Pos - bp;
                 d.y = 0f;
                 float m = d.sqrMagnitude;
@@ -541,7 +560,7 @@ namespace Crosse
                 float pd = 1e9f;
                 foreach (var a in athletes)
                 {
-                    if (a.team != 0 || a.isGoalie || a == controlled) continue;
+                    if (a.team != 0 || a.isGoalie || a.Out || a == controlled) continue;
                     Vector3 d = a.Pos - bp;
                     d.y = 0f;
                     if (d.magnitude < pd) { pd = d.magnitude; pick = a; }
@@ -602,15 +621,12 @@ namespace Crosse
             switch (phase)
             {
                 case Phase.Countdown:
-                    phaseTimer -= Time.deltaTime;
-                    banner = phaseTimer > 0f ? Mathf.CeilToInt(phaseTimer).ToString() : "GO!";
-                    if (phaseTimer <= 0f)
+                    bool live = faceOff.Tick();
+                    banner = faceOff.Banner;
+                    if (live)
                     {
                         phase = Phase.Playing;
                         playStartedAt = Time.time;
-                        banner = "";
-                        FaceOffPop();
-                        Sfx.Play(Sfx.Whistle);
                     }
                     break;
 
@@ -698,6 +714,7 @@ namespace Crosse
                 if (helper != null && helper != shooter && helper.team == scorer) helper.statAssists++;
             }
             SimStats.Goal(scorer, two);
+            foreach (var a in athletes) if (a.team != scorer && a.Out) a.LeaveBox(); // releasable: a man-up goal ends it
             Sfx.Play(Sfx.Horn);
             cam.Shake(0.5f);
 
@@ -742,9 +759,9 @@ namespace Crosse
         {
             foreach (var a in athletes)
             {
-                a.Teleport(a.homePos, a.AttackDir);
-                // face-off: one centre from each team at midfield, facing each other
-                if (!a.isGoalie && a.index == 0) a.Teleport(new Vector3(0f, 0f, a.team == 0 ? -1.4f : 1.4f), a.AttackDir);
+                a.drawSet = false;
+                if (a.Out) a.SitInBox();
+                else a.Teleport(a.homePos, a.AttackDir);
             }
             SimStats.EndPossession();
             possTeam = -1;
@@ -754,8 +771,8 @@ namespace Crosse
             recoupUntil = 0f;
             ball.ResetTo(new Vector3(0f, 0.4f, 0f));
             phase = Phase.Countdown;
-            phaseTimer = 2.5f;
-            banner = "GET READY";
+            faceOff.Begin();
+            banner = faceOff.Banner;
         }
 
         void Restart()
@@ -763,7 +780,7 @@ namespace Crosse
             score[0] = 0;
             score[1] = 0;
             SimStats.ResetGame();
-            foreach (var a in athletes) a.ClearStats();
+            foreach (var a in athletes) { a.ClearStats(); a.penaltyLeft = 0f; }
             recorded = false;
             timeLeft = Sim ? 150f : GameSettings.MatchSeconds;
             overtime = false;
@@ -859,6 +876,17 @@ namespace Crosse
                     Shadowed(new Rect(12f, 8f + h / 15f, 460f, h / 30f), TeamSetup.Name(ball.holder.team) + " play: " + play, smallStyle, new Color(0.7f, 0.95f, 1f, 0.95f));
             }
 
+            if (!Practice)
+            {
+                string box = "";
+                foreach (var a in athletes)
+                    if (a.Out) box += (box.Length > 0 ? "     " : "") + TeamSetup.Name(a.team) + (a == controlled ? " (YOU)" : "") + " IN BOX 0:" + Mathf.CeilToInt(a.penaltyLeft).ToString("00");
+                if (box.Length > 0)
+                    Shadowed(new Rect(0f, 10f + h / 14f + h / 14f, w, h / 30f), box, smallStyle, new Color(1f, 0.6f, 0.3f));
+                if (!Sim && !Paused && (phase == Phase.Playing || phase == Phase.Countdown))
+                    HudMarkers.Draw(cam.Cam, controlled, ball, smallStyle);
+            }
+
             // banner
             if (!string.IsNullOrEmpty(banner))
             {
@@ -872,6 +900,9 @@ namespace Crosse
                 if (!string.IsNullOrEmpty(banner))
                     Shadowed(new Rect(0f, h * 0.28f, w, h * 0.3f), banner, bigStyle, new Color(1f, 1f, 1f, alpha));
             }
+
+            if (!Sim && !Practice && phase == Phase.Countdown)
+                Shadowed(new Rect(0f, h * 0.58f, w, h / 30f), "FACE-OFF   press on the whistle, not before", smallStyle, new Color(1f, 1f, 1f, 0.85f));
 
             // pop-up for big hits / yard sales
             if (Time.time < flashUntil)
@@ -926,18 +957,18 @@ namespace Crosse
                 if (Controls.IsPlayStation())
                 {
                     line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    R2 / Square: Pass    Circle: Fake";
-                    line2 = "Defense - L2: Shuffle (any time, with or without the ball)   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   R2: Switch player      Cross: Dash   L3/R3: Hand   Options: Pause";
+                    line2 = "Defense - L2: Shuffle (any time, with or without the ball)   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   R2: Switch player      Cross: Dash / dodge (side = split, back = roll)   L3/R3: Hand   Options: Pause";
                 }
                 else
                 {
                     line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    RT / X: Pass    B: Fake";
-                    line2 = "Defense - LT: Stance   RB / Y: Stick check   LB: Sticks up / screen   RT: Switch player      A: Dash   L3/R3: Hand   Start: Pause";
+                    line2 = "Defense - LT: Stance   RB / Y: Stick check   LB: Sticks up / screen   RT: Switch player      A: Dash / dodge (side = split, back = roll)   L3/R3: Hand   Start: Pause";
                 }
             }
             else
             {
                 line1 = "WASD: Move    Mouse: aim pass    Left click: hold to wind up, release to shoot (tap = quick)    Right click: Pass    G: Fake";
-                line2 = "Defense - Ctrl: Shuffle + back-pedal (any time)   F: Stick check   V: Sticks up / set screen      Space: Dash   Q: Switch   E: Hand   Esc: Pause";
+                line2 = "Defense - Ctrl: Shuffle + back-pedal (any time)   F: Stick check   V: Sticks up / set screen      Space: Dash / dodge   Q: Switch   E: Hand   Esc: Pause";
             }
 
             line2 += pad ? "   R Stick left/right: look around" : "   Left/Right arrows: look around";
