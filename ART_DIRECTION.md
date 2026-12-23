@@ -1,6 +1,6 @@
 # Art direction
 
-Status: **Approved field player, fitted helmet V1, stick V4 and Woodland Field V2; combined runtime preview; V6 run/sprint and fluid transition test branch pending Unity review.** The original code-built visuals remain the fallback.
+Status: **Approved field player, fitted helmet V1, stick V6 and Woodland Field V2; combined runtime preview; V6 run/sprint and fluid transition test branch pending Unity review.** The original code-built visuals remain the fallback.
 
 ## Current look (code-built)
 - Players: helmet with cage, shoulder pads, shorts, socks, cleats, gloves. Blue team (human) and orange team.
@@ -22,7 +22,7 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 | Field player (earlier) | v1.1, kept as fallback | [FBX](Assets/Art/Resources/Art/BasePlayer_v1_1.fbx), [Blender master](ArtSource/BasePlayer_v1_1_Rigged.blend) |
 | Helmet (earlier) | V1 fitted placeholder, kept as fallback | Helmet_v1_Fitted.fbx and Blender master |
 | Goalie | not started | |
-| Stick and ball | V4 approved pocket/short-stick; half-size visual ball | Resources/Art/StickFitV4.bytes |
+| Stick and ball | V6 approved channeled pocket; half-size visual ball | Resources/Art/StickFitV4.bytes (stable runtime resource name) |
 | Stadium / field | Woodland Field V2 approved for initial play-test; Grass Concept V1 remains the visual target | Resources/Art/WoodlandTree0–4.bytes, WoodlandSurface.shader, WoodlandSky.shader |
 
 ## Field player v3 (current)
@@ -45,7 +45,14 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - Owner-approved starting point, not final visual quality. Master reference remains Grass Concept V1: cozy woodland, soft lush grass, clean mowing stripes, natural layered foliage and soft daylight.
 - Five optimized tree meshes derived from the approved actual Blender V2 scene; field turf and wind/cleat reaction generated at runtime for 3v3–6v6. Existing white markings, creases, goals, ground collision and dimensions stay intact. Original stadium renderers are hidden only for this preview.
 - Blender masters and approval renders retained in the owner's Lacrosse Arcade - 3D Prototypes Library. Runtime preview is an approximation of the Blender lighting/grass density, not an identical render; performance and visual approval in Unity are pending.
-- V4 stick geometry is seated at the existing pocket transform. Visual ball diameter is 0.20 m; gameplay collider is still 0.40 m. Real release path and collision size must be coordinated with gameplay owner. Future map variants reuse this turf/vegetation style.
+- Field stick geometry is seated at the existing pocket transform. Visual ball diameter is 0.20 m; gameplay collider is still 0.40 m. Real release path and collision size must be coordinated with gameplay owner. Future map variants reuse this turf/vegetation style.
+
+## Field stick V6 — channeled pocket (approved 2026-12-23)
+
+- Same approved V4 head, shaft, grip, scale and existing pocket anchor, with a tighter diamond mesh, about 10% less maximum rearward mesh depth, and three red horseshoe-shaped woven shooting strings over black mesh. The owner approved this version for live field testing and noted that the rear mesh side profile needs later refinement.
+- The editable Blender master `Lacrosse_Stick_V6_Channel.blend` is saved in the owner's Lacrosse Arcade - 3D Prototypes Library. Five independently selectable shooting-string row collections and separate materials remain in that source. The game uses a reduced, baked default three-row configuration for now; shooting-string placement/color UI is future cosmetic work.
+- Replaced the geometry inside the existing `Assets/Art/Resources/Art/StickFitV4.bytes` LAM1 resource (stable name and GUID for match and Team & Player preview). Existing head/shaft color behavior, fallback, goalie art, gameplay scripts, physical ball and stick/ball attachment transforms are unchanged.
+- Validated decoded vertex/triangle counts, index ranges, bounds, and unchanged pocket anchor; the Blender master clears the sampled existing ball-release demonstration with all five rows enabled. Reduced runtime mesh about 67.5k triangles versus 56.2k in V4. Unity import, live play, and performance have not yet been tested; the rear mesh profile and lower-detail gameplay LOD remain future polish.
 
 ## Field-player locomotion V1
 

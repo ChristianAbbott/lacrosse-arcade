@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (field stick art V6)
+- Owner-approved narrower channeled mesh pocket and three arched woven shooting strings now replace the baked field stick in the existing `StickFitV4.bytes` resource for matches and the gear preview. Same head/shaft bounds and pocket anchor; no gameplay code, goalie stick or ball changes. Blender and binary-format validation complete; live Unity import, appearance and performance review pending. Future cosmetic row selection and rear profile refinement remain planned.
+
 ## 2026-12-23 (goalie look)
 - Goalies now use the v3 player and helmet with a new chest protector (`LaxGoalie_v1`, Blender collection `Goalie`, designed after ChatGPT's goalie V2) and ChatGPT's goalie stick V2. They wear your gear colours. PlayerPrefs `LacrosseGoaliePreview = 0` restores the old look.
 
