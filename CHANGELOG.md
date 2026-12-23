@@ -6,6 +6,8 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Fixed: a bot could crash its own decision making when swinging the ball (NullReferenceException in PassTo).
 - Fixed: the ball could stay in the net after a restart and keep counting goals.
 - Shots and passes from field players aim from the new release point.
+- Field players can no longer catch a fast shot out of the air; it has to hit them. Before this, many shots ended with a defender collecting them on the way to the cage.
+- Bot-vs-bot stats now show where each shot ended up (goal, caught, keeper or pipe, wide or high, blocked or short).
 - Fewer penalties: bots no longer lunge into a carrier's back, and only hits clearly from behind are called.
 
 ## 2026-12-23 (motions, dodges, face-offs, penalties, markers; compiles, not yet played)

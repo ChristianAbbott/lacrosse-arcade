@@ -1159,6 +1159,8 @@ namespace Crosse
             }
             else
             {
+                // nobody but the keeper catches a live shot out of the air: field players only stop one with their body
+                if (b.lastKind == Ball.ThrowKind.Shot && b.Velocity.magnitude > 10f) return;
                 bool mine = b.intended == this && b.lastKind == Ball.ThrowKind.Pass;
                 Vector3 d = b.transform.position - Pos;
                 if (d.y > (mine ? 2.7f : 2.2f)) return;
