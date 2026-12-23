@@ -17,7 +17,9 @@ Menu **Lacrosse -> Practice Field - Open And Play** skips the menu.
 | Wind up and shoot | Right stick back, then forward (quick flick = quick stick) | Hold left click, release (tap = quick) |
 | Place the shot in the goal | Left stick during the short aim window | WASD |
 | Bounce shot | Hold L1 when releasing | Hold V |
-| Pass / switch player | R2 or Square / R2 | Right click / Q, Tab |
+| Pass (with the ball) | R2 or Square | Right click |
+| Call for the ball (teammate has it) | Square or R2 | X, right click |
+| Switch player (without the ball) | Circle | Q, Tab |
 | Fake a shot | Circle | G |
 | Stick check | R1 or Triangle | F |
 | Sticks up (block high throws) / set a screen when your team has the ball | L1 | V |

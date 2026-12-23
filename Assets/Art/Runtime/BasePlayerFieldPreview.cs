@@ -261,7 +261,8 @@ namespace Crosse
                 facing = face;
             }
 
-            public void Pose()
+            /// <param name="sit">Knee bend for a goalie sitting back on his heels, in degrees (0 = none).</param>
+            public void Pose(float sit = 0f)
             {
                 thigh.Reset();
                 shin.Reset();
@@ -275,6 +276,12 @@ namespace Crosse
                 float bend = Mathf.Min(28f, Mathf.Abs(pitch) * .38f);
                 shin.Bone.rotation = Quaternion.AngleAxis(bend, facing.right) * shin.Bone.rotation;
                 foot.Bone.rotation = Quaternion.AngleAxis(-bend * .6f, facing.right) * foot.Bone.rotation;
+                if (sit <= 0f) return;
+                // knees forward, shins angled back under the hips, feet flat
+                Quaternion flat = foot.Bone.rotation;
+                thigh.Bone.rotation = Quaternion.AngleAxis(-sit, facing.right) * thigh.Bone.rotation;
+                shin.Bone.rotation = Quaternion.AngleAxis(sit * 1.7f, facing.right) * shin.Bone.rotation;
+                foot.Bone.rotation = flat;
             }
         }
 
@@ -452,7 +459,8 @@ namespace Crosse
                 helmet?.SetVisible(showHelmet);
                 look?.ShowHelmet(showHelmet);
                 motion?.Reset();
-                leftLeg.Pose(); rightLeg.Pose();
+                float sit = athlete.isGoalie ? 22f + 10f * athlete.goalieSet : 0f;
+                leftLeg.Pose(sit); rightLeg.Pose(sit);
                 Vector3 before = motion != null ? motion.Spine.position : Vector3.zero;
                 Quaternion beforeTurn = motion != null ? motion.Spine.rotation : Quaternion.identity;
                 motion?.Apply(athlete);

@@ -66,6 +66,15 @@ namespace Crosse
                 c = new Vector3(-0.14f, 1.08f, 0.48f); d = new Vector3(-0.62f, -0.3f, 0.72f); // follow through across the body
                 rate = 16f;
             }
+            else if (HasBall && stance)
+            {
+                // offensive shuffle with the ball: both hands, stick pulled back and tight to the stick-side shoulder
+                cradlePhase += dt * 6f;
+                float rock = Mathf.Sin(cradlePhase) * 0.3f;
+                c = new Vector3(0.46f, 1.36f, 0.02f); d = new Vector3(0.3f + rock * 0.05f, 0.92f, -0.25f);
+                roll = rock * 30f;
+                rate = 16f;
+            }
             else if (HasBall)
             {
                 // cradle: stick up by the helmet, rocking with the run; tucked behind the body under pressure
@@ -205,6 +214,16 @@ namespace Crosse
         // ---------------------------------------------------------------- goalie body language
 
         float saveSide, saveLow;
+
+        /// <summary>0 = waiting, 1 = set for a shot: an opponent has the ball in range, or a shot is on its way.</summary>
+        [System.NonSerialized] public float goalieSet;
+
+        void UpdateGoalieSet(float dt)
+        {
+            Athlete h = match.ball.holder;
+            bool threat = goalieStickActive || (h != null && h.team != team && (h.Pos - match.GoalPos(team)).magnitude < 19f);
+            goalieSet = Mathf.MoveTowards(goalieSet, threat ? 1f : 0f, dt * 4f);
+        }
 
         /// <summary>The keeper steps and leans toward the shot, drops for low ones and stretches for high ones.</summary>
         void UpdateSaveBody(float dt)

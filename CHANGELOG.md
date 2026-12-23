@@ -2,6 +2,15 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Controls and feel (2026-12-23)
+
+- You stay on your player after a pass. Circle switches player without the ball; Square or R2 calls for it.
+- Calling for the ball works more reliably (3 s window, narrower lane check, checked before the carrier's own plan).
+- Bounce shot (hold L1 during a shot) now releases from the same spot as other shots and hops in front of the cage.
+- Offensive L2 shuffle: stays squared to the cage, controlled pace, two-hand protective stick with the ball.
+- Camera look-around eases in and out.
+- Goalies stay upright and sit back on their heels, deeper when a shot is threatening.
+
 ## 2026-12-23 (goalie look)
 - Goalies now use the v3 player and helmet with a new chest protector (`LaxGoalie_v1`, Blender collection `Goalie`, designed after ChatGPT's goalie V2) and ChatGPT's goalie stick V2. They wear your gear colours. PlayerPrefs `LacrosseGoaliePreview = 0` restores the old look.
 

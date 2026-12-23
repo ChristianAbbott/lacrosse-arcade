@@ -64,7 +64,7 @@ namespace Crosse
                 }
 
                 // Grass: a ball on the ground loses speed quickly and dies in place after a short roll.
-                if (transform.position.y < 0.3f && Mathf.Abs(rb.linearVelocity.y) < 2.5f)
+                if (transform.position.y < 0.3f && Mathf.Abs(rb.linearVelocity.y) < 2.5f && !bounceShot) // a bounce shot keeps its pace
                 {
                     Vector3 v = rb.linearVelocity;
                     Vector3 h = new Vector3(v.x, 0f, v.z);

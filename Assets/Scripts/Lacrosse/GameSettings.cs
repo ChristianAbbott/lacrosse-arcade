@@ -24,7 +24,7 @@ namespace Crosse
         public static bool ScreenShake { get { return PlayerPrefs.GetInt("LacrosseShake", 1) == 1; } set { Write("LacrosseShake", value ? 1 : 0, 2); } }
 
         /// <summary>After you pass: false = control follows the ball to your receiver, true = you stay with your player and play off ball.</summary>
-        public static bool StayOffBall { get { return PlayerPrefs.GetInt("LacrosseOffBall", 0) == 1; } set { Write("LacrosseOffBall", value ? 1 : 0, 2); } }
+        public static bool StayOffBall { get { return PlayerPrefs.GetInt("LacrosseStayAfterPass", 1) == 1; } set { Write("LacrosseStayAfterPass", value ? 1 : 0, 2); } }
 
         public static bool Penalties { get { return PlayerPrefs.GetInt("LacrossePenalties", 1) == 1; } set { Write("LacrossePenalties", value ? 1 : 0, 2); } }
 

@@ -295,7 +295,7 @@ namespace Crosse
             Athlete me = match.controlled;
             if (me == null || me.Out || me == this || me.team != team || Time.time > me.callUntil || pendingThrow) return false;
             if (Time.time - pickupTime < 0.3f) return false;
-            if (match.PassWouldBeOverAndBack(team, Pos, me.Pos) || !LaneClear(Pos, me.Pos)) return false;
+            if (match.PassWouldBeOverAndBack(team, Pos, me.Pos) || !CallLaneClear(Pos, me.Pos)) return false;
             me.callUntil = 0f;
             PassTo(me);
             return true;
@@ -395,8 +395,8 @@ namespace Crosse
                 {
                     // goalie: feet about shoulder width, slight knee bend, on the balls of the feet
                     float stepL = Mathf.Max(0f, -saveSide), stepR = Mathf.Max(0f, saveSide);
-                    legL.localRotation = Quaternion.Euler(swing * 0.5f + 8f, 0f, -3f - 28f * stepL);
-                    legR.localRotation = Quaternion.Euler(-swing * 0.5f + 8f, 0f, 3f + 28f * stepR);
+                    legL.localRotation = Quaternion.Euler(swing * 0.5f, 0f, -3f - 28f * stepL);
+                    legR.localRotation = Quaternion.Euler(-swing * 0.5f, 0f, 3f + 28f * stepR);
                 }
                 else
                 {
@@ -434,7 +434,7 @@ namespace Crosse
                 gPitch = Mathf.MoveTowards(gPitch, Mathf.Lerp(-55f, 15f, lowT), 170f * dt);
                 Quaternion grd = Quaternion.AngleAxis(gPitch, Vector3.right);
                 Vector3 gc0 = new Vector3(0.5f * sgn, 1.0f, 0.4f);               // centre of the shaft in rig space (mirrored for lefties)
-                Vector3 gTarget = new Vector3(0.40f * sgn, 1.30f, 0.30f) + gOff; // where that centre should be, in body space
+                Vector3 gTarget = new Vector3(0.46f * sgn, 1.28f + 0.1f * goalieSet, 0.40f) + gOff; // clear of the helmet, up a little when set // where that centre should be, in body space
                 Quaternion rot = grd;
                 stickRig.localPosition = gTarget - rot * Vector3.Scale(gc0, new Vector3(1f, 1f, 1f));
                 stickRig.localRotation = rot;
@@ -520,7 +520,9 @@ namespace Crosse
                 // direction changes, so a fast carrier can beat a defender who stays in the stance.
                 float fd = desired.sqrMagnitude > 0.01f ? Vector3.Dot(desired.normalized, facing) : 1f;
                 speed = fd < -0.3f ? 5.0f : (fd < 0.3f ? 5.9f : 7.8f);
-                if (HasBall) speed *= 0.85f; // shuffling with the ball is no faster than carrying it
+                Athlete bh = match.ball.holder;
+                if (bh == null || bh.team == team) speed = Mathf.Min(speed, 6f); // on offense it is a controlled shuffle, not a run
+                if (HasBall) speed *= 0.9f; // shuffling with the ball is slower than carrying it
                 accel = 50f;
             }
             else if (isGoalie) accel = 45f;
@@ -611,7 +613,9 @@ namespace Crosse
             stanceT = Mathf.MoveTowards(stanceT, stance ? 1f : 0f, dt * 8f);
             float goalieCrouch = isGoalie ? 1f : 0f;
             if (isGoalie) UpdateSaveBody(dt);
-            float runLean = goalieCrouch * 10f + (stance ? 0f : Mathf.Clamp01(runSpeed / 7.8f) * 9f) + (Dashing ? 10f : 0f); // lean into the run
+            // the keeper stays tall through the chest, weight back over his heels; he does not tip forward when he steps
+            float runLean = isGoalie ? -3f : (stance ? 0f : Mathf.Clamp01(runSpeed / 7.8f) * 9f) + (Dashing ? 10f : 0f); // lean into the run
+            if (isGoalie) UpdateGoalieSet(dt);
             Quaternion lean = Quaternion.AngleAxis(16f * stanceT + runLean, Vector3.right); // crouch forward in the stance
             Quaternion twist = Quaternion.AngleAxis(-14f * cock * (handT >= 0f ? 1f : -1f), Vector3.up); // rotate the body into the throw
             Quaternion spin = Spinning ? Quaternion.AngleAxis(360f * spinSign * Mathf.Clamp01((Time.time - spinFrom) / SpinSecs), Vector3.up) : Quaternion.identity;
@@ -632,6 +636,7 @@ namespace Crosse
         public Vector2 shotTarget = new Vector2(0f, 0.5f);
         float aimEndAt;
         bool shotQuick;
+        bool shotBounce; // L1 / V pressed at any point of this shot
         bool windByStick;
         float lastNeutralAt;
         float lastPullAt;
@@ -690,11 +695,13 @@ namespace Crosse
                         cf.y = 0f;
                         if (cf.sqrMagnitude > 0.01f) stanceFace = cf.normalized;
                     }
-                    else if (!stancePrev)
+                    else
                     {
+                        // keep squared to the cage as you move around it
                         Vector3 g = match.GoalPos(1 - team) - Pos;
                         g.y = 0f;
-                        stanceFace = g.magnitude > 3f ? g.normalized : (heading.sqrMagnitude > 0.01f ? heading : facing);
+                        if (!stancePrev) stanceFace = heading.sqrMagnitude > 0.01f ? heading : facing;
+                        if (g.magnitude > 3f) stanceFace = Vector3.RotateTowards(stanceFace, g.normalized, 540f * Mathf.Deg2Rad * dt, 0f);
                     }
                     facing = stanceFace;
                 }
@@ -721,7 +728,7 @@ namespace Crosse
                 Athlete carrier = match.ball.holder;
                 if (carrier != null && carrier.team == team && Controls.CallPressed())
                 {
-                    callUntil = Time.time + 1.5f;
+                    callUntil = Time.time + 3f;
                     match.Flash("CALLING FOR IT", 0.8f);
                 }
             }
@@ -736,6 +743,7 @@ namespace Crosse
                     {
                         shotPhase = ShotPhase.Winding;
                         windByStick = padPull;
+                        shotBounce = false;
                         if (startBtn) holdUsed = true;
                         charging = true;
                         charge = 0f;
@@ -743,6 +751,7 @@ namespace Crosse
                     }
                     else if (rs.y > 0.75f && prevRsY <= 0.75f && Time.time - lastNeutralAt < 0.3f && Mathf.Abs(rs.x) < 0.7f)
                     {
+                        shotBounce = false;
                         BeginAim(0.15f, true, m); // a quick flick forward with no wind-up = quick stick
                     }
                 }
@@ -765,6 +774,7 @@ namespace Crosse
 
                 if (shotPhase != ShotPhase.None)
                 {
+                    shotBounce |= Controls.ModifierHeld();
                     Vector3 toGoal = match.GoalPos(1 - team) - Pos;
                     toGoal.y = 0f;
                     if (toGoal.sqrMagnitude > 0.01f) facing = toGoal.normalized;
@@ -772,7 +782,6 @@ namespace Crosse
 
                 if (Controls.PassPressed())
                 {
-                    Controls.ConsumeR2();
                     CancelShot(false);
                     PassBest(stance ? passDir : facing);
                 }
@@ -882,7 +891,7 @@ namespace Crosse
                 match.Flash("TOO FAR - WIND UP FOR DISTANCE", 1.2f);
             }
             Debug.Log("[Lacrosse] Shot: charge=" + c.ToString("F2") + " quick=" + quick + " target=(" + tgt.x.ToString("F2") + "," + tgt.y.ToString("F2") + ") err=" + err.ToString("F2") + " m");
-            if (Controls.ModifierHeld() && td > 5f && td <= maxRange) ThrowBounce(dirH, speed, td, tw.y);
+            if ((shotBounce || Controls.ModifierHeld()) && td > 5f && td <= maxRange) ThrowBounce(dirH, speed, td, tw.y);
             else Throw(dirH, speed, td, th, Ball.ThrowKind.Shot);
         }
 
@@ -936,11 +945,13 @@ namespace Crosse
             if (dirH.sqrMagnitude < 0.0001f) dirH = facing;
             dirH.Normalize();
             Ball b = match.ball;
+            float td = Mathf.Max(5f, targetDist);
+            MoveToReleasePoint(ref dirH, ref td);
             float y0 = b.transform.position.y;
             float g = 9.81f * b.gravityScale;
-            float td = Mathf.Max(5f, targetDist);
             float best = 1e9f, bestVy = 0f;
-            for (float d1 = 2.0f; d1 <= td - 1.2f; d1 += 0.25f)
+            // the hop happens in the last part of the flight, in front of the cage
+            for (float d1 = Mathf.Max(2.0f, td * 0.55f); d1 <= td - 1.2f; d1 += 0.25f)
             {
                 float t1 = d1 / speed;
                 float vy1 = (0.2f - y0) / t1 + 0.5f * g * t1;
@@ -962,6 +973,18 @@ namespace Crosse
             match.Flash("BOUNCE SHOT", 0.7f);
         }
 
+        // field players let go up over the stick-side shoulder, in front of the body (the stick is still coming through)
+        void MoveToReleasePoint(ref Vector3 dirH, ref float targetDist)
+        {
+            Ball b = match.ball;
+            if (isGoalie || b.holder != this) return;
+            Vector3 from = Pos + Vector3.up * 1.9f + StickSide * 0.4f + dirH * 0.45f;
+            Vector3 aimAt = Pos + dirH * targetDist;
+            Vector3 line = new Vector3(aimAt.x - from.x, 0f, aimAt.z - from.z);
+            if (targetDist > 1.5f && line.sqrMagnitude > 0.25f) { targetDist = line.magnitude; dirH = line / targetDist; }
+            b.MoveTo(from);
+        }
+
         void ThrowNow(Vector3 dirH, float speed, float targetDist, float targetHeight, Ball.ThrowKind kind)
         {
             lastReleaseAt = Time.time;
@@ -970,15 +993,7 @@ namespace Crosse
             dirH.Normalize();
 
             Ball b = match.ball;
-            // field players let go up over the stick-side shoulder, in front of the body (the stick is still coming through)
-            if (!isGoalie && b.holder == this)
-            {
-                Vector3 from = Pos + Vector3.up * 1.9f + StickSide * 0.4f + dirH * 0.45f;
-                Vector3 aimAt = Pos + dirH * targetDist;
-                Vector3 line = new Vector3(aimAt.x - from.x, 0f, aimAt.z - from.z);
-                if (targetDist > 1.5f && line.sqrMagnitude > 0.25f) { targetDist = line.magnitude; dirH = line / targetDist; }
-                b.MoveTo(from);
-            }
+            MoveToReleasePoint(ref dirH, ref targetDist);
             float startY = b.transform.position.y;
             float t = Mathf.Max(0.15f, targetDist / speed);
             float g = 9.81f * b.gravityScale;
@@ -1330,6 +1345,18 @@ namespace Crosse
         }
 
         /// <summary>True if no opponent is close enough to the straight line from -> to to pick the pass off.</summary>
+        /// <summary>You asked for it, so he takes a tighter window: only a defender right in the lane stops him.</summary>
+        bool CallLaneClear(Vector3 from, Vector3 to)
+        {
+            foreach (var e in match.athletes)
+            {
+                if (e.team == team || e.isGoalie || e.Out) continue;
+                if (Vector3.Distance(e.Pos, from) < 1.6f) continue; // the man on the carrier: he throws around him
+                if (DistToSegment(e.Pos, from, to) < 1.0f) return false;
+            }
+            return true;
+        }
+
         bool LaneClear(Vector3 from, Vector3 to)
         {
             foreach (var e in match.athletes)
@@ -1527,6 +1554,8 @@ namespace Crosse
                 return toStick.normalized;
             }
 
+            if (HasBall && TryAnswerCall()) nextDecisionAt = Time.time + 0.5f; // your call comes before his own plan
+
             if (HasBall)
             {
                 Vector3 toGoal = enemyGoal - Pos;
@@ -1591,8 +1620,7 @@ namespace Crosse
                     StartDodge(lat * Mathf.Sign(s) + goalDir * 0.3f);
                 }
 
-                if (TryAnswerCall()) nextDecisionAt = Time.time + 0.5f;
-                else if (Time.time >= nextDecisionAt && Time.time - pickupTime > 0.55f)
+                if (Time.time >= nextDecisionAt && Time.time - pickupTime > 0.55f)
                 {
                     Athlete cutter = match.offense != null ? match.offense[team].CutterOpen(this) : null;
                     Athlete swing; // picked once: the score has a random part, so asking twice can give nobody

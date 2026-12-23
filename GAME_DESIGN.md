@@ -17,7 +17,7 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 - Team 0 (blue, human) defends -Z and attacks +Z. A team has the goalie plus TeamSize field players.
 
 ## Controls (PlayStation; keyboard in brackets)
-Left stick move / aim passes (WASD, mouse). Right stick shoot: pull back to wind up, push forward to release, flick for a quick stick (hold left click, tap = quick). Left stick places the shot in the goal during the short aim window after release. R2 pass or switch player (right click / Q, Tab). Square pass. R1 / Triangle stick check (F). L1 sticks up on defense, set a screen on offense without the ball, or bounce-shot modifier when releasing (V). L2 shuffle/stance (Ctrl/C). On offense it is free: you keep facing the cage and side-step or back-pedal any way you like, with or without the ball (passes still go where the left stick points; shuffling with the ball is a bit slower). On defense it is assisted, not locked: your body turns toward the carrier at a limited rate (200 deg/s inside 4.5 m, 110 deg/s farther out), so good positioning keeps you square but a quick cut can beat you. On offense in the behind-player view you face where the camera looks, so the right stick (left/right, or the arrow keys) turns the camera and your body with it while you shuffle (same look-around as when running); in the broadcast view you keep facing the cage. Bot defenders use the same idea (160 to 330 deg/s by skill). Cross dash (Space). Circle fake (G). L3/R3 stick hand (E). Options restart (R). Share/Create menu (Esc/P). D-pad up team size (T).
+Left stick move / aim passes (WASD, mouse). Right stick shoot: pull back to wind up, push forward to release, flick for a quick stick (hold left click, tap = quick). Left stick places the shot in the goal during the short aim window after release. R2 pass (right click); without the ball, R2 or Square calls for it. Circle switches player when you do not have the ball (Q, Tab). R1 / Triangle stick check (F). L1 sticks up on defense, set a screen on offense without the ball, or bounce-shot modifier when releasing (V). L2 shuffle/stance (Ctrl/C). On offense it is free: you keep facing the cage and side-step or back-pedal any way you like, with or without the ball (passes still go where the left stick points; shuffling with the ball is a bit slower). On defense it is assisted, not locked: your body turns toward the carrier at a limited rate (200 deg/s inside 4.5 m, 110 deg/s farther out), so good positioning keeps you square but a quick cut can beat you. On offense in the behind-player view you face where the camera looks, so the right stick (left/right, or the arrow keys) turns the camera and your body with it while you shuffle (same look-around as when running); in the broadcast view you keep facing the cage. Bot defenders use the same idea (160 to 330 deg/s by skill). Cross dash (Space). Circle during a shot fakes (G). L3/R3 stick hand (E). Options restart (R). Share/Create menu (Esc/P). D-pad up team size (T).
 
 ## Bot offense
 - **Spacing:** off-ball bots hold spots around the cage: wings outside the arch, a crease/doorstep spot, the top, and low wings. The number of spots matches the number of players (2 to 5 off-ball). They drift slightly so defenders must keep moving.
@@ -57,7 +57,7 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - Season: five games, title game (bots one notch harder) with 3+ wins. A game quit part-way doesn't count.
 
 ## Off-ball play
-Setting "After you pass" chooses between following the ball (default) and staying with your player. Off ball, Square (keyboard X) calls for the ball for 1.5 s; the bot carrier (goalie included) throws it only if the lane is open and it is not over-and-back.
+Setting "After you pass" chooses between staying with your player (default) and following the ball. Off ball, Square or R2 (keyboard X, right click) calls for the ball for 3 s; the bot carrier (goalie included) throws it unless a defender is right in the lane or it would be over-and-back.
 
 ## Camera
 Chosen in the main menu (CAMERA item, saved between sessions).
@@ -66,7 +66,7 @@ Chosen in the main menu (CAMERA item, saved between sessions).
 Look around: right stick left/right (Left/Right arrows) turns either view, and it stays where you leave it. The left stick moves relative to the view, so you can drift one way while watching the other. With the ball, only a mostly sideways push turns the camera (pull back / push forward is the shot).
 
 ## Player switching
-You switch only when you choose to (R2 without the ball, Q / Tab). Control also follows your own passes to the receiver. It never jumps to a teammate who is closer to the ball.
+You switch only when you choose to (Circle without the ball, Q / Tab), unless "After you pass" is set to follow the ball. It never jumps to a teammate who is closer to the ball.
 
 More angles (sideline, top-down) were considered and can be added later.
 

@@ -21,6 +21,7 @@ namespace Crosse
         Vector3 focus;
         Vector3 focusVel;
         float yaw;               // camera heading, changed only by the player (0 = looking at the goal you attack)
+        float turnSpeed, turnAccel; // eased look-around, degrees per second
         float shakeUntil;
         float shakeMag;
 
@@ -82,8 +83,12 @@ namespace Crosse
         void LookAround()
         {
             Athlete p = match.controlled;
-            if (p.shotPhase != Athlete.ShotPhase.None) return; // the right stick is the shooting stick right now
-            yaw = Mathf.Repeat(yaw + Controls.CameraTurn(p.HasBall) * GameSettings.TurnRate * Time.deltaTime, 360f);
+            if (p.shotPhase != Athlete.ShotPhase.None) { turnSpeed = turnAccel = 0f; return; } // the right stick is the shooting stick right now
+            if (Time.deltaTime <= 0f) return;
+            float want = Controls.CameraTurn(p.HasBall) * GameSettings.TurnRate;
+            // ease into the turn, settle a little quicker when the stick is let go
+            turnSpeed = Mathf.SmoothDamp(turnSpeed, want, ref turnAccel, Mathf.Abs(want) > Mathf.Abs(turnSpeed) ? 0.16f : 0.10f);
+            yaw = Mathf.Repeat(yaw + turnSpeed * Time.deltaTime, 360f);
         }
 
         void Broadcast()

@@ -7,12 +7,13 @@ namespace Crosse
     /// All player input in one place. Gamepad first (NHL "skill stick" style), keyboard + mouse as a fallback.
     ///   Left stick / WASD   : move; also aims passes and, during a shot, the target in the goal
     ///   Right stick         : pull back = wind up, push forward = shoot (power = how long/far you pull); quick flick forward = quick stick
-    ///   R2 / Square / RMB   : pass (with the ball) - switch player (without it)
+    ///   R2 / Square / RMB   : pass (with the ball) - call for it (without it, when a teammate has it)
     ///   L2 / Ctrl           : defensive stance (two hands, back-pedal and shuffle)
     ///   R1 / Triangle / F   : stick check
     ///   L1 / V / RMB        : sticks up (block high throws)
     ///   Cross / Space       : dash
-    ///   Circle / G          : cancel a shot = fake
+    ///   Circle              : switch player (without the ball); during a shot: cancel = fake (G)
+    ///   Q / Tab             : switch player
     ///   L3, R3 / E          : switch stick hand
     ///   Mouse + keyboard    : hold left click to wind up, release to shoot (tap = quick stick)
     /// </summary>
@@ -111,7 +112,8 @@ namespace Crosse
         }
 
         /// <summary>
-        /// Look-around for the behind-player camera: right stick left/right (-1..1), or the Left/Right arrow keys.
+        /// Look-around: right stick left/right (-1..1), or the Left/Right arrow keys. The response starts gently (a small
+        /// push turns slowly) and CameraRig eases in and out of the turn.
         /// With the ball the right stick is also the shooting stick, so only a mostly sideways push counts then.
         /// </summary>
         public static float CameraTurn(bool hasBall)
@@ -122,7 +124,11 @@ namespace Crosse
             {
                 Vector2 rs = g.rightStick.ReadValue();
                 float ax = Mathf.Abs(rs.x);
-                if (ax > 0.4f && (!hasBall || Mathf.Abs(rs.y) < 0.35f)) v = Mathf.Sign(rs.x) * Mathf.InverseLerp(0.4f, 1f, ax);
+                if (ax > 0.18f && (!hasBall || Mathf.Abs(rs.y) < 0.35f))
+                {
+                    float k01 = Mathf.InverseLerp(0.18f, 0.95f, ax);
+                    v = Mathf.Sign(rs.x) * Mathf.Lerp(k01, k01 * k01, 0.6f);
+                }
             }
             var k = Keyboard.current;
             if (k != null)
@@ -176,11 +182,13 @@ namespace Crosse
             return s;
         }
 
-        /// <summary>Off ball, ask your carrier for a pass: Square on a pad, X on the keyboard.</summary>
+        /// <summary>Off ball, ask your carrier for a pass: Square or R2 on a pad, X or right click on the keyboard/mouse.</summary>
         public static bool CallPressed()
         {
             var g = Gamepad.current;
-            if (g != null && g.buttonWest.wasPressedThisFrame) return true;
+            if (g != null && (g.buttonWest.wasPressedThisFrame || g.rightTrigger.wasPressedThisFrame)) return true;
+            var m = Mouse.current;
+            if (m != null && m.rightButton.wasPressedThisFrame) return true;
             var k = Keyboard.current;
             return k != null && k.xKey.wasPressedThisFrame;
         }
@@ -249,16 +257,12 @@ namespace Crosse
             return m != null && m.middleButton.wasPressedThisFrame;
         }
 
-        static int r2ConsumedFrame = -1;
-
-        /// <summary>Called when R2 was used for a pass, so it doesn't also switch players this frame.</summary>
-        public static void ConsumeR2() { r2ConsumedFrame = Time.frameCount; }
-
-        /// <summary>R2 switches player when you don't have the ball (it passes when you do); Q / Tab on the keyboard.</summary>
+        /// <summary>Circle switches player when you don't have the ball; Q / Tab on the keyboard.</summary>
         public static bool SwitchPressed(bool hasBall)
         {
+            if (hasBall) return false;
             var g = Gamepad.current;
-            if (g != null && !hasBall && r2ConsumedFrame != Time.frameCount && g.rightTrigger.wasPressedThisFrame) return true;
+            if (g != null && g.buttonEast.wasPressedThisFrame) return true;
             var k = Keyboard.current;
             return k != null && (k.qKey.wasPressedThisFrame || k.tabKey.wasPressedThisFrame);
         }

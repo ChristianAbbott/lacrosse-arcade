@@ -913,7 +913,7 @@ namespace Crosse
             if (!Sim && !Practice && phase == Phase.Playing && controlled != null && !controlled.HasBall
                 && ball.holder != null && ball.holder.team == controlled.team)
             {
-                string key = UnityEngine.InputSystem.Gamepad.current == null ? "X" : Controls.IsPlayStation() ? "Square" : "X";
+                string key = UnityEngine.InputSystem.Gamepad.current == null ? "X" : Controls.IsPlayStation() ? "Square or R2" : "X";
                 Shadowed(new Rect(0f, h * 0.70f, w, h / 30f), "OFF BALL   get open, then press " + key + " to call for it", smallStyle, new Color(1f, 1f, 1f, 0.8f));
             }
 
@@ -957,13 +957,13 @@ namespace Crosse
             {
                 if (Controls.IsPlayStation())
                 {
-                    line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    R2 / Square: Pass    Circle: Fake";
-                    line2 = "Defense - L2: Shuffle (any time, with or without the ball)   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   R2: Switch player      Cross: Dash / dodge (side = split, back = roll)   L3/R3: Hand   Options: Pause";
+                    line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    R2 / Square: Pass    L1 while shooting: Bounce shot    Circle: Fake";
+                    line2 = "Defense - L2: Shuffle (any time, with or without the ball)   R1 / Triangle: Stick check   L1: Sticks up (or set a SCREEN when your team has the ball)   Circle: Switch player    R2 / Square: Call for it      Cross: Dash / dodge (side = split, back = roll)   L3/R3: Hand   Options: Pause";
                 }
                 else
                 {
-                    line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    RT / X: Pass    B: Fake";
-                    line2 = "Defense - LT: Stance   RB / Y: Stick check   LB: Sticks up / screen   RT: Switch player      A: Dash / dodge (side = split, back = roll)   L3/R3: Hand   Start: Pause";
+                    line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    RT / X: Pass    LB while shooting: Bounce shot    B: Fake";
+                    line2 = "Defense - LT: Stance   RB / Y: Stick check   LB: Sticks up / screen   B: Switch player    RT / X: Call for it      A: Dash / dodge (side = split, back = roll)   L3/R3: Hand   Start: Pause";
                 }
             }
             else
