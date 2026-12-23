@@ -44,6 +44,8 @@ namespace Crosse
                         match.OnGoal(defendingTeam);
                         return;
                     }
+                    if (b.lastKind == Ball.ThrowKind.Shot && b.lastThrower != null && b.lastThrower.team != defendingTeam && Mathf.Abs(at.x) < 8f)
+                        SimStats.ShotPassedGoal(); // crossed the goal line beside or over the mouth
                 }
             }
 

@@ -170,6 +170,7 @@ namespace Crosse
 
         public void ResetTo(Vector3 position)
         {
+            SimStats.ShotEnded();
             holder = null;
             bounceShot = false;
             hasBounced = false;

@@ -127,6 +127,7 @@ namespace Crosse
         {
             if (b.hitIron || b.lastKind != Ball.ThrowKind.Shot) return;
             b.hitIron = true;
+            SimStats.ShotTouchedIron();
             shotClock = ShotClockSecs;
             passesThisPoss = 0;
             wantPasses = Random.Range(2, 5);

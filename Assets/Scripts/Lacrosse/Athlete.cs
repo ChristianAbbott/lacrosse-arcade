@@ -1191,6 +1191,7 @@ namespace Crosse
                 contestUntil = -1f;
                 if (!isGoalie && b.transform.position.y < 0.6f && b.Velocity.magnitude < 7f) scoopUntil = Time.time + 0.3f; // scooping a ground ball slows you
                 if (isGoalie && b.lastKind == Ball.ThrowKind.Shot) { SimStats.Save(team); statSaves++; }
+                SimStats.ShotEnded();
                 if (!isGoalie && b.lastKind != Ball.ThrowKind.Pass && b.transform.position.y < 0.9f) statGroundBalls++;
                 receivedFrom = b.lastKind == Ball.ThrowKind.Pass ? b.lastThrower : null;
                 b.Pickup(this);
