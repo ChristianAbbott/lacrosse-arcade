@@ -18,11 +18,19 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 
 | Item | Status | Files |
 |---|---|---|
-| Field player | v1.1 approved silhouette; rigged preview pending editor testing | [FBX](Assets/Art/Resources/Art/BasePlayer_v1_1.fbx), [Blender master](ArtSource/BasePlayer_v1_1_Rigged.blend) |
-| Helmet | V1 fitted placeholder approved | Helmet_v1_Fitted.fbx and Blender master |
+| Field player and helmet (current) | v3 approved by the owner 2026-12-23 | [Blender source](ArtSource/LaxPlayer_v3.blend), LaxPlayer_v3.fbx, LaxHelmet_v3.fbx, LaxPlayerPalette.json, LaxToon.shader |
+| Field player (earlier) | v1.1, kept as fallback | [FBX](Assets/Art/Resources/Art/BasePlayer_v1_1.fbx), [Blender master](ArtSource/BasePlayer_v1_1_Rigged.blend) |
+| Helmet (earlier) | V1 fitted placeholder, kept as fallback | Helmet_v1_Fitted.fbx and Blender master |
 | Goalie | not started | |
 | Stick and ball | V4 approved pocket/short-stick; half-size visual ball | Resources/Art/StickFitV4.bytes |
 | Stadium / field | Woodland Field V2 approved for initial play-test; Grass Concept V1 remains the visual target | Resources/Art/WoodlandTree0–4.bytes, WoodlandSurface.shader, WoodlandSky.shader |
+
+## Field player v3 (current)
+- Built by Claude from the owner's turnarounds; the owner approved the look and will fine-tune it in Blender. Do not reshape it without asking the owner.
+- Edit `ArtSource/LaxPlayer_v3.blend`, save, then run `ArtSource/ExportLaxPlayer.py` from Blender's Scripting tab. Keep object, material and bone names. Never edit the FBX files directly.
+- Same 21-bone rig names as v1.1, so the locomotion clips, arm solver and stick work without changes. Arm and leg joints moved slightly to fit the new body.
+- With the helmet on, the face uses the `HelmetOn` shape key, which moves it up to sit between the cage bars.
+- About 87k triangles per player before the outline pass. A lighter version for 6v6 is future work.
 
 ## Field preview (v1.1)
 

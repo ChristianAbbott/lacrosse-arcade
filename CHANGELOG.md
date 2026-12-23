@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (new field player and helmet)
+- New owner-approved field player and helmet (LaxPlayer_v3, LaxHelmet_v3), now the default look for field players. Goalies are unchanged.
+- Flat cartoon shading with dark outlines (LaxToon.shader). Colors are in LaxPlayerPalette.json; shirt and shorts take the team color.
+- Editable source: ArtSource/LaxPlayer_v3.blend. After a change, run ArtSource/ExportLaxPlayer.py inside Blender to update the game.
+- New file: Assets/Art/Runtime/ToonPlayerModel.cs (merges the Blender parts at load). The earlier player and helmet stay in the project; set PlayerPrefs `LacrossePlayerModel` to 1 to see them.
+
 ## 2026-12-23 (fixes from the first bot-vs-bot run)
 - Fixed: a bot could crash its own decision making when swinging the ball (NullReferenceException in PassTo).
 - Fixed: the ball could stay in the net after a restart and keep counting goals.

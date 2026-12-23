@@ -20,6 +20,7 @@ namespace Crosse
         readonly HashSet<Athlete> rejected = new HashSet<Athlete>();
         LacrosseMatch lastMatch;
         GameObject model;
+        ToonPlayerModel toon; // current look; null = Base Player v1.1
         GameObject helmetPrefab;
         FieldPlayerLocomotion.Data locomotion;
         float nextScan;
@@ -37,7 +38,8 @@ namespace Crosse
 
         void Awake()
         {
-            model = Resources.Load<GameObject>(ModelPath);
+            if (PlayerPrefs.GetInt(ToonPlayerModel.Preference, 3) != 1) toon = ToonPlayerModel.Load();
+            model = toon != null ? toon.Prefab : Resources.Load<GameObject>(ModelPath);
             helmetPrefab = Resources.Load<GameObject>(FieldPlayerHelmetPreview.ResourcePath);
             locomotion = FieldPlayerLocomotion.Load();
             if (model == null) Debug.Log("Base player art preview: model unavailable; keeping original players.");
@@ -82,7 +84,7 @@ namespace Crosse
                 if (athlete == null || athlete.isGoalie || athlete.facingRoot == null ||
                     athlete.stickRig == null || visuals.ContainsKey(athlete) || rejected.Contains(athlete))
                     continue;
-                var visual = Visual.TryCreate(athlete, model, helmetPrefab, locomotion);
+                var visual = Visual.TryCreate(athlete, model, helmetPrefab, locomotion, toon);
                 if (visual == null)
                 {
                     rejected.Add(athlete);
@@ -281,10 +283,11 @@ namespace Crosse
             readonly Arm leftArm, rightArm;
             readonly Leg leftLeg, rightLeg;
             readonly FieldPlayerHelmetPreview helmet;
+            readonly ToonPlayerModel.Look look;
             readonly FieldPlayerLocomotion motion;
 
             Visual(Athlete a, GameObject instance, List<Renderer> old,
-                Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet, FieldPlayerLocomotion authoredMotion)
+                Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet, ToonPlayerModel.Look toonLook, FieldPlayerLocomotion authoredMotion)
             {
                 athlete = a;
                 Model = instance;
@@ -292,6 +295,7 @@ namespace Crosse
                 leftArm = la; rightArm = ra;
                 leftLeg = ll; rightLeg = rl;
                 helmet = equippedHelmet;
+                look = toonLook;
                 motion = authoredMotion;
             }
 
@@ -315,7 +319,7 @@ namespace Crosse
                 }
             }
 
-            public static Visual TryCreate(Athlete a, GameObject prefab, GameObject helmetPrefab, FieldPlayerLocomotion.Data locomotion)
+            public static Visual TryCreate(Athlete a, GameObject prefab, GameObject helmetPrefab, FieldPlayerLocomotion.Data locomotion, ToonPlayerModel toon)
             {
                 Transform facing = a.facingRoot;
                 Transform proxyArmL = facing.Find("ArmL");
@@ -336,7 +340,7 @@ namespace Crosse
                 if (old.Count == 0) return null;
 
                 var instance = UnityEngine.Object.Instantiate(prefab, facing, false);
-                instance.name = "BasePlayer_v1_1_Visual";
+                instance.name = toon != null ? "LaxPlayer_v3_Visual" : "BasePlayer_v1_1_Visual";
                 instance.SetActive(false); // validate before the fallback is hidden.
                 Transform modelRoot = instance.transform;
                 var nodes = new Dictionary<string, Transform>();
@@ -394,6 +398,19 @@ namespace Crosse
                 var motion = FieldPlayerLocomotion.TryBind(locomotion, nodes, facing, sourceRIsRight, PreviewHeight);
 
                 Color team = a.team == 0 ? Mats.Blue : Mats.Orange;
+                if (toon != null)
+                {
+                    foreach (var anim in instance.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
+                    var look = toon.Dress(instance, nodes, team);
+                    if (look == null)
+                    {
+                        UnityEngine.Object.Destroy(instance);
+                        return null;
+                    }
+                    foreach (var r in old) r.enabled = false;
+                    instance.SetActive(true);
+                    return new Visual(a, instance, old, la, ra, ll, rl, null, look, motion);
+                }
                 foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
                 {
                     var mats = r.sharedMaterials;
@@ -422,13 +439,14 @@ namespace Crosse
                     Debug.Log("Helmet art preview could not bind " + a.name + "; leaving the authored head visible.");
                 foreach (var r in old) r.enabled = false;
                 instance.SetActive(true);
-                return new Visual(a, instance, old, la, ra, ll, rl, helmet, motion);
+                return new Visual(a, instance, old, la, ra, ll, rl, helmet, null, motion);
             }
 
             public void Pose(bool showHelmet)
             {
                 if (athlete == null || Model == null) return;
                 helmet?.SetVisible(showHelmet);
+                look?.ShowHelmet(showHelmet);
                 motion?.Reset();
                 leftLeg.Pose(); rightLeg.Pose();
                 Vector3 before = motion != null ? motion.Spine.position : Vector3.zero;

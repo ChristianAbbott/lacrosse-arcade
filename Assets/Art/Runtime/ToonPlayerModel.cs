@@ -1,0 +1,361 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Crosse
+{
+    /// <summary>
+    /// The cartoon player and helmet (LaxPlayer_v3 / LaxHelmet_v3). Blender keeps them as many small editable
+    /// parts; this merges them once at load into three skinned meshes shared by every player: body, bare head
+    /// (face and ears) and helmeted head (helmet, face nudged up between the cage bars). Art only: no
+    /// colliders, gameplay or animation. If anything is missing Load returns null and the older model is used.
+    /// </summary>
+    internal sealed class ToonPlayerModel
+    {
+        internal const string PlayerPath = "Art/LaxPlayer_v3", HelmetPath = "Art/LaxHelmet_v3";
+        const string ShaderPath = "Art/LaxToon", PalettePath = "Art/LaxPlayerPalette";
+        /// <summary>PlayerPrefs: 3 = this model (default), 1 = the earlier Base Player v1.1. Read when Play starts.</summary>
+        internal const string Preference = "LacrossePlayerModel";
+
+        [Serializable] sealed class PaletteFile { public Row[] rows; }
+        [Serializable] sealed class Row { public string name, shade, mid, color, light; }
+
+        /// <summary>One player's renderers.</summary>
+        internal sealed class Look
+        {
+            internal GameObject bare, helmeted;
+            internal void ShowHelmet(bool show)
+            {
+                if (bare != null && bare.activeSelf == show) bare.SetActive(!show);
+                if (helmeted != null && helmeted.activeSelf != show) helmeted.SetActive(show);
+            }
+        }
+
+        internal GameObject Prefab { get; private set; }
+        Shader shader;
+        Mesh body, bareHead, helmetHead;
+        readonly List<string> boneNames = new List<string>();
+        readonly Dictionary<string, int> boneIndex = new Dictionary<string, int>();
+        readonly List<Matrix4x4> bindposes = new List<Matrix4x4>();
+        readonly List<string> rowNames = new List<string>();
+        readonly List<Color[]> rows = new List<Color[]>();
+        readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
+
+        internal static ToonPlayerModel Load()
+        {
+            var player = Resources.Load<GameObject>(PlayerPath);
+            var helmet = Resources.Load<GameObject>(HelmetPath);
+            var toon = Resources.Load<Shader>(ShaderPath);
+            var palette = Resources.Load<TextAsset>(PalettePath);
+            if (player == null || helmet == null || toon == null || !toon.isSupported || palette == null) return null;
+            try
+            {
+                var m = new ToonPlayerModel { Prefab = player, shader = toon };
+                m.ReadPalette(palette.text);
+                return m.Build(player, helmet) ? m : null;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Toon player model could not be built; using the earlier player model. " + e.Message);
+                return null;
+            }
+        }
+
+        // ------------------------------------------------------------------ palette
+
+        static Color Hex(string h) => ColorUtility.TryParseHtmlString("#" + h, out var c) ? c : Color.magenta;
+
+        void ReadPalette(string json)
+        {
+            foreach (var r in JsonUtility.FromJson<PaletteFile>(json).rows)
+            {
+                rowNames.Add(r.name);
+                rows.Add(new[] { Hex(r.shade), Hex(r.mid), Hex(r.color), Hex(r.light) });
+            }
+        }
+
+        /// <summary>A material added in Blender that the palette does not know yet uses its own Blender colour.</summary>
+        int RowFor(Material mat)
+        {
+            string name = mat != null ? mat.name : "";
+            int i = rowNames.IndexOf(name);
+            if (i >= 0) return i;
+            Color c = mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor")
+                : mat != null && mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.gray;
+            rowNames.Add(name);
+            rows.Add(new[] { c * .74f, c * .9f, c, Color.Lerp(c, Color.white, .12f) });
+            return rows.Count - 1;
+        }
+
+        static Color[] Tones(Color c) => new[] { c * .80f, c, c, Color.Lerp(c, Color.white, .15f) };
+
+        Material MaterialFor(Color team)
+        {
+            if (materials.TryGetValue(team, out var m) && m != null) return m;
+            var tex = new Texture2D(4, rows.Count, TextureFormat.RGBA32, false)
+                { name = "Player palette", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < rows.Count; y++)
+            {
+                Color[] t = rows[y];
+                switch (rowNames[y])
+                {
+                    case "B_Shirt": t = Tones(team); break;
+                    case "B_ShirtTrim": t = Tones(Color.Lerp(team, Color.white, .78f)); break;
+                    case "B_ShirtEdge": t = Tones(Color.Lerp(team, Color.white, .35f)); break;
+                    case "B_Shorts": t = Tones(Color.Lerp(team, new Color(.10f, .09f, .13f), .72f)); break;
+                }
+                for (int x = 0; x < 4; x++) { Color c = t[x]; c.a = 1f; tex.SetPixel(x, y, c); }
+            }
+            tex.Apply(false, true);
+            m = new Material(shader) { name = "Toon player" };
+            m.SetTexture("_Palette", tex);
+            m.SetFloat("_Rows", rows.Count);
+            materials[team] = m;
+            return m;
+        }
+
+        // ------------------------------------------------------------------ merging the Blender parts
+
+        static bool IsFace(string n) => n.StartsWith("Eye") || n.StartsWith("Smile") || n.StartsWith("Nose");
+        static bool IsEar(string n) => n.StartsWith("Ear");
+
+        /// <summary>x = outline width, y = how far the outline is pushed back in depth (both relative).</summary>
+        static Vector2 Outline(string n, bool helmet)
+        {
+            if (helmet)
+            {
+                if (n.StartsWith("Clip") || n.StartsWith("Bolt")) return new Vector2(.35f, .3f);
+                if (n.StartsWith("Cage")) return new Vector2(.7f, .12f);
+                if (n.Contains("Pad") || n.StartsWith("Liner")) return new Vector2(.6f, 1.05f);
+                return new Vector2(.75f, 1.05f);
+            }
+            if (IsFace(n) || n.Contains(" line") || n.StartsWith("Ear inner") || n.StartsWith("Jersey collar") ||
+                n.StartsWith("Cleat lace")) return Vector2.zero;
+            if (n.StartsWith("ElbowCap")) return new Vector2(.5f, .4f);
+            if (n.StartsWith("Elbow")) return new Vector2(1f, .4f);
+            if (n.StartsWith("Glove pad")) return new Vector2(.55f, .25f);
+            if (n.StartsWith("Glove finger")) return new Vector2(.7f, .3f);
+            if (n.StartsWith("Glove thumb")) return new Vector2(.7f, .2f);
+            if (n.StartsWith("Glove cuff")) return new Vector2(1f, .4f);
+            if (n.StartsWith("Cleat stud")) return new Vector2(.5f, .3f);
+            if (n.StartsWith("Cleat tongue")) return new Vector2(.6f, .3f);
+            if (n.StartsWith("Cleat outsole")) return new Vector2(.8f, .3f);
+            if (n.StartsWith("Cleat") || n.StartsWith("Head") || n.StartsWith("Ear") || n.StartsWith("Shorts"))
+                return new Vector2(1f, .3f);
+            if (n.StartsWith("Sleeve") || n.StartsWith("Jersey")) return new Vector2(1f, .4f);
+            if (n.StartsWith("Sock")) return new Vector2(1f, .35f);
+            return Vector2.one;
+        }
+
+        sealed class Merge
+        {
+            readonly List<Vector3> pos = new List<Vector3>(), nor = new List<Vector3>();
+            readonly List<Vector4> hull = new List<Vector4>(), info = new List<Vector4>();
+            readonly List<BoneWeight> skin = new List<BoneWeight>();
+            readonly List<int> tris = new List<int>();
+            readonly float weld;
+
+            public Merge(float height) { weld = 1f / (height * 4e-5f); }
+
+            Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * weld);
+
+            public void Add(ToonPlayerModel owner, Mesh mesh, Material[] mats, Matrix4x4 toRoot, Vector2 outline,
+                BoneWeight[] weights, bool bodyTones, Vector3[] offset)
+            {
+                Vector3[] v = mesh.vertices, n = mesh.normals;
+                if (v.Length == 0) return;
+                if (n.Length != v.Length) throw new InvalidOperationException(mesh.name + " has no normals");
+                for (int i = 0; i < v.Length; i++) v[i] = toRoot.MultiplyPoint3x4(offset != null ? v[i] + offset[i] : v[i]);
+                Matrix4x4 nm = toRoot.inverse.transpose;
+
+                // The outline needs one shared direction per corner, or the hull splits open at hard edges.
+                var sum = new Dictionary<Vector3Int, Vector3>();
+                int[] all = mesh.triangles;
+                for (int i = 0; i < all.Length; i += 3)
+                {
+                    Vector3 a = v[all[i]], b = v[all[i + 1]], c = v[all[i + 2]];
+                    Vector3 f = Vector3.Cross((b - a) * weld, (c - a) * weld);
+                    if (f.sqrMagnitude < 1e-12f) continue;
+                    f.Normalize();
+                    for (int k = 0; k < 3; k++)
+                    {
+                        Vector3 p = v[all[i + k]], q = v[all[i + (k + 1) % 3]], r = v[all[i + (k + 2) % 3]];
+                        var key = Key(p);
+                        sum.TryGetValue(key, out var s);
+                        sum[key] = s + f * Vector3.Angle(q - p, r - p);
+                    }
+                }
+                for (int s = 0; s < mesh.subMeshCount; s++)
+                {
+                    float row = owner.RowFor(mats.Length > 0 ? mats[Mathf.Min(s, mats.Length - 1)] : null);
+                    var map = new Dictionary<int, int>();
+                    foreach (int i in mesh.GetTriangles(s))
+                    {
+                        if (!map.TryGetValue(i, out int j))
+                        {
+                            map[i] = j = pos.Count;
+                            pos.Add(v[i]);
+                            nor.Add(nm.MultiplyVector(n[i]).normalized);
+                            sum.TryGetValue(Key(v[i]), out var h);
+                            h.Normalize();
+                            hull.Add(new Vector4(h.x, h.y, h.z, 1f));
+                            info.Add(new Vector4(row, outline.x, outline.y, bodyTones ? 1f : 0f));
+                            skin.Add(weights[i]);
+                        }
+                        tris.Add(j);
+                    }
+                }
+            }
+
+            public Mesh ToMesh(string name, Matrix4x4[] bind)
+            {
+                var m = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                m.SetVertices(pos);
+                m.SetNormals(nor);
+                m.SetTangents(hull);
+                m.SetUVs(0, info);
+                m.boneWeights = skin.ToArray();
+                m.bindposes = bind;
+                m.SetTriangles(tris, 0);
+                m.RecalculateBounds();
+                m.UploadMeshData(true);
+                return m;
+            }
+        }
+
+        static Transform Find(GameObject go, string name)
+        {
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
+            return null;
+        }
+
+        static bool Frame(Vector3 head, Vector3 crown, Vector3 front, out Matrix4x4 frame)
+        {
+            frame = Matrix4x4.identity;
+            Vector3 up = crown - head, forward = Vector3.ProjectOnPlane(front - head, up);
+            if (up.sqrMagnitude < 1e-10f || forward.sqrMagnitude < 1e-10f) return false;
+            frame = Matrix4x4.TRS(head, Quaternion.LookRotation(forward, up), Vector3.one * up.magnitude);
+            return true;
+        }
+
+        bool Build(GameObject player, GameObject helmet)
+        {
+            Matrix4x4 rootInverse = player.transform.worldToLocalMatrix;
+            Transform head = Find(player, "Head"), crown = Find(player, "CrownMarker"), front = Find(player, "FrontMarker"),
+                feet = Find(player, "Root");
+            Transform hHead = Find(helmet, "HelmetBindHead"), hCrown = Find(helmet, "HelmetBindCrown"), hFront = Find(helmet, "HelmetBindFront");
+            if (head == null || crown == null || front == null || feet == null || hHead == null || hCrown == null || hFront == null)
+                return Fail("a marker is missing");
+            float height = rootInverse.MultiplyVector(crown.position - feet.position).magnitude;
+            if (height < 1e-5f) return Fail("markers have no height");
+
+            var parts = player.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            foreach (var r in parts)
+                foreach (var b in r.bones)
+                {
+                    if (b == null || boneIndex.ContainsKey(b.name)) continue;
+                    boneIndex[b.name] = boneNames.Count;
+                    boneNames.Add(b.name);
+                    bindposes.Add(b.worldToLocalMatrix * player.transform.localToWorldMatrix);
+                }
+            if (!boneIndex.TryGetValue("Head", out int headBone)) return Fail("no head bone");
+
+            Merge bodyMerge = new Merge(height), bareMerge = new Merge(height), helmetMerge = new Merge(height);
+            foreach (var r in parts)
+            {
+                Mesh mesh = r.sharedMesh;
+                if (mesh == null || r.bones.Length == 0) continue;
+                if (!mesh.isReadable) return Fail(mesh.name + " needs Read/Write enabled in its import settings");
+                var bones = r.bones;
+                var bw = mesh.boneWeights;
+                if (bw.Length != mesh.vertexCount) return Fail(r.name + " has vertices without bone weights");
+                for (int i = 0; i < bw.Length; i++)
+                {
+                    bw[i].boneIndex0 = boneIndex[bones[bw[i].boneIndex0].name];
+                    bw[i].boneIndex1 = boneIndex[bones[bw[i].boneIndex1].name];
+                    bw[i].boneIndex2 = boneIndex[bones[bw[i].boneIndex2].name];
+                    bw[i].boneIndex3 = boneIndex[bones[bw[i].boneIndex3].name];
+                }
+                // Where the bones put this part at rest; independent of the part's own import transform.
+                Matrix4x4 toRoot = rootInverse * bones[0].localToWorldMatrix * mesh.bindposes[0];
+                Vector2 line = Outline(r.name, false);
+                if (IsFace(r.name))
+                {
+                    bareMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
+                    Vector3[] raise = null;
+                    if (mesh.blendShapeCount > 0) // "HelmetOn"
+                    {
+                        raise = new Vector3[mesh.vertexCount];
+                        mesh.GetBlendShapeFrameVertices(0, mesh.GetBlendShapeFrameCount(0) - 1, raise, null, null);
+                    }
+                    helmetMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, raise);
+                }
+                else (IsEar(r.name) ? bareMerge : bodyMerge).Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
+            }
+
+            // Seat the helmet by the three shared markers, so its import scale or axes do not matter.
+            Matrix4x4 hInverse = helmet.transform.worldToLocalMatrix;
+            if (!Frame(hInverse.MultiplyPoint3x4(hHead.position), hInverse.MultiplyPoint3x4(hCrown.position), hInverse.MultiplyPoint3x4(hFront.position), out var from) ||
+                !Frame(rootInverse.MultiplyPoint3x4(head.position), rootInverse.MultiplyPoint3x4(crown.position), rootInverse.MultiplyPoint3x4(front.position), out var to))
+                return Fail("helmet markers do not form a frame");
+            Matrix4x4 seat = to * from.inverse;
+            int shells = 0;
+            foreach (var f in helmet.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mr = f.GetComponent<MeshRenderer>();
+                if (f.sharedMesh == null || mr == null) continue;
+                if (!f.sharedMesh.isReadable) return Fail(f.name + " needs Read/Write enabled in its import settings");
+                var rigid = new BoneWeight[f.sharedMesh.vertexCount];
+                for (int i = 0; i < rigid.Length; i++) { rigid[i].boneIndex0 = headBone; rigid[i].weight0 = 1f; }
+                helmetMerge.Add(this, f.sharedMesh, mr.sharedMaterials, seat * hInverse * f.transform.localToWorldMatrix,
+                    Outline(f.name, true), rigid, false, null);
+                shells++;
+            }
+            if (shells == 0) return Fail("the helmet has no meshes");
+
+            var bind = bindposes.ToArray();
+            body = bodyMerge.ToMesh("Toon player body", bind);
+            bareHead = bareMerge.ToMesh("Toon player bare head", bind);
+            helmetHead = helmetMerge.ToMesh("Toon player helmet", bind);
+            return true;
+        }
+
+        static bool Fail(string why)
+        {
+            Debug.LogWarning("Toon player model: " + why + "; using the earlier player model.");
+            return false;
+        }
+
+        // ------------------------------------------------------------------ dressing one player
+
+        /// <summary>Replaces the imported parts on one spawned copy of the prefab with the merged meshes.</summary>
+        internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, Color team)
+        {
+            var bones = new Transform[boneNames.Count];
+            for (int i = 0; i < bones.Length; i++)
+                if (!nodes.TryGetValue(boneNames[i], out bones[i]) || bones[i] == null) return null;
+            foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                r.enabled = false;
+                UnityEngine.Object.Destroy(r.gameObject);
+            }
+            Material mat = MaterialFor(team);
+            Make("Body", body);
+            var look = new Look { bare = Make("Bare head", bareHead), helmeted = Make("Helmet", helmetHead) };
+            look.ShowHelmet(true);
+            return look;
+
+            GameObject Make(string name, Mesh mesh)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(instance.transform, false);
+                var s = go.AddComponent<SkinnedMeshRenderer>();
+                s.sharedMesh = mesh;
+                s.bones = bones;
+                s.sharedMaterial = mat;
+                s.updateWhenOffscreen = true; // arms stretch to the stick, beyond the rest bounds.
+                return go;
+            }
+        }
+    }
+}

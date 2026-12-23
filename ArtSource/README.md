@@ -1,3 +1,14 @@
+# Field player v3 (current)
+
+1. Open `LaxPlayer_v3.blend` in Blender (made with the 5.x file format; use a current Blender).
+2. Change shapes in the `Body` and `Helmet` collections. Keep object, material and bone names.
+3. Save, open the Scripting tab, open `ExportLaxPlayer.py`, press Run.
+4. Go back to Unity. It re-imports `LaxPlayer_v3.fbx` and `LaxHelmet_v3.fbx`; press Play.
+
+Colors are in `Assets/Art/Resources/Art/LaxPlayerPalette.json`, not in Blender.
+
+---
+
 # Base Player v1.1 — field test and V1 helmet
 
 This branch is an art-side experiment to see the approved player proportions in the actual gameplay camera. It does not change any file under Assets/Scripts/, the generated scene, controls, collision, score/ball/goalie logic or existing stick/pocket transforms.
