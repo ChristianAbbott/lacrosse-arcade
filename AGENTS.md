@@ -1,6 +1,6 @@
 # Instructions for AI agents (Claude, ChatGPT/Codex, others)
 
-Read this first, then `GAME_DESIGN.md`, `ARCHITECTURE.md` and `ROADMAP.md`.
+Read this first, then `GAME_DESIGN.md`, `ARCHITECTURE.md` and `ROADMAP.md`. For animation or movement work, also read `ANIMATION_RESPONSIBILITIES.md` before starting.
 
 ## Project
 3D arcade lacrosse game, Unity 6000.7 (URP, new Input System only). Owner: ChristianAbbott. Easy to pick up, hard to master. Follow PLL rules as closely as possible while staying arcadey.
@@ -12,6 +12,7 @@ The files in this repo are the single source of truth. Do not rely on chat histo
 |---|---|
 | `GAME_DESIGN.md` | Vision, rules, controls, feel |
 | `ART_DIRECTION.md` | Approved looks for players, equipment, field |
+| `ANIMATION_RESPONSIBILITIES.md` | Shared ChatGPT/Claude animation assignments, redirects, handoffs and reference workflow |
 | `ARCHITECTURE.md` | Systems and how they interact |
 | `ROADMAP.md` | Milestones and open work |
 | `CHANGELOG.md` | What changed and when |
@@ -25,6 +26,10 @@ The files in this repo are the single source of truth. Do not rely on chat histo
 | Docs | Whoever changes the thing they describe |
 
 Do not edit files in another agent's area without a pull request that the owner reviews. Never edit the same script at the same time as another agent.
+
+## Animation coordination
+
+Follow [ANIMATION_RESPONSIBILITIES.md](ANIMATION_RESPONSIBILITIES.md). If Christian asks for work assigned to the other assistant, flag it before editing and provide a short handoff prompt. For shared animation tasks, complete your allocated portion and record what the other assistant needs to integrate or review. Christian may explicitly override the default assignment; the existing folder-ownership, review and testing rules remain in effect. Check the repository rather than assuming the other assistant can see your memory or conversation.
 
 ## Git workflow (updated 2026-12-17: one shared branch)
 - The owner plays one branch, `main`, so that everyone's work shows up together. Both agents commit straight to `main`.

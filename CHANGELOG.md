@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (shared animation responsibilities)
+- Added `ANIMATION_RESPONSIBILITIES.md` and linked it from `AGENTS.md` to route motion-authoring and gameplay-integration requests, coordinate handoffs and avoid duplicated work. Documentation only; no gameplay or asset changes.
+
 ## 2026-12-23 (new field player and helmet)
 - New owner-approved field player and helmet (LaxPlayer_v3, LaxHelmet_v3), now the default look for field players. Goalies are unchanged.
 - Flat cartoon shading with dark outlines (LaxToon.shader). Colors are in LaxPlayerPalette.json; shirt and shorts take the team color.
