@@ -1032,6 +1032,7 @@ namespace Crosse
 
         public void PassTo(Athlete mate)
         {
+            if (mate == null) return;
             passTarget = mate;
             if (!isGoalie) match.NotePass(team);
             Vector3 lead = mate.Pos + mate.velocity * Mathf.Clamp(Vector3.Distance(Pos, mate.Pos) / 18f, 0f, 0.8f);
@@ -1591,6 +1592,7 @@ namespace Crosse
                 else if (Time.time >= nextDecisionAt && Time.time - pickupTime > 0.55f)
                 {
                     Athlete cutter = match.offense != null ? match.offense[team].CutterOpen(this) : null;
+                    Athlete swing; // picked once: the score has a random part, so asking twice can give nobody
                     if (dGoal < shootDist && Mathf.Abs(Pos.x) < 9f && (patient || (dGoal < 7f && threatDist > 3.2f)))
                     {
                         AiShoot(enemyGoal);
@@ -1606,9 +1608,9 @@ namespace Crosse
                         PassTo(roller); // the screener rolled to the cage: hit him
                         nextDecisionAt = Time.time + 0.5f;
                     }
-                    else if (!patient && heldFor > passHold && Random.value < 0.75f && BestSwingMate() != null)
+                    else if (!patient && heldFor > passHold && Random.value < 0.75f && (swing = BestSwingMate()) != null)
                     {
-                        PassTo(BestSwingMate()); // ball movement: make the defense move
+                        PassTo(swing); // ball movement: make the defense move
                         nextDecisionAt = Time.time + 0.5f;
                     }
                     else if (threat != null && threatDist < 3.0f)

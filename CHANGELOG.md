@@ -3,6 +3,7 @@
 Newest first. Add a line for every change that affects play, code structure or art.
 
 ## 2026-12-23 (fixes from the first bot-vs-bot run)
+- Fixed: a bot could crash its own decision making when swinging the ball (NullReferenceException in PassTo).
 - Fixed: the ball could stay in the net after a restart and keep counting goals.
 - Shots and passes from field players aim from the new release point.
 - Fewer penalties: bots no longer lunge into a carrier's back, and only hits clearly from behind are called.
