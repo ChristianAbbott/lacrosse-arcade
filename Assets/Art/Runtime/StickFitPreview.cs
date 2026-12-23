@@ -9,7 +9,7 @@ namespace Crosse
     {
         readonly Dictionary<Athlete, GameObject> models = new();
         readonly Dictionary<Renderer, bool> hidden = new();
-        Mesh stick, teamStick; // teamStick = your gear colours
+        Mesh stick, teamStick, goalieStick, teamGoalieStick; // team... = your gear colours
         Material material;
         GameObject ballVisual;
         GameObject ballOwner;
@@ -24,7 +24,7 @@ namespace Crosse
         void Awake()
         {
             var shader = Resources.Load<Shader>("Art/WoodlandSurface");
-            if (shader != null && shader.isSupported) { material = new Material(shader); stick = ApprovedArtMesh.Load("StickFitV4"); }
+            if (shader != null && shader.isSupported) { material = new Material(shader); stick = ApprovedArtMesh.Load("StickFitV4"); goalieStick = ApprovedArtMesh.Load("GoalieStickV2"); }
         }
         void LateUpdate()
         {
@@ -51,13 +51,15 @@ namespace Crosse
             }
             foreach (var a in match.athletes)
             {
-                if (a == null || a.isGoalie || a.stickRig == null || a.pocket == null || models.ContainsKey(a)) continue;
+                if (a == null || (a.isGoalie && (goalieStick == null || PlayerPrefs.GetInt("LacrosseGoaliePreview", 1) == 0)) || a.stickRig == null || a.pocket == null || models.ContainsKey(a)) continue;
                 var shaft = a.stickRig.Find("StickShaft"); var head = a.stickRig.Find("Head");
                 if (shaft == null || head == null) continue;
                 var r = shaft.GetComponent<Renderer>();
                 if (r == null) continue;
                 if (a.team == 0 && teamStick == null) teamStick = Painted(stick);
-                var obj = ApprovedArtMesh.Place("Approved stick V4", a.stickRig, a.team == 0 ? teamStick : stick, material);
+                if (a.team == 0 && a.isGoalie && teamGoalieStick == null) teamGoalieStick = Painted(goalieStick);
+                Mesh mesh = a.isGoalie ? (a.team == 0 ? teamGoalieStick : goalieStick) : (a.team == 0 ? teamStick : stick);
+                var obj = ApprovedArtMesh.Place(a.isGoalie ? "Goalie stick V2" : "Approved stick V4", a.stickRig, mesh, material);
                 obj.transform.localPosition = a.pocket.localPosition;
                 obj.transform.localRotation = head.localRotation;
                 models.Add(a,obj);
@@ -101,7 +103,9 @@ namespace Crosse
             ballOwner=null; ballVisual=null; originalBall=null;
             if (teamStick != null && teamStick != stick) Destroy(teamStick);
             teamStick = null;
+            if (teamGoalieStick != null && teamGoalieStick != goalieStick) Destroy(teamGoalieStick);
+            teamGoalieStick = null;
         }
-        void OnDestroy(){ Restore(); if(stick!=null) Destroy(stick); if(material!=null) Destroy(material); }
+        void OnDestroy(){ Restore(); if(stick!=null) Destroy(stick); if(goalieStick!=null) Destroy(goalieStick); if(material!=null) Destroy(material); }
     }
 }

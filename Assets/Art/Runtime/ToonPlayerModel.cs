@@ -12,7 +12,7 @@ namespace Crosse
     /// </summary>
     internal sealed class ToonPlayerModel
     {
-        internal const string PlayerPath = "Art/LaxPlayer_v3", HelmetPath = "Art/LaxHelmet_v3";
+        internal const string PlayerPath = "Art/LaxPlayer_v3", HelmetPath = "Art/LaxHelmet_v3", GoaliePath = "Art/LaxGoalie_v1";
         const string ShaderPath = "Art/LaxToon", PalettePath = "Art/LaxPlayerPalette";
         /// <summary>PlayerPrefs: 3 = this model (default), 1 = the earlier Base Player v1.1. Read when Play starts.</summary>
         internal const string Preference = "LacrossePlayerModel";
@@ -33,7 +33,8 @@ namespace Crosse
 
         internal GameObject Prefab { get; private set; }
         Shader shader;
-        Mesh body, bareHead, helmetHead;
+        Mesh body, bareHead, helmetHead, goalieBody; // goalieBody = body plus the chest protector
+        internal bool HasGoalie => goalieBody != null;
         readonly List<string> boneNames = new List<string>();
         readonly Dictionary<string, int> boneIndex = new Dictionary<string, int>();
         readonly List<Matrix4x4> bindposes = new List<Matrix4x4>();
@@ -103,6 +104,7 @@ namespace Crosse
                 case "B_Sock": gear = TeamSetup.Gear.Socks; main = "B_Sock"; return true;
                 case "B_GloveDark": case "B_GloveMid": case "B_GloveLight": gear = TeamSetup.Gear.Gloves; main = "B_GloveMid"; return true;
                 case "B_Pad": case "B_PadLight": gear = TeamSetup.Gear.Pads; main = "B_Pad"; return true;
+                case "G_Plate": case "G_PlateLight": gear = TeamSetup.Gear.Pads; main = "G_Plate"; return true;
                 case "B_CleatUpper": case "B_CleatPanel": gear = TeamSetup.Gear.Cleats; main = "B_CleatUpper"; return true;
                 default: gear = default; main = null; return false;
             }
@@ -167,6 +169,9 @@ namespace Crosse
                 if (n.Contains("Pad") || n.StartsWith("Liner")) return new Vector2(.6f, 1.05f);
                 return new Vector2(.75f, 1.05f);
             }
+            if (n.StartsWith("Goalie"))
+                return n.Contains("chevron") ? Vector2.zero : n.Contains("trim") ? new Vector2(.4f, .2f)
+                    : n.Contains("strap") ? new Vector2(.6f, .3f) : new Vector2(.7f, .3f);
             if (IsFace(n) || n.Contains(" line") || n.StartsWith("Ear inner") || n.StartsWith("Jersey collar") ||
                 n.StartsWith("Cleat lace")) return Vector2.zero;
             if (n.StartsWith("ElbowCap")) return new Vector2(.5f, .4f);
@@ -298,6 +303,7 @@ namespace Crosse
                 }
             if (!boneIndex.TryGetValue("Head", out int headBone)) return Fail("no head bone");
 
+            Merge goalieMerge = new Merge(height);
             Merge bodyMerge = new Merge(height), bareMerge = new Merge(height), helmetMerge = new Merge(height);
             foreach (var r in parts)
             {
@@ -328,7 +334,12 @@ namespace Crosse
                     }
                     helmetMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, raise);
                 }
-                else (IsEar(r.name) ? bareMerge : bodyMerge).Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
+                else if (IsEar(r.name)) bareMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
+                else
+                {
+                    bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
+                    goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
+                }
             }
 
             // Seat the helmet by the three shared markers, so its import scale or axes do not matter.
@@ -351,11 +362,44 @@ namespace Crosse
             }
             if (shells == 0) return Fail("the helmet has no meshes");
 
+            bool goalie = AddProtector(goalieMerge);
             var bind = bindposes.ToArray();
+            if (goalie) goalieBody = goalieMerge.ToMesh("Toon goalie body", bind);
             body = bodyMerge.ToMesh("Toon player body", bind);
             bareHead = bareMerge.ToMesh("Toon player bare head", bind);
             helmetHead = helmetMerge.ToMesh("Toon player helmet", bind);
             return true;
+        }
+
+        /// <summary>The goalie's chest protector, on the same skeleton. Optional: without it goalies keep the plain model.</summary>
+        bool AddProtector(Merge merge)
+        {
+            var prefab = Resources.Load<GameObject>(GoaliePath);
+            if (prefab == null) return false;
+            Matrix4x4 rootInverse = prefab.transform.worldToLocalMatrix;
+            int added = 0;
+            foreach (var r in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                Mesh mesh = r.sharedMesh;
+                var bones = r.bones;
+                if (mesh == null || bones.Length == 0 || !mesh.isReadable) continue;
+                var bw = mesh.boneWeights;
+                if (bw.Length != mesh.vertexCount) continue;
+                bool known = true;
+                foreach (var b in bones) known &= b != null && boneIndex.ContainsKey(b.name);
+                if (!known) continue;
+                for (int i = 0; i < bw.Length; i++)
+                {
+                    bw[i].boneIndex0 = boneIndex[bones[bw[i].boneIndex0].name];
+                    bw[i].boneIndex1 = boneIndex[bones[bw[i].boneIndex1].name];
+                    bw[i].boneIndex2 = boneIndex[bones[bw[i].boneIndex2].name];
+                    bw[i].boneIndex3 = boneIndex[bones[bw[i].boneIndex3].name];
+                }
+                merge.Add(this, mesh, r.sharedMaterials, rootInverse * bones[0].localToWorldMatrix * mesh.bindposes[0],
+                    Outline(r.name, false), bw, true, null);
+                added++;
+            }
+            return added > 0;
         }
 
         static bool Fail(string why)
@@ -371,6 +415,7 @@ namespace Crosse
                 if (m != null) { UnityEngine.Object.Destroy(m.GetTexture("_Palette")); UnityEngine.Object.Destroy(m); }
             materials.Clear();
             UnityEngine.Object.Destroy(body);
+            UnityEngine.Object.Destroy(goalieBody);
             UnityEngine.Object.Destroy(bareHead);
             UnityEngine.Object.Destroy(helmetHead);
         }
@@ -378,7 +423,7 @@ namespace Crosse
         // ------------------------------------------------------------------ dressing one player
 
         /// <summary>Replaces the imported parts on one spawned copy of the prefab with the merged meshes.</summary>
-        internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, Color team, bool custom)
+        internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, Color team, bool custom, bool goalie = false)
         {
             var bones = new Transform[boneNames.Count];
             for (int i = 0; i < bones.Length; i++)
@@ -389,7 +434,7 @@ namespace Crosse
                 UnityEngine.Object.Destroy(r.gameObject);
             }
             Material mat = MaterialFor(team, custom);
-            Make("Body", body);
+            Make("Body", goalie && goalieBody != null ? goalieBody : body);
             var look = new Look { bare = Make("Bare head", bareHead), helmeted = Make("Helmet", helmetHead) };
             look.ShowHelmet(true);
             return look;

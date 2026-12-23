@@ -71,3 +71,7 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 ### Defensive stance correction (live feedback)
 - L2 at rest now blends to a separate baked ready pose: wide planted cleats, bent knees and balanced 9° torso lean. At zero movement the art driver no longer returns to the forward-tilted procedural model solely because the run weight is zero. Forward/backward stance movement retains legacy footwork with its rigid visual root tilt removed; lateral movement blends into the upright shuffle. V6 run and sprint samples unchanged.
 - The ready pose was rendered in Blender, both sole contacts verified near ground, ready/shuffle clips baked and checked. Unity compilation, stance, grip IK and controller testing are pending. Built on the updated main including Claude's offensive shuffle change. Gameplay scripts unchanged.
+
+## Goalie (owner asked Claude to build it, 2026-12-23)
+
+- Field player v3 plus a fitted chest protector (`LaxGoalie_v1.fbx`, collection `Goalie` in `ArtSource/LaxPlayer_v3.blend`) and goalie stick V2. This supersedes the runtime use of `GoalieProtectorV2` and Helmet V5 on branch `chatgpt/helmet-v5-goalie-preview`; do not merge that branch as it is.

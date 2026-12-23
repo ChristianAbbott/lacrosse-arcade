@@ -5,6 +5,7 @@ Scripting tab, open this file and press Run (the play button). Go back to Unity 
 re-imports by itself.
 
 Safe to change: shapes, sizes, and moving or adding parts inside the Body and Helmet collections.
+The goalie's chest protector is the Goalie collection.
 Keep: object names, material names, the PlayerRig bones and the three HelmetBind markers.
 New body parts need vertex weights (parent them to PlayerRig). New helmet parts do not.
 Colours live in Assets/Art/Resources/Art/LaxPlayerPalette.json, not in Blender.
@@ -20,9 +21,9 @@ if bpy.context.object and bpy.context.object.mode != "OBJECT":
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def export(collection, filename):
+def export(collection, filename, *extra):
     bpy.ops.object.select_all(action="DESELECT")
-    for ob in bpy.data.collections[collection].all_objects:
+    for ob in list(bpy.data.collections[collection].all_objects) + list(extra):
         ob.hide_set(False)
         ob.select_set(True)
     bpy.ops.export_scene.fbx(filepath=os.path.join(out, filename), use_selection=True,
@@ -35,5 +36,6 @@ was = rig.data.pose_position
 rig.data.pose_position = "REST"   # a pose left on the rig must not end up in the game
 export("Body", "LaxPlayer_v3.fbx")
 export("Helmet", "LaxHelmet_v3.fbx")
+export("Goalie", "LaxGoalie_v1.fbx", rig)   # the chest protector, on the same skeleton
 rig.data.pose_position = was
-print("Exported LaxPlayer_v3.fbx and LaxHelmet_v3.fbx to", out)
+print("Exported LaxPlayer_v3.fbx, LaxHelmet_v3.fbx and LaxGoalie_v1.fbx to", out)

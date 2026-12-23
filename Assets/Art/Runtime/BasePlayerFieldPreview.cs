@@ -81,7 +81,7 @@ namespace Crosse
             if (match != lastMatch) { rejected.Clear(); lastMatch = match; }
             foreach (var athlete in match.athletes)
             {
-                if (athlete == null || athlete.isGoalie || athlete.facingRoot == null ||
+                if (athlete == null || (athlete.isGoalie && !GoalieLook(toon)) || athlete.facingRoot == null ||
                     athlete.stickRig == null || visuals.ContainsKey(athlete) || rejected.Contains(athlete))
                     continue;
                 var visual = Visual.TryCreate(athlete, model, helmetPrefab, locomotion, toon);
@@ -95,6 +95,9 @@ namespace Crosse
                 visual.Pose(showHelmet);
             }
         }
+
+        /// <summary>Goalies take the new look only with the chest protector; LacrosseGoaliePreview = 0 keeps the primitives.</summary>
+        internal static bool GoalieLook(ToonPlayerModel m) => m != null && m.HasGoalie && PlayerPrefs.GetInt("LacrosseGoaliePreview", 1) != 0;
 
         void OnDestroy() => RestoreAll();
 
@@ -308,7 +311,7 @@ namespace Crosse
             {
                 switch (name)
                 {
-                    case "Body": case "ChestPad": case "ShoulderL": case "ShoulderR":
+                    case "Body": case "ChestPad": case "GoalieChest": case "ShoulderL": case "ShoulderR":
                     case "Belt": case "Neck": case "LegLMesh": case "LegRMesh":
                     case "Shorts": case "Cleat": case "ArmLMesh": case "ArmRMesh":
                     case "ForeLMesh": case "ForeRMesh": case "GloveL": case "GloveR":
@@ -395,13 +398,14 @@ namespace Crosse
                 Leg rl = new Leg(Node(nodes, "Thigh_" + right), Node(nodes, "Shin_" + right),
                     Node(nodes, "Foot_" + right), proxyLegR, facing);
 
-                var motion = FieldPlayerLocomotion.TryBind(locomotion, nodes, facing, sourceRIsRight, PreviewHeight);
+                // The goalie's lean, steps and saves come from the game itself; field run and shuffle clips stay off him.
+                var motion = a.isGoalie ? null : FieldPlayerLocomotion.TryBind(locomotion, nodes, facing, sourceRIsRight, PreviewHeight);
 
                 Color team = a.team == 0 ? Mats.Blue : Mats.Orange;
                 if (toon != null)
                 {
                     foreach (var anim in instance.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
-                    var look = toon.Dress(instance, nodes, team, a.team == 0);
+                    var look = toon.Dress(instance, nodes, a.isGoalie ? Color.Lerp(team, Color.black, .28f) : team, a.team == 0, a.isGoalie);
                     if (look == null)
                     {
                         UnityEngine.Object.Destroy(instance);

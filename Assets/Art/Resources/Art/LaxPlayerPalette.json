@@ -29,6 +29,10 @@
     {"name": "B_CleatUpper", "shade": "4B454E", "mid": "655E67", "color": "655E67", "light": "756E77"},
     {"name": "B_CleatPanel", "shade": "8D838B", "mid": "B3A9AF", "color": "B3A9AF", "light": "C2B9BE"},
     {"name": "B_CleatSole", "shade": "BDB3B7", "mid": "DDD5D7", "color": "DDD5D7", "light": "E8E1E3"},
-    {"name": "B_CleatStud", "shade": "6B646C", "mid": "8A8188", "color": "8A8188", "light": "8A8188"}
+    {"name": "B_CleatStud", "shade": "6B646C", "mid": "8A8188", "color": "8A8188", "light": "8A8188"},
+    {"name": "G_PadDark", "shade": "171825", "mid": "212235", "color": "2A2B3D", "light": "35364A"},
+    {"name": "G_Plate", "shade": "30323F", "mid": "3C3F4F", "color": "464A5C", "light": "585C6F"},
+    {"name": "G_PlateLight", "shade": "474A59", "mid": "55596A", "color": "636779", "light": "777B8D"},
+    {"name": "G_Trim", "shade": "9AA2B2", "mid": "B9C0CF", "color": "CDD4E2", "light": "E2E7F0"}
   ]
 }

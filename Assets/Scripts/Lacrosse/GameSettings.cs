@@ -60,7 +60,7 @@ namespace Crosse
 
         // ---- gear colours (your team only). 0 = STANDARD, the colour the model was made with.
         public enum Gear { Helmet, Cage, Shorts, Socks, Gloves, Pads, Cleats, StickHead, StickShaft }
-        public static readonly string[] GearNames = { "HELMET", "FACE MASK", "SHORTS", "SOCKS", "GLOVES", "ELBOW PADS", "CLEATS", "STICK HEAD", "STICK SHAFT" };
+        public static readonly string[] GearNames = { "HELMET", "FACE MASK", "SHORTS", "SOCKS", "GLOVES", "PADS", "CLEATS", "STICK HEAD", "STICK SHAFT" };
         public static readonly string[] GearColorNames = { "STANDARD", "WHITE", "SILVER", "BLACK", "NAVY", "BLUE", "ORANGE", "RED", "GREEN", "PURPLE", "GOLD", "TEAL", "PINK" };
         static readonly Color[] GearPalette = {
             Color.clear, new Color(0.93f, 0.92f, 0.94f), new Color(0.66f, 0.68f, 0.72f), new Color(0.13f, 0.13f, 0.16f), new Color(0.11f, 0.16f, 0.36f),

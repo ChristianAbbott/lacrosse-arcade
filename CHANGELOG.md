@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (goalie look)
+- Goalies now use the v3 player and helmet with a new chest protector (`LaxGoalie_v1`, Blender collection `Goalie`, designed after ChatGPT's goalie V2) and ChatGPT's goalie stick V2. They wear your gear colours. PlayerPrefs `LacrosseGoaliePreview = 0` restores the old look.
+
 ## 2026-12-23 (player preview and gear colours)
 - TEAM & PLAYER now shows the turning in-game player holding your stick. New GEAR COLORS screen: jersey, helmet, face mask, shorts, socks, gloves, elbow pads, cleats, stick head and stick shaft. Your team wears them in matches; rivals and goalies are unchanged. New: `Assets/Art/Runtime/PlayerPreview.cs`.
 
