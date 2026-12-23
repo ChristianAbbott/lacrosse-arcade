@@ -139,6 +139,48 @@ namespace Crosse
             return new FieldPlayerHelmetPreview(instance, ears);
         }
 
+        // V5 and the reversible fitted head use the exact same source anchor frame as
+        // the base FBX: Head->Crown is 0.559014 m and Front is (0,.193256,.244389)
+        // in its orthonormal local frame. The baked head is separate from the shell.
+        internal static FieldPlayerHelmetPreview TryAttachV5(ApprovedEquipmentV5 assets,
+            Transform modelRoot, Transform head, Transform crown, Transform front)
+        {
+            if (assets == null || !assets.CanFitHelmet || modelRoot == null ||
+                head == null || crown == null || front == null ||
+                !TryFrame(head.position, crown.position, front.position, out var rotation))
+                return null;
+
+            float ratio = Vector3.Distance(head.position, crown.position) / .5590143f;
+            if (float.IsNaN(ratio) || float.IsInfinity(ratio) || ratio <= 0f ||
+                Vector3.Distance(front.position, head.position + rotation *
+                    (new Vector3(0f, .1932562f, .2443891f) * ratio)) > .012f)
+                return null;
+
+            // The fitting pass changes cheeks, eyes and neck. Hide all original corresponding
+            // renderers only while the matching fitted shell/head are shown; never alter skin data.
+            var original = new List<Renderer>();
+            bool haveHead = false, haveNeck = false;
+            foreach (var r in modelRoot.GetComponentsInChildren<Renderer>(true))
+            {
+                string n = r.name;
+                if (n.StartsWith("Head")) haveHead = true;
+                if (n.StartsWith("Neck")) haveNeck = true;
+                if (n.StartsWith("Head") || n.StartsWith("Neck") || n.StartsWith("Ear") ||
+                    n.StartsWith("Eye") || n.StartsWith("Nose") || n.StartsWith("Smile"))
+                    original.Add(r);
+            }
+            if (!haveHead || !haveNeck) return null;
+
+            var instance = new GameObject("Helmet_V5_Fitted_Visual");
+            instance.SetActive(false);
+            instance.transform.SetPositionAndRotation(head.position, rotation);
+            instance.transform.localScale = Vector3.one * ratio;
+            instance.transform.SetParent(head, true);
+            ApprovedArtMesh.Place("Helmet V5 shell and cage", instance.transform, assets.Helmet, assets.Material);
+            ApprovedArtMesh.Place("V5 fitted face and neck", instance.transform, assets.FittedHead, assets.Material);
+            return new FieldPlayerHelmetPreview(instance, original);
+        }
+
         internal void SetVisible(bool show)
         {
             if (model == null || visible == show) return;
@@ -149,3 +191,4 @@ namespace Crosse
         }
     }
 }
+

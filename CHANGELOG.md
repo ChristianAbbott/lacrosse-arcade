@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (Helmet V5 and goalie V2 visual preview, pending Unity verification)
+- Added the approved V5 shell/cage and reversible fitted face/neck for field players and goalies, and the approved V2 chest protector and wider diamond-pocket goalie stick on the existing gameplay rig. Goalies use the existing guard/save/clear poses and hand targets, not field-player locomotion. No gameplay scripts, colliders, ball physics or scoring changed. Exported meshes and metadata verified; Unity import, compilation, live fit and performance pending on the short-lived test branch.
+
 ## 2026-12-23 (fixes from the first bot-vs-bot run)
 - Fixed: a bot could crash its own decision making when swinging the ball (NullReferenceException in PassTo).
 - Fixed: the ball could stay in the net after a restart and keep counting goals.
@@ -97,3 +100,4 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Main menu, practice mode, team sizes 3v3-6v6 with growing field, bigger arch (9.5 m).
 - Out-of-bounds fix, goal guard after kickoff, input event fix.
 - Visual upgrades: player models, stands, crowd, ad boards, pylons, fog.
+

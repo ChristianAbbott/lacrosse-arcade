@@ -1,6 +1,6 @@
 # Art direction
 
-Status: **Approved field player, fitted helmet V1, stick V4 and Woodland Field V2; combined runtime preview; V6 run/sprint and fluid transition test branch pending Unity review.** The original code-built visuals remain the fallback.
+Status: **Approved field player, Helmet V5, Goalie V2 equipment, stick V4 and Woodland Field V2; V5/goalie runtime test branch pending Unity review. V6 run/sprint and fluid transitions remain in the field-player preview.** The original code-built visuals remain the fallback.
 
 ## Current look (code-built)
 - Players: helmet with cage, shoulder pads, shorts, socks, cleats, gloves. Blue team (human) and orange team.
@@ -19,14 +19,14 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 | Item | Status | Files |
 |---|---|---|
 | Field player | v1.1 approved silhouette; rigged preview pending editor testing | [FBX](Assets/Art/Resources/Art/BasePlayer_v1_1.fbx), [Blender master](ArtSource/BasePlayer_v1_1_Rigged.blend) |
-| Helmet | V1 fitted placeholder approved | Helmet_v1_Fitted.fbx and Blender master |
-| Goalie | not started | |
+| Helmet | V5 approved design; runtime fit pending Unity review, V1 remains fallback | `HelmetFitV5.bytes`, `HeadFitV5.bytes`; editable Helmet_V5.blend in Library |
+| Goalie | V2 protector and wider stick approved design; runtime preview pending Unity review | `GoalieProtectorV2.bytes`, `GoalieStickV2.bytes`; Goalie_V2.blend in Library |
 | Stick and ball | V4 approved pocket/short-stick; half-size visual ball | Resources/Art/StickFitV4.bytes |
 | Stadium / field | Woodland Field V2 approved for initial play-test; Grass Concept V1 remains the visual target | Resources/Art/WoodlandTree0–4.bytes, WoodlandSurface.shader, WoodlandSky.shader |
 
 ## Field preview (v1.1)
 
-- Original exaggerated cartoon silhouette, fuller rounded side-profile head, compact connected arms, naturally outward-facing gloves, small defensive elbow pads and moderate cleat size. The approved fitted V1 helmet is a separately replaceable attachment.
+- Original exaggerated cartoon silhouette, fuller rounded side-profile head, compact connected arms, naturally outward-facing gloves, small defensive elbow pads and moderate cleat size. The fitted helmet is a separately replaceable attachment (V5 preview, V1 fallback).
 - Jersey and shorts tint to team colors; gloves, pads, socks and cleats are independently modeled and separately weighted. The native rig has 21 bones/markers and 32 weighted meshes. The FBX is reduced to roughly 38.7k triangles; this is a prototype, not a final optimization budget for 6v6.
 - Runtime model height is fitted to the legacy visual height (2.12 m), while gameplay collider, movement, ring, stick, pocket, goalie and ball remain unchanged. Authored Run and Shuffle V1 drive the pelvis, torso, head and legs during movement; preview arms retain gameplay stick grip targets and stretch as needed. This is not final animation or hand/finger IK.
 - Smooth URP-compatible team materials through Mats; cel shading, helmet, animation polish and performance profiling are future work.
@@ -63,3 +63,13 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 ### Defensive stance correction (live feedback)
 - L2 at rest now blends to a separate baked ready pose: wide planted cleats, bent knees and balanced 9° torso lean. At zero movement the art driver no longer returns to the forward-tilted procedural model solely because the run weight is zero. Forward/backward stance movement retains legacy footwork with its rigid visual root tilt removed; lateral movement blends into the upright shuffle. V6 run and sprint samples unchanged.
 - The ready pose was rendered in Blender, both sole contacts verified near ground, ready/shuffle clips baked and checked. Unity compilation, stance, grip IK and controller testing are pending. Built on the updated main including Claude's offensive shuffle change. Gameplay scripts unchanged.
+
+## Helmet V5 and goalie V2 — approved designs, Unity test branch (2026-12-23)
+
+- Helmet V5 uses the owner-approved continuous vented shell, tapered crown, close-fitted cage and revised head/neck fit. This is baked from the approved actual Blender mesh, with separate shell/cage and face/neck assets. The source marker frame attaches both to the existing Head bone; the original authored head is restored when hidden. V1 remains a field-player fallback if the V5 resource or frame is invalid.
+- Both goalies use the existing authored base-player rig, the V5 helmet, darker team-color jersey and the approved V2 segmented front/back chest protector attached to Spine. No field-player run/sprint/shuffle clip is applied to the goalie. The latest gameplay guard, save reach/drop/steps, mirrored stick hand, clear motion and solved glove targets are still authoritative. The source pose is a design reference, not a new gameplay animation.
+- The goalie V2 crosse has the approved broad scoop, open sidewalls, diamond pocket and separate shaft. Runtime geometry is fit to the existing stick rig and pocket: approximately 0.726 m wide head, 1.50 m shaft-axis span below the ball anchor, and recessed net seating around the unchanged visual ball. The shaft below the socket is length-fitted and pocket depth offset eased from throat to seat so existing grip/release targets do not move. Ball collider, goalie catch radius, rules, AI, scoring and physics unchanged.
+- All four meshes live in `Assets/Art/Resources/Art/` with Unity metadata. `Assets/Art/Tools/ExportApprovedEquipment.py` rebuilds them in Blender 4.3 from the fitted `Field_Player_V5.blend` and approved `Goalie_V2.blend` masters; run once with each source as the opened file. Original editable sources and approved turnarounds remain in the owner's Library. Runtime resources use the existing vertex-colored URP art shader. Helmet ~31.6k triangles, fitted head ~7.3k, protector ~10.2k, goalie stick ~27.0k; prototype budgets, profiling and further LOD optimization pending.
+- `LacrosseGoaliePreview = 0` restores the primitive goalie (body and stick); `LacrosseHelmetPreview = 0` disables the fitted helmet for either authored player; `LacrosseAuthoredPlayerPreview = 0` restores all primitive athletes. Missing meshes or required rig markers leave legacy visuals intact. The original field stick and ball preview is unaffected.
+- Validation: Blender export, source markers and packed geometry bounds/index ranges checked; **Unity compilation, visual fit, goalie animations, pocket/ball clearance and frame rate not verified**. Test practice and a full 6v6 in both camera modes, watch both handed goalies in idle, high/low saves and clears, then check zero Console errors/warnings before merging. Compare to the approved turnarounds; verify the close cage, head/neck fit and the chest protector under stretched arms. No changes to `Assets/Scripts/`.
+
