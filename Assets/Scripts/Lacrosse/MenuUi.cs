@@ -145,7 +145,7 @@ namespace Crosse
             "Stick check: R1 or Triangle",
             "Sticks up / screen / bounce shot: L1",
             "Dash: Cross (with the ball: push sideways = split dodge, back = roll dodge)",
-            "Face-off: Cross on the whistle        Fake: Circle        Switch hands: L3 / R3",
+            "Face-off: after the whistle, Cross to stop the marker (mash if close), left stick to aim        Fake: Circle        Switch hands: L3 / R3",
             "Pause: Options or Share" };
         static readonly string[] KeyControls = {
             "Move: W A S D        Aim passes: mouse",
@@ -156,7 +156,7 @@ namespace Crosse
             "Stick check: F",
             "Sticks up / screen / bounce shot: V",
             "Dash: Space (with the ball: push sideways = split dodge, back = roll dodge)",
-            "Face-off: Space on the whistle        Fake: G        Switch hands: E",
+            "Face-off: after the whistle, Space to stop the marker (mash if close), W A S D to aim        Fake: G        Switch hands: E",
             "Pause: Esc or P" };
 
         public static string[] ControlLines { get { return Gamepad.current != null ? PadControls : KeyControls; } }

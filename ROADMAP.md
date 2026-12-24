@@ -6,7 +6,7 @@ Field, goals, shooting, passing, checks, basic goalie/bot/face-off prototypes, s
 ## Milestone 2: depth (in progress)
 - Team defense with slides and rotation (built, needs play-testing)
 - Screens and pick-and-rolls (prototype built; reopened for rework and play-testing)
-- Competitive face-offs (basic restart built; skill-based possession contest planned)
+- Competitive face-offs (clamp, scrum and rake contest built, needs play-testing; wing play planned)
 - Goalie AI and guard technique (prototype built; reopened for rework and play-testing)
 - Confirm open bugs: repeated goal after face-off, out-of-bounds whistle, input error fix
 

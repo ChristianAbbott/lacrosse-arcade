@@ -6,6 +6,12 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Owner-approved narrower channeled mesh pocket and three arched woven shooting strings now replace the baked field stick in the existing `StickFitV4.bytes` resource for matches and the gear preview. Same head/shaft bounds and pocket anchor; no gameplay code, goalie stick or ball changes. Blender and binary-format validation complete; live Unity import, appearance and performance review pending. Future cosmetic row selection and rear profile refinement remain planned.
 
 
+## Face-off contest (2026-12-23, not yet played in Unity)
+
+- After the whistle: stop a sweeping marker closest to the middle of a bar to win the clamp; a close clamp becomes a 1.5 s mash; the winner aims the ball with the left stick. Replaces "press first".
+- Only pressing before the whistle is a violation. You take the draw with the player you control.
+- Feel numbers are at the top of `FaceOff.cs`.
+
 ## Yard sale off stick checks (2026-12-23)
 
 - A landed stick check can knock the stick out of the carrier's hands (22%, 35% from a set stance). Big hits still can, as before.

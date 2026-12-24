@@ -798,7 +798,7 @@ namespace Crosse
             smallStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
         }
 
-        static void Shadowed(Rect r, string text, GUIStyle s, Color c)
+        internal static void Shadowed(Rect r, string text, GUIStyle s, Color c)
         {
             GUI.color = new Color(0f, 0f, 0f, 0.6f * c.a);
             GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), text, s);
@@ -902,8 +902,7 @@ namespace Crosse
                     Shadowed(new Rect(0f, h * 0.28f, w, h * 0.3f), banner, bigStyle, new Color(1f, 1f, 1f, alpha));
             }
 
-            if (!Sim && !Practice && phase == Phase.Countdown)
-                Shadowed(new Rect(0f, h * 0.58f, w, h / 30f), "FACE-OFF   press on the whistle, not before", smallStyle, new Color(1f, 1f, 1f, 0.85f));
+            if (!Practice && !Paused && phase == Phase.Countdown) faceOff.Draw(w, h, smallStyle);
 
             // pop-up for big hits / yard sales
             if (Time.time < flashUntil)

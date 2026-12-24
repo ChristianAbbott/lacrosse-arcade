@@ -72,7 +72,11 @@ More angles (sideline, top-down) were considered and can be added later.
 
 ## Dodges, face-offs, penalties (2026-12-23, not yet played)
 - Carrier move on Cross: ahead = burst, sideways = split (stick swaps to that side), back = roll (stick checks miss during the spin).
-- Face-off: one player per team; fastest press after the whistle rakes the ball to their side. Early press gives the other team the ball.
+- Face-off: one player per team, and you take it with the player you control. Pressing before the whistle gives the other team the ball. After it:
+  1. **Clamp:** a marker sweeps over a bar and back. One press each (Cross / Space); closest to the middle wins.
+  2. **Scrum, only if the clamp is close:** both mash the same button for 1.5 s; most taps wins.
+  3. **Rake:** the winner points the left stick to choose where the ball goes (no input: back toward his own end).
+  Bots clamp truer and mash faster on harder settings.
 - Penalties are arcade length (15 to 20 s, releasable). At most one man in the box per team (two at 5v5 and 6v6). Real PLL times are 30 s for technicals and 1 to 3 minutes for personal fouls.
 
 ## Stick poses

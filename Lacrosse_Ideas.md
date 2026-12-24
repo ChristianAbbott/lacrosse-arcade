@@ -14,7 +14,7 @@ Add to this list whenever you think of something. Mark things done by moving the
 Includes new ideas and implemented prototypes that still need work.
 
 ### Field and rules
-- [ ] **Competitive face-offs (rework):** a basic face-off restart exists, but the two players do not yet meaningfully battle for possession. Design a responsive, skill-based contest inspired by real lacrosse (clamp, counter, rake and release, simplified for controller play), with wing players reacting to loose balls. Play-test fairness, timing and possession outcomes.
+- [~] **Competitive face-offs (rework):** (first version built 2026-12-23: clamp bar, scrum, rake; needs play-testing, wing play still to do) a basic face-off restart exists, but the two players do not yet meaningfully battle for possession. Design a responsive, skill-based contest inspired by real lacrosse (clamp, counter, rake and release, simplified for controller play), with wing players reacting to loose balls. Play-test fairness, timing and possession outcomes.
 
 ### Offense
 - [ ] **Right-stick dodges and fakes:** split, face, roll, bull, swim dodges, an L1 modifier, combos, fake taps, and bots that react to them.
@@ -27,7 +27,7 @@ Includes new ideas and implemented prototypes that still need work.
 - [ ] **Shot variety:** more shot types beyond overhand, quick stick and bounce (for example sidearm and underhand), each with its own wind-up and accuracy.
 
 ### Game flow and realism (suggested 2026-12-17)
-- [ ] **Face-off battle:** a short timing / button-tap mini-game, with wing players running for the ground ball. Today the ball is just dropped.
+- [~] **Face-off battle:** (contest built, see "Competitive face-offs"; wings still to do) a short timing / button-tap mini-game, with wing players running for the ground ball. Today the ball is just dropped.
 - [~] **Clears and rides:** (first version built on the integration branch, untested; tune with the sim)  after a save the goalie outlets, the team pushes up the field, and the other team rides them. Pairs with fast breaks and the goalie outlet below.
 - [ ] **Penalties and man-up:** a foul sends a player off for a short time and the other team plays a man up. Includes the 4-man wheel set. Check penalty times, shot clock and other rule numbers against the real PLL rulebook before copying them (our 30 s shot clock is an arcade shortcut).
 - [ ] **Play behind the net (X):** the carrier can go behind the goal, run an X attack or wrap around. Needs the net and posts to block passes and shots.
