@@ -181,6 +181,7 @@ namespace Crosse
             dashReadyAt = Time.time + 1.5f;
             dashIsDodge = false;
             dashHit = false;
+            if (Time.time < coastUntil) coastUntil = Mathf.Max(coastUntil, dashUntil); // a check out of a sprint hits at sprint speed
             if (HasBall) BeatNearbyDefenders(dashDir);
         }
 

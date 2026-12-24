@@ -20,6 +20,9 @@ namespace Crosse
         const float DigEvery = 20f;           // how often a team's bot sells out on the carrier
         float digUntil, digAt = -100f;
 
+        const float CoastSecs = 0.4f;        // after letting go he still has that speed this long, so a tap check lands with it
+        float coastMul = 1f, coastUntil;
+
         public float stamina = 1f;
         float sprintBuild, tiredUntil, refillAt;
         bool wantSprint, winded;             // winded = ran dry and has not got SprintAgainAt back yet
@@ -33,7 +36,8 @@ namespace Crosse
             get
             {
                 if (Gassed) return TiredSpeed;
-                return Sprinting ? 1f + Mathf.Lerp(SprintBoostStart, SprintBoostTop, sprintBuild) : 1f;
+                if (Sprinting) return 1f + Mathf.Lerp(SprintBoostStart, SprintBoostTop, sprintBuild);
+                return Time.time < coastUntil ? coastMul : 1f;
             }
         }
 
@@ -58,6 +62,7 @@ namespace Crosse
             }
             else
             {
+                if (Sprinting) { coastMul = SprintMul; coastUntil = Time.time + CoastSecs; }
                 sprintBuild = 0f;
                 if (Time.time >= refillAt) stamina = Mathf.Min(1f, stamina + dt / StaminaRefill);
                 if (winded && stamina >= SprintAgainAt) winded = false;
@@ -69,7 +74,7 @@ namespace Crosse
         {
             stamina = 1f;
             digUntil = 0f;
-            sprintBuild = tiredUntil = 0f;
+            sprintBuild = tiredUntil = coastUntil = 0f;
             wantSprint = winded = false;
             ShowTired();
         }

@@ -4,6 +4,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 
 ## 2026-12-24 · Knockdowns match the new speeds (not yet run in Unity)
 - A knockdown now starts at a hit of 9.5 m/s (was 14), so a sprinting check can flatten someone; hardest hit 19 (was 24).
+- Sprint speed carries for 0.4 s after letting go, so a tap check out of a sprint hits at that speed.
 
 ## 2026-12-24 · Sprint tuning (not yet run in Unity)
 - Sprint reaches top speed in 0.9 s (was 2 s); a full tank lasts 3 s (was 4.5 s). Refill and the gassed penalty are unchanged.
