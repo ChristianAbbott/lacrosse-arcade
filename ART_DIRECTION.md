@@ -1,9 +1,22 @@
 # Art direction
 
-Status: **Approved field player, fitted helmet V1, stick V6 and Woodland Field V2; combined runtime preview; V6 run/sprint and fluid transition test branch pending Unity review.** The original code-built visuals remain the fallback.
+The playtest art uses the toon player, fitted helmet, V6 field stick and Woodland Field V2. The V7 forward cycles, closed gloves and goalie additions await Unity review. Earlier animation versions remain available for comparison.
 
-## Loading screen (2026-12-23)
-Woodland lacrosse field background, bold white and lime-green branding, dark translucent bottom panel, lime-green progress bar. Drop finished art into `Assets/Art/Resources/Art/Loading`: `Background.png` (16:9, currently a placeholder), `Logo.png` (transparent), `BarTrack.png`, `BarFill.png`. No code change needed.
+## Loading screen · 2026-12-24
+
+The background and white/lime crossed-stick logo are separate textures in `Assets/Art/Resources/Art/Loading`. The existing screen crops the landscape, fits the transparent logo and draws the dark bottom panel, rotating tips and real progress. Keep text and the progress percentage out of the background. The bar track stretches across the panel and the fill reveals from the left.
+
+## Movement and equipment · 2026-12-24
+
+- `ForwardV7.json` supplies the run and sprint. The 5.35 m/s run takes 0.45 s for two steps. The 7.8 m/s sprint takes 0.42 s and covers 3.276 m per cycle. Use measured forward displacement to advance both. Preserve the V6 ready stance and shuffle. Explicit `LacrosseAuthoredLocomotionVersion` values 1, 2 and 6 select the older sets. The default is now 7.
+- The field model uses the closed grip on the fitted shaft with the existing glove palette. Dropped sticks and unavailable equipment revert to the original open gloves. Goalies and the gear preview retain their previous models. The art driver reads the stick and never moves the gameplay pocket or ball.
+- `FieldStickV3.json` and the `FieldStickV3` component expose five approved motion studies at 60 Hz. Source frames are zero-based within each clip. The two-hand cradle, one-hand sprint and feed loop over 32, 26 and 44 frames. Quick and full shots clamp over 56 and 112 frames, with reference releases at 22 and 52. Use the actual release event for gameplay. Source positions are in metres in a level player frame, with +Z forward. The sampler reflects physical left-handed play.
+- Claude owns the selection and timing of these poses. Cache the component on the dressed player, call `TrySample` with the chosen motion, fractional frame and handedness, and call `Present` on the result before the visual LateUpdate. Only submit the sprint when its free hand is appropriate. The default is two live grips. Neither the sampler nor the art driver changes the stick target or game controls.
+- `HighHip.json` complements the four V1 goalie saves. Use `HighStick` or `HighOff` for a high shot from set, and `HipStick` or `HipOff` for a hip-height shot. The respective contact samples are 19, 23, 20 and 24 at 50 Hz. Claude chooses the variant at the goalie commitment point and passes the physical side and time until interception to `Begin`. Keep separate low-to-high rebound and bounce responses.
+
+### Review still required
+
+Test in 6000.7.0f1 with zero Console errors and warnings. Check match start, rematch and tips, both camera modes, 5.35 and 7.8 m/s straight travel, starts, cuts, stops, dash, shuffle, knockdown, a dropped stick, hand swaps, gear tint and two-hand shot contact. The motion handoff needs testing on both physical sides after the gameplay calls are connected. Earlier entries below describe the historical prototypes.
 
 ## Current look (code-built)
 - Players: helmet with cage, shoulder pads, shorts, socks, cleats, gloves. Blue team (human) and orange team.

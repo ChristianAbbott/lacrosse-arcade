@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-24 · Playtest art and movement (Unity review pending)
+
+- Replaced the loading background and added a transparent logo and progress textures. Loading logic, bottom panel and tips are unchanged.
+- Added V7 forward cycles with a narrower knee track and distance-driven sprint at 7.8 m/s. V6 shuffle, ready stance and prior version options remain available.
+- Fitted closed field gloves to the stick and included five approved stick motion references. Added stick-side and off-side variants for high saves from set and hip saves without renumbering V1. Claude still needs to wire shot, carry and goalie selection to gameplay. No gameplay scripts changed.
+
 ## Four compile warnings cleared (2026-12-24, not yet run in Unity)
 - HudMarkers and the goalie save poses are marked to keep their stored data. One line each, including one in an art file (GoalieSaveV1.cs), no change in play.
 
