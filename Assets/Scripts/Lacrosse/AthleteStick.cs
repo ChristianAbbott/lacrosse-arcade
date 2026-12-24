@@ -158,6 +158,7 @@ namespace Crosse
             if (PoseCarryShoot(dt, speed)) { ApplyStick(); return; }
 
             float ease = 1f - Mathf.Exp(-rate * dt);
+            ease *= Mathf.Clamp01((Time.time - leftV41At) / 0.08f); // get going out of a V4.1 carry instead of jumping
             stickC = Vector3.Lerp(stickC, c, ease);
             stickD = Vector3.Slerp(stickD, d.normalized, ease);
             stickRoll = Mathf.Lerp(stickRoll, roll, ease);

@@ -72,8 +72,8 @@ namespace Crosse
             if (isGoalie || b.holder != this) return;
             float up, side, ahead;
             ReleaseSpot(shot ? release : ShotRelease.Overhand, out up, out side, out ahead);
-            Vector3 from;
-            if (!shot || !AuthoredRelease(out from)) from = Pos + Vector3.up * up + StickSide * side + dirH * ahead;
+            Vector3 from = Pos + Vector3.up * up + StickSide * side + dirH * ahead;
+            if (shot) AuthoredRelease(from, out from);
             Vector3 aimAt = Pos + dirH * targetDist;
             Vector3 line = new Vector3(aimAt.x - from.x, 0f, aimAt.z - from.z);
             if (targetDist > 1.5f && line.sqrMagnitude > 0.25f) { targetDist = line.magnitude; dirH = line / targetDist; }

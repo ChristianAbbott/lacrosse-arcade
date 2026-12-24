@@ -612,7 +612,10 @@ namespace Crosse
             if (ShotFacing(out Vector3 cage)) look = cage;
             if (look.sqrMagnitude < 0.001f) look = facing;
             Quaternion t = Quaternion.LookRotation(new Vector3(look.x, 0f, look.z));
-            yawRot = Quaternion.Slerp(yawRot, t, 1f - Mathf.Exp(-18f * dt));
+            float turn = 1f - Mathf.Exp(-18f * dt);
+            // square to the cage by the time the ball leaves, however far round he had to come
+            if (v41Shooting && HasBall && (pendingThrow || shotPhase == ShotPhase.Aiming)) turn = Mathf.Max(turn, dt / (ShotLeavesIn + dt));
+            yawRot = Quaternion.Slerp(yawRot, t, turn);
 
             // fall over (fast) when knocked down, get back up (slower) afterwards
             float target = Time.time < knockdownUntil && !tumble.Active ? 1f : 0f; // (the loose body does it when there is one)

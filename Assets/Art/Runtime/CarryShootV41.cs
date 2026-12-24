@@ -88,12 +88,12 @@ namespace Crosse
         }
 
         /// <summary>The frame a clip is on for this mix.</summary>
-        float FrameOf(in Mix m, int clip)
+        float FrameOf(in Mix m, int clip, bool left)
         {
             if (clip == 0) return m.idleTime * 60f;
             if (clip >= Carries) return m.shotFrame;
             // the moving carries keep time with the feet; a lefty's cradle is the mirror image, half a cycle on
-            return (m.step + (m.hand < 0f ? .5f : 0f)) * library.clips[clip].count;
+            return (m.step + (left ? .5f : 0f)) * library.clips[clip].count;
         }
 
         // ---------------------------------------------------------------- stick and arms
@@ -143,14 +143,15 @@ namespace Crosse
         public FieldStickV3.Sample StickPose(in Mix m)
         {
             Pose p = default;
-            float sum = 0f;
+            float sum = 0f, left = Mathf.Clamp01((1f - m.hand) * .5f);
             if (m.shot < 1f)
                 for (int i = 0; i < Carries; i++)
                 {
                     float w = m.Carry(i);
                     if (w <= .0001f) continue;
                     sum += w;
-                    Pose q = At(i, FrameOf(m, i));
+                    Pose q = At(i, FrameOf(m, i, left >= 1f));
+                    if (left > 0f && left < 1f) q = Lerp(q, At(i, FrameOf(m, i, true)), left); // changing hands
                     p = sum <= w ? q : Lerp(p, q, w / sum);
                 }
             if (m.shot > 0f || sum <= 0f)
@@ -163,11 +164,13 @@ namespace Crosse
             // the bottom hand comes off only for the sprint, and slides back to the shaft in a wind-up
             float off = Mathf.SmoothStep(0f, 1f, m.sprint * (1f - m.shot));
             Vector3 grip = p.pocket - shaft * p.guideDepth;
+            // on its way between the stick and the running arm the hand goes round the hip, not through it
+            Vector3 round = new Vector3(-.08f, 0f, .05f) * (4f * off * (1f - off));
             return new FieldStickV3.Sample
             {
                 pocket = p.pocket, shaft = shaft, face = p.turn * Vector3.up,
-                top = p.pocket - shaft * p.topDepth, guide = off > 0f ? Vector3.Lerp(grip, p.guide, off) : grip,
-                topElbow = p.topElbow, guideElbow = p.guideElbow, topWrist = p.topWrist, guideWrist = p.guideWrist,
+                top = p.pocket - shaft * p.topDepth, guide = off > 0f ? Vector3.Lerp(grip, p.guide, off) + round : grip,
+                topElbow = p.topElbow, guideElbow = p.guideElbow + round, topWrist = p.topWrist, guideWrist = p.guideWrist + round,
                 topPalm = p.topPalm.normalized, guidePalm = p.guidePalm.normalized,
                 freeGuide = off > .02f, handBack = m.shot > 0f, rightHanded = true
             };
@@ -189,11 +192,11 @@ namespace Crosse
         /// V7 cycle for the moving clips. sourceSide is -1 when the rig's R bones are on the player's left.</summary>
         internal void Body(in Mix m, Clip clip, int bone, float sourceSide, out Vector3 p, out Quaternion q)
         {
-            float frame = FrameOf(m, (int)clip), left = Mathf.Clamp01((1f - m.hand) * .5f);
+            float left = Mathf.Clamp01((1f - m.hand) * .5f);
             p = Vector3.zero; q = Quaternion.identity;
-            if (left < 1f) Read((int)clip, frame, bone, sourceSide, false, out p, out q);
+            if (left < 1f) Read((int)clip, FrameOf(m, (int)clip, false), bone, sourceSide, false, out p, out q);
             if (left <= 0f) return;
-            Read((int)clip, frame, bone, sourceSide, true, out var lp, out var lq);
+            Read((int)clip, FrameOf(m, (int)clip, true), bone, sourceSide, true, out var lp, out var lq);
             if (left >= 1f) { p = lp; q = lq; return; }
             p = Vector3.Lerp(p, lp, left);
             q = Quaternion.Slerp(q, lq, left);

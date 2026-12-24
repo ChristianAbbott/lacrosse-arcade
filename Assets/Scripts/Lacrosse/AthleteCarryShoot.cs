@@ -32,7 +32,7 @@ namespace Crosse
         Vector3 shotLook = Vector3.forward;
         float level;                   // 1 = the stick is posed in the level frame the clips were made in, 0 = on the leaning body
         Vector3 enterC, enterD = Vector3.up;
-        float enterRoll, enterAt = -9f, enterSecs = 0.14f;
+        float enterRoll, enterAt = -9f, enterSecs = 0.14f, leftV41At = -9f;
 
         /// <summary>Where he stands, raised with him in a jump. The authored poses are measured from here.</summary>
         public Vector3 Ground { get { return transform.position + Vector3.up * (JumpHeight * JumpT); } }
@@ -78,7 +78,8 @@ namespace Crosse
             bool ownShot = release == ShotRelease.Sidearm || release == ShotRelease.BetweenLegs; // these keep their own poses
             bool winding = !busy && !ownShot && shotPhase != ShotPhase.None;
             bool throwing = !busy && !ownShot && pendingThrow && pKind == Ball.ThrowKind.Shot;
-            bool following = !busy && !stance && !sticksUp && FollowingShot;
+            // L1 is still down after a bounce shot: finish the swing before the stick goes up
+            bool following = !busy && !stance && (!sticksUp || Time.time - v41ReleaseAt < LookAfterShot) && FollowingShot;
             bool carrying = !busy && !winding && !pendingThrow && HasBall && !stance && !DragShowing && !FaceDodging && !Spinning
                             && Time.time >= pressuredUntil && Time.time - pickupTime >= 0.18f;
 
@@ -148,6 +149,7 @@ namespace Crosse
             v41On = shooting || carrying;
             v41Shooting = shooting;
             level = Mathf.MoveTowards(level, v41On ? 1f : 0f, dt / 0.1f);
+            if (was && !v41On) leftV41At = Time.time - dt;
             if (!v41On) return false;
 
             if (!was)
@@ -176,11 +178,19 @@ namespace Crosse
             float roll = Vector3.SignedAngle(face, Vector3.ProjectOnPlane(v41Sample.face, d), d);
             if (k < 1f)
             {
-                c = Vector3.Lerp(enterC, c, k);
+                c = AroundBody(enterC, c, k);
                 d = Vector3.Slerp(enterD, d, k);
                 roll = Mathf.LerpAngle(enterRoll, roll, k);
             }
             stickC = c; stickD = d.normalized; stickRoll = roll;
+        }
+
+        /// <summary>From one stick spot to another by way of his front, not straight through his chest.</summary>
+        static Vector3 AroundBody(Vector3 a, Vector3 b, float k)
+        {
+            float turn = Mathf.Lerp(Mathf.Atan2(a.x, a.z), Mathf.Atan2(b.x, b.z), k);
+            float far = Mathf.Lerp(new Vector2(a.x, a.z).magnitude, new Vector2(b.x, b.z).magnitude, k);
+            return new Vector3(Mathf.Sin(turn) * far, Mathf.Lerp(a.y, b.y, k), Mathf.Cos(turn) * far);
         }
 
         /// <summary>The body driver reads the mix even while it is fading out, so this goes in every frame.</summary>
@@ -200,10 +210,10 @@ namespace Crosse
             return f.sqrMagnitude > 0.001f ? Quaternion.LookRotation(f) : yawRot;
         }
 
-        /// <summary>A shot that V4.1 shows leaves from the authored pocket, on frame 52. False = use the plain release spot.</summary>
-        bool AuthoredRelease(out Vector3 from)
+        /// <summary>A shot that V4.1 shows leaves from the authored pocket, on frame 52. False = the plain release spot.</summary>
+        bool AuthoredRelease(Vector3 plain, out Vector3 from)
         {
-            from = Vector3.zero;
+            from = plain;
             if (carryShoot == null || isGoalie || !hasStick || release == ShotRelease.Sidearm || release == ShotRelease.BetweenLegs) return false;
             CarryShootV41.Mix m = mix;
             m.shot = 1f;
@@ -211,11 +221,20 @@ namespace Crosse
             Vector3 p = carryShoot.StickPose(m).pocket;
             p.x *= handT >= 0f ? 1f : -1f;
             from = Ground + LevelYaw() * p;
-            // the pocket is out in front of him by then: a defender pressed up against him is still in the way of the ball
-            Vector3 end = new Vector3(from.x, Pos.y, from.z);
-            foreach (var o in match.athletes)
-                if (o.team != team && !o.Out && DistToSegment(o.Pos, Pos, end) < 0.6f) return false;
-            return true;
+            // the pocket is out in front of him by then: a defender pressed up against him is still in the way
+            // of the ball, so it leaves from as far along as there is room for
+            Vector3 full = from;
+            for (float reach = 1f; reach > 0.1f; reach -= 0.2f)
+            {
+                from = Vector3.Lerp(plain, full, reach);
+                Vector3 end = new Vector3(from.x, Pos.y, from.z);
+                bool clear = true;
+                foreach (var o in match.athletes)
+                    if (o.team != team && !o.Out && DistToSegment(o.Pos, Pos, end) < 0.6f) { clear = false; break; }
+                if (clear) return true;
+            }
+            from = plain;
+            return false;
         }
 
         /// <summary>The ball has just left on a shot V4.1 shows: put the stick on frame 52 in this same frame and follow through.</summary>
