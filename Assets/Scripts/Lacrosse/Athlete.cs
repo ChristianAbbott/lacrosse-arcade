@@ -625,7 +625,9 @@ namespace Crosse
             Quaternion spin = Spinning ? Quaternion.AngleAxis(360f * spinSign * Mathf.Clamp01((Time.time - spinFrom) / SpinSecs), Vector3.up) : Quaternion.identity;
             Quaternion reach = Quaternion.AngleAxis(-15f * saveSide, Vector3.forward);
             if (drawSet) lean = Quaternion.AngleAxis(34f, Vector3.right);
-            facingRoot.rotation = fall * yawRot * spin * reach * twist * lean;
+            // shoulders: round with a face dodge, and into the defender while protecting
+            Quaternion shoulders = Quaternion.AngleAxis(ProtectTurn(dt) - FaceTurn * FaceSweep * (handT >= 0f ? 1f : -1f), Vector3.up);
+            facingRoot.rotation = fall * yawRot * shoulders * spin * reach * twist * lean;
             float drop = drawSet ? 0.28f : 0.3f * Mathf.Max(0f, saveLow) - 0.1f * Mathf.Max(0f, -saveLow);
             facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance
         }

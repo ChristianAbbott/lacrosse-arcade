@@ -11,12 +11,14 @@ namespace Crosse
     public partial class Athlete
     {
         // ---- feel
-        const float FaceSecs = 0.34f;       // the stick is across the face this long
+        const float FaceSecs = 0.46f;       // the whole sweep across the face and back
         const float DragSecs = 0.55f;       // toe drag: checks that land in this window miss
-        const float DragShow = 0.16f;       // the first part of it, when the stick is shown to the defender
+        const float DragPoseSecs = 0.75f;   // reach, drag, pull back up: the stick takes this long
         const float FakeChain = 0.8f;       // after a shot fake a dodge is ready at once, and works better, for this long
         const float AirSecs = 0.6f, JumpShootBy = 0.3f, JumpRelease = 0.46f, JumpHeight = 0.7f;
         const float TrickRange = 9f, TrickAimSecs = 0.28f;
+        const float ProtectTurnMax = 75f, ProtectTurnRate = 240f; // shoulder defend: how far and how fast the body turns
+        const float FaceTurn = 30f;         // shoulders turn with a face dodge, degrees
         const float ProtectCover = 0.25f;   // how far round toward the stick side the body covers (-0.3 normally)
 
         /// <summary>How the ball leaves the stick. Each starts at a different height, which is what the keeper has to read.</summary>
@@ -32,6 +34,10 @@ namespace Crosse
 
         public bool FaceDodging { get { return Time.time < faceFrom + FaceSecs; } }
         public bool ToeDragging { get { return Time.time < dragFrom + DragSecs; } }
+        // the stick animation of a toe drag runs on a little after checks stop missing
+        bool DragShowing { get { return Time.time < dragFrom + DragPoseSecs; } }
+        // 0 at both ends of a face dodge, 1 with the stick right across
+        float FaceSweep { get { return FaceDodging ? Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.time - faceFrom) / FaceSecs)) : 0f; } }
         public bool Airborne { get { return Time.time < jumpFrom + AirSecs; } }
         /// <summary>Holding L2 with the ball: the body is between the stick and the defender. No shooting until it is let go.</summary>
         public bool Protecting { get { return stance && HasBall && isControlled && shotPhase == ShotPhase.None; } }
@@ -43,6 +49,61 @@ namespace Crosse
 
         /// <summary>Which side a check has to come from to reach the stick: pulled across the face, it is on the other side.</summary>
         Vector3 ExposedSide { get { return FaceDodging ? -StickSide : StickSide; } }
+
+        // ---------------------------------------------------------------- how the moves look
+
+        float protectYaw; // extra body turn while protecting, degrees
+
+        /// <summary>
+        /// Shoulder defend: turn the off-stick shoulder into the nearest defender so the stick is on the far side.
+        /// The turn is capped and takes a moment, so a defender who gets round behind it can still reach the stick.
+        /// </summary>
+        float ProtectTurn(float dt)
+        {
+            float want = 0f;
+            if (Protecting)
+            {
+                Vector3 toD = Vector3.zero;
+                float best = 4.5f;
+                foreach (var o in match.athletes)
+                {
+                    if (o.team == team || o.isGoalie || o.Out) continue;
+                    Vector3 to = o.Pos - Pos;
+                    to.y = 0f;
+                    float d = to.magnitude;
+                    if (d < best && d > 0.01f) { best = d; toD = to / d; }
+                }
+                if (toD != Vector3.zero)
+                {
+                    Vector3 right = -toD * (rightHanded ? 1f : -1f);
+                    Vector3 fwd = Vector3.Cross(right, Vector3.up);
+                    want = Mathf.Clamp(Vector3.SignedAngle(yawRot * Vector3.forward, fwd, Vector3.up), -ProtectTurnMax, ProtectTurnMax);
+                }
+            }
+            protectYaw = Mathf.MoveTowards(protectYaw, want, ProtectTurnRate * dt);
+            return protectYaw;
+        }
+
+        /// <summary>Toe drag: out in front, low, dragged back and out to the side, then pulled up into the cradle.</summary>
+        void ToeDragPose(Vector3 cradleC, Vector3 cradleD, out Vector3 c, out Vector3 d)
+        {
+            float t = Time.time - dragFrom;
+            Vector3 reachC = new Vector3(0.3f, 1.06f, 0.74f), reachD = new Vector3(0.05f, 0.12f, 0.99f);
+            Vector3 dragC = new Vector3(0.54f, 1.02f, 0.18f), dragD = new Vector3(0.6f, 0.12f, 0.79f);
+            Vector3 pullC = new Vector3(0.5f, 1.24f, -0.06f), pullD = new Vector3(0.38f, 0.8f, -0.46f);
+            if (t < 0.22f) Blend(cradleC, cradleD, reachC, reachD, t / 0.22f, out c, out d);
+            else if (t < 0.45f) Blend(reachC, reachD, dragC, dragD, (t - 0.22f) / 0.23f, out c, out d);
+            else if (t < 0.62f) Blend(dragC, dragD, pullC, pullD, (t - 0.45f) / 0.17f, out c, out d);
+            else Blend(pullC, pullD, cradleC, cradleD, (t - 0.62f) / (DragPoseSecs - 0.62f), out c, out d);
+        }
+
+        static void Blend(Vector3 c0, Vector3 d0, Vector3 c1, Vector3 d1, float t, out Vector3 c, out Vector3 d)
+        {
+            t = Mathf.Clamp01(t);
+            t = t * t * (3f - 2f * t); // ease in and out
+            c = Vector3.Lerp(c0, c1, t);
+            d = Vector3.Slerp(d0.normalized, d1.normalized, t);
+        }
 
         // ---------------------------------------------------------------- stick moves (L1 + right stick)
 

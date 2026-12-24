@@ -6,6 +6,12 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Owner-approved narrower channeled mesh pocket and three arched woven shooting strings now replace the baked field stick in the existing `StickFitV4.bytes` resource for matches and the gear preview. Same head/shaft bounds and pocket anchor; no gameplay code, goalie stick or ball changes. Blender and binary-format validation complete; live Unity import, appearance and performance review pending. Future cosmetic row selection and rear profile refinement remain planned.
 
 
+## Smoother face dodge, toe drag and shoulder defend (2026-12-23, from play test, not yet played)
+
+- Face dodge is one sweep over and back (0.46 s) with the shoulders turning along.
+- Toe drag reaches out, drags low, pulls back up (0.75 s). Checks still miss for the same 0.55 s.
+- L2 with the ball turns the off-stick shoulder into the nearest defender (up to 75 degrees, takes a moment).
+
 ## Stick moves and shot types (2026-12-23, not yet played in Unity)
 
 - **Hold L1 with the ball, right stick = stick moves:** forward = face dodge, side = split dodge, back corner = roll dodge, straight back = toe drag. L1 + R3 within 9 m = between-the-legs shot. The camera does not turn while L1 is held with the ball. Keyboard: V + arrow keys, V + E.

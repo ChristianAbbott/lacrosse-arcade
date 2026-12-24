@@ -79,17 +79,18 @@ namespace Crosse
                 c = new Vector3(-0.14f, 1.08f, 0.48f); d = new Vector3(-0.62f, -0.3f, 0.72f); // follow through across the body
                 rate = 16f;
             }
-            else if (HasBall && ToeDragging)
+            else if (HasBall && DragShowing)
             {
-                // show it out in front, then snatch it back past the hip
-                if (Time.time - dragFrom < DragShow) { c = new Vector3(0.3f, 1.08f, 0.72f); d = new Vector3(0.05f, 0.3f, 0.95f); }
-                else { c = new Vector3(0.5f, 1.2f, -0.08f); d = new Vector3(0.4f, 0.75f, -0.52f); }
-                rate = 26f;
+                ToeDragPose(cradleC, cradleD, out c, out d);
+                rate = 30f;
             }
             else if (HasBall && FaceDodging)
             {
-                c = new Vector3(-0.24f, 1.44f, 0.24f); d = new Vector3(-0.3f, 0.94f, 0.12f); // across the face, same hands
-                rate = 26f;
+                // one sweep across the face and back, same hands, up and over rather than straight through
+                float w = FaceSweep;
+                c = Vector3.Lerp(cradleC, new Vector3(-0.22f, 1.46f, 0.3f), w) + Vector3.up * (0.08f * w);
+                d = Vector3.Slerp(cradleD.normalized, new Vector3(-0.34f, 0.93f, 0.14f).normalized, w);
+                rate = 30f;
             }
             else if (HasBall && stance)
             {
