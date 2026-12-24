@@ -2,6 +2,14 @@
 
 The playtest art uses the toon player, fitted helmet, V6 field stick and Woodland Field V2. The V7 forward cycles, closed gloves and goalie additions await Unity review. Earlier animation versions remain available for comparison.
 
+## Carries and shots V4.1 (approved, 2026-12-24)
+
+- Source: `ArtSource/Carry_Shoot_V4_1.blend`, approved by the owner. Rebuild `Assets/Art/Resources/Art/CarryShootV41.json` with `ArtSource/ExportCarryShootV41.py`. Edit the Blender file, not the JSON.
+- Six clips at 60 fps: `Idle` (52 frames), `Run` (26), `High` (34), `Sprint` (26), and the shots `Drive` (on the run) and `Plant` (feet set), 108 frames each. In both shots the ball leaves on frame 52.
+- The hips lead the shoulders: hips start to unwind at frame 39, shoulders at 44. The V4.1 hip and shoulder rotation is baked in as authored; the game adds no twist of its own.
+- `CarryShootV41` samples the stick, hands, elbows and body and mirrors them for a lefty. `FieldPlayerLocomotion` lays the hips, chest and head over the V7 stride. V7 still drives the feet from distance covered; only the standing carry and the planted shot use their own feet. When the run and the shot point different ways, the feet follow the run and the chest stays on the cage.
+- The stick, the ball and the grips use the authored pocket. If the asset is missing the game falls back to `FieldStickV3`, which still supplies the passing motion.
+
 ## Loading screen · 2026-12-24
 
 The background and white/lime crossed-stick logo are separate textures in `Assets/Art/Resources/Art/Loading`. The existing screen crops the landscape, fits the transparent logo and draws the dark bottom panel, rotating tips and real progress. Keep text and the progress percentage out of the background. The bar track stretches across the panel and the fill reveals from the left.

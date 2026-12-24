@@ -38,7 +38,8 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `RagdollBody` | The loose body itself: points and fixed-length links with their own gravity and grass, no rigidbodies |
 | `FlyingStick` | The throw of a knocked-out stick to the spot where it will lie |
 | `AthleteSprint` | Sprint, stamina and the gassed marker |
-| `AthleteMotion` | Picks which approved stick motion plays (cradle, sprint, feed, quick, full), moves the stick along it and hands it to `FieldStickV3`. Visual only |
+| `AthleteCarryShoot` | Picks the V4.1 carry and the frame of a shot, poses the stick, sets where an overhand shot leaves from, and submits it all to `CarryShootV41` for the body |
+| `AthleteMotion` | The passing motion (`FieldStickV3`), and the older carries and shots if the V4.1 art is missing. Visual only |
 | `FootDust` | Small dust puffs where a foot plants in a hard cut. Visual only |
 | `StickMarker` | Pulsing ring around a dropped stick |
 | `Editor/LacrosseMenu` | Menu items to open and play; `Editor/InputFocusFix` keeps input focus in the Game view |

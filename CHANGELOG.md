@@ -2,6 +2,15 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-24 · V4.1 cradles and shots (@@TEST@@)
+- Cradles from the approved V4.1 Blender file: regular when standing or slow, high at medium speed (2.2 to 5.2 m/s), regular at a full run, one hand only while the sprint button is down. The moving cradles keep time with the feet, and the ball stays still in the pocket.
+- Shots from V4.1: one with the feet set, one on the run, blended by speed. The body now winds up and turns with the stick, and the ball leaves the pocket on frame 52. Charge time, aim window, shot power and the quick stick are unchanged; a quick stick plays the last part of the motion.
+- You are no longer planted while you aim. You keep running the way you were going and the left stick places the shot. Let go of the left stick to stop and shoot planted.
+- A shot on the run misses by a little more than a planted one, by the existing rule for shooting while moving.
+- Overhand shots leave from the stick head, about 0.8 m farther forward and 0.4 m lower than before, unless a defender is right in front of you.
+- Passes, dodges, checks, protecting, sidearm and between-the-legs keep their own motions.
+- New files: AthleteCarryShoot.cs, CarryShootV41.cs, CarryShootV41.json, ExportCarryShootV41.py.
+
 ## 2026-12-24 · Sprint and stamina (not yet run in Unity)
 - Hold Cross (Space / Shift) to sprint: a little faster at once, up to 32% faster after 2 s. A full tank lasts 4.5 s and fills in 7 s.
 - Run it dry and you are gassed for 3 s: 60% speed, no sprint, a purple light blinking over your head and feet. Sprint again from 30%.

@@ -39,7 +39,10 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Sprint extra speed at first and at the top, and time to get there | `AthleteSprint.cs` | `SprintBoostStart =`, `SprintBuildSecs =` | 6% to 32%; 2 s |
 | Seconds of sprint in a tank, seconds to refill | `AthleteSprint.cs` | `SprintLasts =`, `StaminaRefill =` | 4.5, 7 |
 | How long and how slow when gassed | `AthleteSprint.cs` | `TiredSecs =` | 3 s at 60% |
-| Speeds for the high cradle | `AthleteMotion.cs` | `StillBelow =` | 1.2 to 5.2 m/s |
+| Speeds for the high cradle | `AthleteCarryShoot.cs` | `HighAbove =` | 2.2 to 5.2 m/s |
+| Speeds for the planted and the running shot | `AthleteCarryShoot.cs` | `PlantBelow =` | 1 and 3 m/s, blended between |
+| How long the follow-through lasts (charged, quick) | `AthleteCarryShoot.cs` | `FollowSecs =` | 0.62, 0.45 s |
+| How long you run on after a shot before the left stick steers again | `AthleteControl.cs` | `RunOnSecs =` | 0.25 s |
 | Bounce shot height and speed kept | `Ball.cs` | `BounceUp =` | 0.72, 0.88 |
 | How soon the goalie drops his stick for a bounce shot, picked per shot | `AthleteGoalie.cs` | `BounceDropSoonest =`, `BounceDropLatest =` | 0.22 to 0.26 s |
 | Extra time before he reads which side it comes up on | `AthleteGoalie.cs` | `BounceReadExtra =` | 0.12 s |
