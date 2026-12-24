@@ -12,8 +12,8 @@ namespace Crosse
         // ---------------------------------------------------------------- stick poses
 
         // the rig's authored shaft: its centre and its direction (butt to head), for a right-hand grip
-        static readonly Vector3 RigCentre = new Vector3(0.5f, 1.0f, 0.4f);
-        static readonly Vector3 RigShaft = new Vector3(0f, 0.574f, 0.819f);
+        internal static readonly Vector3 RigCentre = new Vector3(0.5f, 1.0f, 0.4f);
+        internal static readonly Vector3 RigShaft = new Vector3(0f, 0.574f, 0.819f);
 
         Vector3 stickC = new Vector3(0.14f, 1.08f, 0.38f);                 // shaft centre, body space, right-hand values
         Vector3 stickD = new Vector3(0.3f, 0.7f, 0.65f).normalized;        // shaft direction
@@ -310,6 +310,7 @@ namespace Crosse
             cantPickupUntil = 0f;
             protectedUntil = Time.time + 1.6f;
             RestoreStick();
+            CancelHit();
             if (match.ball.holder != this) match.ball.Pickup(this);
             pickupTime = Time.time;
             receivedFrom = null;

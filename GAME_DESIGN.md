@@ -101,6 +101,10 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 - Every skill has a counter (dodge vs slide, shot vs goalie angle, screen vs switch).
 - Numbers for tuning are in `Lacrosse_Ideas.md`.
 
+## Big hits
+
+Only the hardest hits put a player down. He is thrown the way he was hit, farther for a harder hit, and gets back up; a smaller hit rocks him but he stays on his feet. The loose body is for show: it never touches the ball or anyone else.
+
 ## Yard sale
 
-A stick check or a huge hit can knock the stick loose. Until the player walks over it he cannot touch the ball, check, call for it or be passed to. The stick is marked with a small ring and never lands in a crease.
+A stick check or a huge hit can knock the stick loose. Until the player walks over it he cannot touch the ball, check, call for it or be passed to. The stick spins through the air and lands a few steps away, is marked with a small ring, and never lands in a crease.

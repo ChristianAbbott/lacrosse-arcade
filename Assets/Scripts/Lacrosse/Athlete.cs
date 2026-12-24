@@ -236,6 +236,7 @@ namespace Crosse
             var disc = Mats.Prim(PrimitiveType.Cylinder, root.transform, "ScreenDisc", new Vector3(0f, 0.04f, 0f), new Vector3(2.2f, 0.01f, 2.2f), new Color(0.3f, 0.9f, 1f), false);
             disc.SetActive(false);
             a.screenDisc = disc;
+            a.tumble = Tumble.Attach(a);
             if (goalie) a.saveArt = root.AddComponent<GoalieSaveV1>(); // body motion only; does nothing if the art is missing or switched off
             return a;
         }
@@ -264,6 +265,7 @@ namespace Crosse
             knockdownUntil = 0f;
             dazeUntil = 0f;
             RestoreStick();
+            CancelHit();
             charge = 0f;
             charging = false;
             stunUntil = 0f;
@@ -621,7 +623,7 @@ namespace Crosse
             yawRot = Quaternion.Slerp(yawRot, t, 1f - Mathf.Exp(-18f * dt));
 
             // fall over (fast) when knocked down, get back up (slower) afterwards
-            float target = Time.time < knockdownUntil ? 1f : 0f;
+            float target = Time.time < knockdownUntil && !tumble.Active ? 1f : 0f; // (the loose body does it when there is one)
             fallT = Mathf.MoveTowards(fallT, target, dt * (target > fallT ? 9f : 2.5f));
             Quaternion fall = fallT > 0.001f
                 ? Quaternion.AngleAxis(85f * fallT, Vector3.Cross(Vector3.up, fallDir))
@@ -639,7 +641,7 @@ namespace Crosse
             if (drawSet) lean = Quaternion.AngleAxis(34f, Vector3.right);
             // shoulders: round with a face dodge, and into the defender while protecting
             Quaternion shoulders = Quaternion.AngleAxis(ProtectTurn(dt) - FaceTurn * FaceSweep * (handT >= 0f ? 1f : -1f), Vector3.up);
-            facingRoot.rotation = fall * yawRot * shoulders * spin * reach * twist * lean;
+            facingRoot.rotation = fall * ReelTilt() * yawRot * shoulders * spin * reach * twist * lean;
             float drop = drawSet ? 0.28f : 0.3f * Mathf.Max(0f, saveLow) - 0.1f * Mathf.Max(0f, -saveLow);
             facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance
         }

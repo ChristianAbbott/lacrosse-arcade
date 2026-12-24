@@ -136,7 +136,7 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 - Throw and pass animation: the stick cocks back, whips through and follows through, with a torso twist, and the release is delayed a little so passes and shots look natural
 - Stick hand switch
 - Cradling and pocket passes
-- Knockdowns and yard sales
+- Knockdowns and yard sales (loose-body big hits and flying sticks, not yet run in Unity)
 
 ### Defense
 - Defensive stance, manual stick checks, sticks-up blocks
