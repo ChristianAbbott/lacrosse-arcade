@@ -312,9 +312,10 @@ namespace Crosse
             readonly FieldPlayerHelmetPreview helmet;
             readonly ToonPlayerModel.Look look;
             readonly FieldPlayerLocomotion motion;
+            readonly GoaliePoseV1 saves;
 
             Visual(Athlete a, GameObject instance, List<Renderer> old,
-                Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet, ToonPlayerModel.Look toonLook, FieldPlayerLocomotion authoredMotion)
+                Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet, ToonPlayerModel.Look toonLook, FieldPlayerLocomotion authoredMotion, GoaliePoseV1 goalieMotion)
             {
                 athlete = a;
                 Model = instance;
@@ -324,6 +325,7 @@ namespace Crosse
                 helmet = equippedHelmet;
                 look = toonLook;
                 motion = authoredMotion;
+                saves = goalieMotion;
             }
 
             static Transform Node(Dictionary<string, Transform> nodes, string name)
@@ -425,6 +427,8 @@ namespace Crosse
                 // The goalie's lean, steps and saves come from the game itself; field run and shuffle clips stay off him.
                 var motion = a.isGoalie ? null : FieldPlayerLocomotion.TryBind(locomotion, nodes, facing, sourceRIsRight, PreviewHeight);
 
+                var goalieMotion = a.isGoalie && toon != null
+                    ? GoaliePoseV1.Bind(nodes, facing, sourceRIsRight, PreviewHeight) : null;
                 Color team = a.team == 0 ? Mats.Blue : Mats.Orange;
                 if (toon != null)
                 {
@@ -437,7 +441,7 @@ namespace Crosse
                     }
                     foreach (var r in old) r.enabled = false;
                     instance.SetActive(true);
-                    return new Visual(a, instance, old, la, ra, ll, rl, null, look, motion);
+                    return new Visual(a, instance, old, la, ra, ll, rl, null, look, motion, goalieMotion);
                 }
                 foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
                 {
@@ -467,7 +471,7 @@ namespace Crosse
                     Debug.Log("Helmet art preview could not bind " + a.name + "; leaving the authored head visible.");
                 foreach (var r in old) r.enabled = false;
                 instance.SetActive(true);
-                return new Visual(a, instance, old, la, ra, ll, rl, helmet, null, motion);
+                return new Visual(a, instance, old, la, ra, ll, rl, helmet, null, motion, null);
             }
 
             public void Pose(bool showHelmet)
@@ -476,13 +480,16 @@ namespace Crosse
                 helmet?.SetVisible(showHelmet);
                 look?.ShowHelmet(showHelmet);
                 motion?.Reset();
+                saves?.Reset();
                 float sit = athlete.isGoalie ? 22f + 10f * athlete.goalieSet : 0f;
                 leftLeg.Pose(sit); rightLeg.Pose(sit);
-                Vector3 before = motion != null ? motion.Spine.position : Vector3.zero;
-                Quaternion beforeTurn = motion != null ? motion.Spine.rotation : Quaternion.identity;
+                Transform chest = motion != null ? motion.Spine : saves?.Spine;
+                Vector3 before = chest != null ? chest.position : Vector3.zero;
+                Quaternion beforeTurn = chest != null ? chest.rotation : Quaternion.identity;
                 motion?.Apply(athlete);
-                Vector3 after = motion != null ? motion.Spine.position : before;
-                Quaternion turn = motion != null ? motion.Spine.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;
+                saves?.Apply(athlete);
+                Vector3 after = chest != null ? chest.position : before;
+                Quaternion turn = chest != null ? chest.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;
                 leftArm.Pose(athlete.hasStick, before, after, turn);
                 rightArm.Pose(athlete.hasStick, before, after, turn);
             }

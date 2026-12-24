@@ -85,7 +85,7 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 - **Checks and sticks-up:** timed stick check can strip the ball (40%, 52% from the stance). Sticks-up blocks high throws.
 - **Screens:** an offensive player without the ball sets a screen that slows and blocks defenders. Screener can roll to the cage.
 - **Defense (bots):** on-ball defender plays press, force or soft by carrier distance to goal; others cover the nearest uncovered attacker, slide, rotate and switch on screens; the least dangerous attacker is left open when defenders are short.
-- **Goalie:** fixed dominant hand (80% right). Reads the ball path (gravity, drag, bounce) with a reaction time and noise. Steps out to cut the angle and plays the pipe at sharp angles. Dominant side is easier to save than the off side.
+- **Goalie:** fixed dominant hand (80% right). Reads the ball path (gravity, drag, bounce) with a reaction time and noise. Steps out to cut the angle and plays the pipe at sharp angles. Dominant side is easier to save than the off side. **Recovery:** a save commits his body, so a quick second shot the other way (high after low, or the opposite corner) is harder for him until he has got back up: up to about 2 seconds after a missed full lunge, well under a second after a small save. The counter for shooters is to follow the rebound and go the other way.
 
 ## Feel targets
 - A new player can score within a minute; mastering angles, bounce shots and screens takes hours.

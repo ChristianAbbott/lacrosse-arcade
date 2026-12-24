@@ -104,7 +104,7 @@ Includes new ideas and implemented prototypes that still need work.
 | Screen length for bots | `Athlete.AiScreenWork` | screen 3.2 s, then roll to the cage 1.8 s |
 | Goalie reaction | `Athlete` goalie | 0.2 to 0.42 s (+0.12 s on bounce shots) |
 | Goalie accuracy noise | `Athlete` goalie | dominant side 0.55x, off side 1.4x |
-| Goalie catch radius | `Athlete.TryPickup` (goalie) | x1.2 stick side, x0.85 off side |
+| Goalie catch radius | `Athlete.TryPickup` (goalie) | x1.2 stick side, x1.1 off side |
 | Goalie hand | `Athlete.rightHanded` | 80% right-handed, fixed |
 | Goalie step-out | `Athlete` goalie | 0.9 to 2.0 m from the line |
 | Stance speeds | `Athlete.Locomote` | forward 7.8, side 5.9, back-pedal 5.0 |

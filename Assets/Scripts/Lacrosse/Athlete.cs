@@ -236,6 +236,7 @@ namespace Crosse
             var disc = Mats.Prim(PrimitiveType.Cylinder, root.transform, "ScreenDisc", new Vector3(0f, 0.04f, 0f), new Vector3(2.2f, 0.01f, 2.2f), new Color(0.3f, 0.9f, 1f), false);
             disc.SetActive(false);
             a.screenDisc = disc;
+            if (goalie) a.saveArt = root.AddComponent<GoalieSaveV1>(); // body motion only; does nothing if the art is missing or switched off
             return a;
         }
 
@@ -271,6 +272,7 @@ namespace Crosse
             checkStartAt = -9f;
             checkResolved = true;
             pressuredUntil = 0f;
+            if (isGoalie) ResetSave();
         }
 
         // ---------------------------------------------------------------- update
@@ -332,6 +334,7 @@ namespace Crosse
             if (match.phase != LacrosseMatch.Phase.Playing)
             {
                 velocity = Vector3.zero;
+                if (isGoalie) { goalieStickActive = false; TickSave(dt); } // gets back up while everyone waits
                 ApplyFacing(dt);
                 return;
             }
@@ -356,6 +359,7 @@ namespace Crosse
             if (screenDisc != null && screenDisc.activeSelf != IsScreen) screenDisc.SetActive(IsScreen);
             EnforceCrease();
             TryPickup();
+            if (isGoalie) TickSave(dt);
             TryRetrieveStick();
             StanceCheck(dt);
             ResolveStickCheck();
@@ -430,7 +434,7 @@ namespace Crosse
                 // the goalie's stick reaches out to the ball's line: move the pocket toward the save target
                 Vector3 pocketLocal = facingRoot.InverseTransformPoint(pocket.position);
                 Vector3 wantOff = goalieStickActive ? facingRoot.InverseTransformPoint(goalieStickTarget) - (pocketLocal - gOff) : Vector3.zero;
-                gOff = Vector3.MoveTowards(gOff, wantOff, (goalieStickActive ? 11f : 4f) * dt);
+                ReachStick(wantOff, dt);
                 // (gOff is applied to the guard-pose target below)
             }
             if (isGoalie)
@@ -533,7 +537,7 @@ namespace Crosse
                 if (HasBall) speed *= 0.9f; // shuffling with the ball is slower than carrying it
                 accel = 50f;
             }
-            else if (isGoalie) accel = 45f;
+            else if (isGoalie) accel = 45f * GoalieFooting(desired);
             if (sticksUp) speed *= 0.8f;
             if (screening) speed *= 0.25f; // planted: a screen is a wall, not a runner
             speed *= runMul * (stance ? stanceMul : 1f);
@@ -1175,7 +1179,7 @@ namespace Crosse
                 float sp = b.Velocity.magnitude;
                 float r = sp > 18f ? 0.42f : (sp > 10f ? 0.6f : 1.0f);
                 float dsd = Vector3.Dot(b.transform.position - Pos, facingRoot.right) * (rightHanded ? 1f : -1f);
-                r *= dsd > 0f ? 1.2f : 0.85f; // easier to catch on the stick side than across the body
+                r *= dsd > 0f ? 1.2f : 1.1f; // easier to catch on the stick side than across the body
                 Vector3 flat = b.transform.position - Pos;
                 float horiz = new Vector2(flat.x, flat.z).magnitude;
                 got = (b.transform.position - pocket.position).magnitude < r ||
@@ -2020,6 +2024,7 @@ namespace Crosse
             if (HasBall)
             {
                 float held = Time.time - pickupTime;
+                goalieStickActive = false; // caught: bring the stick back in
 
                 // find open space inside the crease: slide away from any attackers hanging around the edge
                 Vector3 away = Vector3.zero;
@@ -2104,6 +2109,8 @@ namespace Crosse
                         loc.z = Mathf.Clamp(loc.z, 0.35f, 1.3f);
                         goalieStickTarget = facingRoot.TransformPoint(loc);
                         goalieStickActive = true;
+                        if (driveThrow != b.throwId) StartDrive(b.throwId);
+                        if (b.lastKind == Ball.ThrowKind.Shot && b.lastThrower != null && b.lastThrower.team != team) CommitToSave(b, cross, tc);
                     }
                 }
             }
@@ -2119,9 +2126,16 @@ namespace Crosse
             if (Vector3.Dot(dir, inward) < 0.3f) dir = (dir + inward).normalized;
 
             // always square to the ball, with the stick up. No hand switching: the stick stays on his dominant side.
-            Vector3 toBall = (incoming ? aimPt : bp) - Pos;
+            // Going for a shot he opens his chest toward the save, but never turns his shoulder to the shooter.
+            Vector3 toBall = bp - Pos;
             toBall.y = 0f;
-            facing = toBall.sqrMagnitude > 0.01f ? toBall.normalized : dir;
+            if (!goalieStickActive) facing = toBall.sqrMagnitude > 0.01f ? toBall.normalized : dir;
+            else
+            {
+                Vector3 toSave = aimPt - Pos;
+                toSave.y = 0f;
+                facing = Vector3.RotateTowards(inward, toSave, SaveTurn * Mathf.Deg2Rad, 0f).normalized;
+            }
 
             // positioning: on the line between the ball and the middle of the goal, stepping out a bit as the ball gets closer
             // to cut down the angle (never too far out, never flat on the line). From a sharp angle he plays the pipe: stand

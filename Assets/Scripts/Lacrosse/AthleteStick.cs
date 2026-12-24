@@ -228,7 +228,7 @@ namespace Crosse
         /// <summary>The keeper steps and leans toward the shot, drops for low ones and stretches for high ones.</summary>
         void UpdateSaveBody(float dt)
         {
-            float side = 0f, low = 0f;
+            float side = sideSave.Now, low = lowSave.Now; // getting back up from the last save
             if (goalieStickActive)
             {
                 Vector3 rel = Quaternion.Inverse(yawRot) * (goalieStickTarget - Pos);
@@ -236,8 +236,9 @@ namespace Crosse
                 low = Mathf.Clamp((1.35f - rel.y) / 1.1f, -0.6f, 1f);
             }
             float rate = (goalieStickActive ? 7f : 3f) * dt;
-            saveSide = Mathf.MoveTowards(saveSide, side, rate);
-            saveLow = Mathf.MoveTowards(saveLow, low, rate);
+            bool back = goalieStickActive && (side - saveSide) * sideDriveFrom < 0f, up = goalieStickActive && low < saveLow;
+            saveSide = Mathf.MoveTowards(saveSide, side, rate * (back ? sideDrive : 1f));
+            saveLow = Mathf.MoveTowards(saveLow, low, rate * (up ? riseDrive : 1f));
         }
 
         // ---------------------------------------------------------------- penalty box

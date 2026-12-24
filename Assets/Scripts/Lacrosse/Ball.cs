@@ -101,6 +101,9 @@ namespace Crosse
 
         public enum ThrowKind { Loose, Pass, Shot }
 
+        /// <summary>Goes up by one every time the ball leaves a stick. A shot keeps its number through every bounce; a rebound shot gets a new one.</summary>
+        [System.NonSerialized] public int throwId;
+
         /// <summary>Who last threw it and how: decides who gets the ball if it goes out of bounds.</summary>
         public Athlete lastThrower;
         public ThrowKind lastKind = ThrowKind.Loose;
@@ -113,12 +116,14 @@ namespace Crosse
 
         void OnCollisionEnter(Collision c)
         {
-            if (holder != null || lastKind != ThrowKind.Shot || hitIron || lastThrower == null) return;
+            if (holder != null || lastKind != ThrowKind.Shot || lastThrower == null) return;
             Collider o = c.collider;
             if (o == null) return;
-            bool pipe = o.gameObject.name == "Pipe" && o.GetComponentInParent<Goal>() != null;
             var a = o.GetComponentInParent<Athlete>();
             bool goalie = a != null && a.isGoalie && a.team != lastThrower.team;
+            if (goalie) a.TouchedByShot(throwId);
+            if (hitIron) return;
+            bool pipe = o.gameObject.name == "Pipe" && o.GetComponentInParent<Goal>() != null;
             if ((pipe || goalie) && lastThrower.match != null) lastThrower.match.ShotHitIron(this);
         }
 
@@ -142,6 +147,7 @@ namespace Crosse
 
         public void Release(Vector3 velocity, Athlete thrower, ThrowKind kind)
         {
+            throwId++;
             lastThrower = thrower;
             lastKind = kind;
             intended = null;
