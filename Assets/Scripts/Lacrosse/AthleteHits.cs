@@ -6,7 +6,9 @@ namespace Crosse
     public partial class Athlete
     {
         // ---- tuning
-        const float SoftestKnockdown = 16f, HardestHit = 25f;  // impact, m/s (see GetChecked)
+        const float SoftestKnockdown = 14f, HardestHit = 24f;  // impact, m/s (see GetChecked): a full-speed check is 16, head-on over 20
+        const float SoftKnockChance = 0.12f, HardKnockChance = 0.8f; // how often those two put a man down
+        const float LooseBallRange = 5f;                       // a man without the ball can be hit this close to a loose ball, metres
         const float ShortSlide = 9.5f, LongSlide = 12.5f;      // how fast a flattened player slides off: about 2.3 to 3.9 m
         const float ReelSecs = 0.75f;                          // how long a stumble takes to straighten out
 
@@ -26,22 +28,51 @@ namespace Crosse
             velocity = away * slide;
         }
 
+        static float KnockdownChance(float impact)
+        {
+            return impact < SoftestKnockdown ? 0f : Mathf.Lerp(SoftKnockChance, HardKnockChance, Mathf.InverseLerp(SoftestKnockdown, HardestHit, impact));
+        }
+
+        /// <summary>A body check that does not free the ball: he is knocked about, and the checker comes off it worse.</summary>
+        void BounceOff(Athlete by, Vector3 away, float push, float degrees)
+        {
+            by.stunUntil = Time.time + 0.45f;
+            by.dashUntil = 0f;
+            by.velocity = -away * 1.5f;
+            by.Reel(-away, 14f);
+            Shove(away, push, degrees);
+            Sfx.Play(Sfx.Hit, 0.6f);
+        }
+
+        void Shove(Vector3 away, float push, float degrees)
+        {
+            velocity += away * push;
+            Reel(away, degrees);
+            if (isControlled) match.cam.Shake(0.15f);
+        }
+
         /// <summary>Knocked off balance but not down.</summary>
         void Reel(Vector3 away, float degrees)
         {
+            tumble.Ready();
             reelDir = away;
             reelFrom = Time.time;
             reelDegrees = degrees;
         }
 
-        /// <summary>Quick tip over with the hit, then back up past straight a touch and settled.</summary>
-        Quaternion ReelTilt()
+        /// <summary>Quick tip over with the hit, then back up past straight a touch and settled. 'late' = seconds behind, for the head.</summary>
+        internal Quaternion ReelTurn(float share, float late = 0f)
         {
-            float t = (Time.time - reelFrom) / ReelSecs;
+            float t = (Time.time - late - reelFrom) / ReelSecs;
             if (t < 0f || t >= 1f) return Quaternion.identity;
-            float tilt = t < 0.18f ? Mathf.SmoothStep(0f, 1f, t / 0.18f) : Mathf.Cos((t - 0.18f) / 0.82f * 1.5f * Mathf.PI) * (1f - t) / 0.82f;
-            return Quaternion.AngleAxis(reelDegrees * tilt, Vector3.Cross(Vector3.up, reelDir));
+            float tilt = t < 0.14f ? Mathf.SmoothStep(0f, 1f, t / 0.14f) : Mathf.Cos((t - 0.14f) / 0.86f * 1.5f * Mathf.PI) * (1f - t) / 0.86f;
+            return Quaternion.AngleAxis(reelDegrees * tilt * share, Vector3.Cross(Vector3.up, reelDir));
         }
+
+        internal bool Reeling { get { return Time.time - reelFrom < ReelSecs + 0.1f; } }
+
+        // the whole body tips a little; the rest of it is a bend at the waist (Tumble), if there is a model to bend
+        Quaternion ReelTilt() { return ReelTurn(tumble.HasModel ? 0.35f : 1f); }
 
         void CancelHit()
         {

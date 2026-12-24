@@ -124,6 +124,33 @@ namespace Crosse
             return true;
         }
 
+        /// <summary>There is a player model to bend and throw.</summary>
+        public bool HasModel { get { return model != null; } }
+
+        /// <summary>Find the model now, so a stumble can bend it.</summary>
+        public void Ready() { Bind(); }
+
+        const float HeadLag = 0.05f, HeadWhip = 0.6f; // the head is left behind by a hit, then snaps after the chest
+
+        // A stumble: he folds at the waist with the hit, stick and arms along with his chest, and the head whips after it.
+        void Bend()
+        {
+            Quaternion turn = player.ReelTurn(0.9f);
+            Vector3 waist = spine.position;
+            Quaternion headTurn = player.ReelTurn(HeadWhip, HeadLag) * Quaternion.Inverse(player.ReelTurn(HeadWhip * 0.5f));
+            Vector3 pocketWas = player.pocket.position;
+            spine.rotation = turn * spine.rotation;
+            head.rotation = headTurn * head.rotation;
+            foreach (var arm in new[] { armL, armR }) { Carry(arm.upper, waist, turn); Carry(arm.lower, waist, turn); Carry(arm.end, waist, turn); }
+            Carry(player.stickRig, waist, turn);
+            if (player.HasBall) player.match.ball.transform.position += player.pocket.position - pocketWas; // the ball stays in the pocket
+        }
+
+        static void Carry(Transform t, Vector3 about, Quaternion turn)
+        {
+            t.SetPositionAndRotation(about + turn * (t.position - about), turn * t.rotation);
+        }
+
         /// <summary>He is standing again by the time he can move.</summary>
         public void UpBy(float time) { upAt = time + UpAfter; }
 
@@ -148,7 +175,12 @@ namespace Crosse
 
         void LateUpdate()
         {
-            if (!Active || player.match.Paused) return;
+            if (player.match.Paused) return;
+            if (!Active)
+            {
+                if (model != null && player.Reeling && !player.isGoalie) Bend();
+                return;
+            }
             if (model == null || !model.gameObject.activeInHierarchy) { Active = false; return; }
 
             float left = upAt - Time.time;

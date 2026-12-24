@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Hits that land, and the goalie's stick (2026-12-23, not yet run in Unity)
+- Every body check now shows. A check into the carrier's shielded side used to do nothing to him; now he is shoved and folds at the waist, his head whips after it, and the checker bounces off. He still keeps the ball.
+- Hard checks put players down much more often, and the chance grows with the speed of the hit: about 1 in 4 for a full-speed check on a standing carrier, about 6 in 10 when he is running at you. Half as likely into his shielded side. Before, only a near head-on hit could do it, about 1 time in 8.
+- You can run into players without the ball: a shove, or a full hit if the ball is loose within 5 m.
+- The goalie swings his stick to the shot: hands stay in front of him and the head goes down and out for a low ball, across for the off side, up for a high one. It lies along the grass instead of going into it. The pocket still ends on the same save target, so first-shot save rates stay about where they were.
+
 ## Goalie saves: body motion and recovery (2026-12-23, not yet run in Unity)
 - Installed ChatGPT's Goalie Save Library V1: low, five-hole, bounce and low-to-high body motion. `PlayerPrefs LacrosseGoalieSavesV1 = 0` turns the clips off and keeps the old pose.
 - New `AthleteGoalie.cs`: a save commits the goalie's body, down and sideways. Until he has recovered he is slower to go back up or back across for a new shot. A small save recovers faster than a full lunge; a catch fastest, a miss slowest; after full recovery there is no penalty.

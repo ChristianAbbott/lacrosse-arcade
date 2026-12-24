@@ -39,18 +39,22 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Stick check strength (normal, from stance) | `AthleteAi.cs` | `stance ? 0.52f : 0.40f` | 0.40, 0.52 (the hit angle, your build and bot skill also change the odds) |
 | Time between stick checks | `AthleteAi.cs` | `checkReadyAt = Time.time +` | 1 s |
 | Dropped-stick chance on a check (normal, from stance) | `AthleteActions.cs` | `by.stance ? 0.35f : 0.22f` | 22%, 35% |
-| How hard a hit must be to knock someone down | `AthleteActions.cs` | `bool knockdown =` | 16 (rare), 21.5 (likely) |
+| How hard a hit must be to knock someone down (softest, hardest) | `AthleteHits.cs` | `SoftestKnockdown =` | 14, 24 (a full-speed check is 16, head-on is over 20) |
+| How often it does (at those two; half as often into his shielded side) | `AthleteHits.cs` | `SoftKnockChance =` | 12%, 80% |
+| How close to a loose ball a man without it can be hit | `AthleteHits.cs` | `LooseBallRange =` | 5 m |
 | How far a flattened player slides (softest, hardest hit) | `AthleteHits.cs` | `ShortSlide =` | 9.5, 12.5 (about 2.3 and 3.9 m) |
 | How far he comes off the ground (softest, hardest hit) | `Tumble.cs` | `SoftLift =` | 1.6, 3.0 |
 | How much a hit spins him round | `Tumble.cs` | `MaxTwist =` | 2.2 |
 | How long getting up takes | `Tumble.cs` | `GetUpSecs =` | 1 s (part of the 1.5 s he is down) |
-| How far he rocks on a smaller hit that frees the ball | `AthleteActions.cs` | `stickCheck ? 10f : 26f` | 10 degrees (stick check), 26 (body) |
+| How far he folds on a hit that frees the ball (stick check, body) | `AthleteActions.cs` | `stickCheck ? 10f : 34f` | 10, 34 degrees |
+| How far he is shoved and folds when he keeps the ball | `AthleteActions.cs` | `BounceOff(by, away,` | 3 to 4.5 m/s, 16 to 24 degrees |
 | How far a knocked-out stick lands (stick check, big hit) | `AthleteActions.cs` | `DropStick(away, Random.Range` | 2.4 to 3.4, 4.2 to 6 m |
 | How fast the stick flies and how much it spins | `FlyingStick.cs` | `FlatSpeed =`, `SpinTurns =` | 6.5, 2 turns |
 
 ## Goalie
 | What | File | Search for | Now |
 |---|---|---|---|
+| Where the goalie's hands go for a high and a low save | `AthleteGoalie.cs` | `Vector3 hold =` | 1.3, 1.05 m up |
 | Reaction time | `AthleteAi.cs` | `Random.Range(0.2f, 0.42f)` | 0.2 to 0.42 s |
 | Catch reach (hard, medium, slow ball) | `AthleteActions.cs` | `float r = sp >` | 0.42, 0.6, 1.0 m |
 | Stick side against off side reach | `AthleteActions.cs` | `r *= dsd` | 1.2, 1.1 |

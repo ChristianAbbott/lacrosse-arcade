@@ -54,8 +54,6 @@ namespace Crosse
         float goalieNoiseStickX, goalieNoiseStickY;
         bool goalieStickActive;
         Vector3 goalieStickTarget;
-        Vector3 gOff;
-        float gPitch = -38f;
 
         // defence / dodging
         public bool stance;
@@ -430,32 +428,11 @@ namespace Crosse
             cock = Mathf.MoveTowards(cock, ctgt, crate * dt);
             if (!isGoalie || pendingThrow || Time.time - lastReleaseAt < 0.36f)
             {
+                guardLost = true;
                 PoseStick(dt, speed); // the keeper uses the same throwing motion for his clears
                 return;
             }
-            if (isGoalie)
-            {
-                // the goalie's stick reaches out to the ball's line: move the pocket toward the save target
-                Vector3 pocketLocal = facingRoot.InverseTransformPoint(pocket.position);
-                Vector3 wantOff = goalieStickActive ? facingRoot.InverseTransformPoint(goalieStickTarget) - (pocketLocal - gOff) : Vector3.zero;
-                ReachStick(wantOff, dt);
-                // (gOff is applied to the guard-pose target below)
-            }
-            if (isGoalie)
-            {
-                // Guard stance (per the goalie tutorial): stick straight up (no "ramp"), face flat to the shooter, held right
-                // above the stick-side shoulder, top hand at shoulder height with the bottom hand ~14 inches below it.
-                // When reaching low the stick tips forward so the hands can still hold it.
-                float lowT = goalieStickActive ? Mathf.Clamp01((1.6f - goalieStickTarget.y) / 1.3f) : 0f;
-                gPitch = Mathf.MoveTowards(gPitch, Mathf.Lerp(-55f, 15f, lowT), 170f * dt);
-                Quaternion grd = Quaternion.AngleAxis(gPitch, Vector3.right);
-                Vector3 gc0 = new Vector3(0.5f * sgn, 1.0f, 0.4f);               // centre of the shaft in rig space (mirrored for lefties)
-                Vector3 gTarget = new Vector3(0.46f * sgn, 1.28f + 0.1f * goalieSet, 0.40f) + gOff; // clear of the helmet, up a little when set // where that centre should be, in body space
-                Quaternion rot = grd;
-                stickRig.localPosition = gTarget - rot * Vector3.Scale(gc0, new Vector3(1f, 1f, 1f));
-                stickRig.localRotation = rot;
-                SyncStick();
-            }
+            GoalieStick(dt); // the guard, and the reach to a save
         }
 
         // Both hands stay on the stick (one-handed play is illegal): top hand = stick-side arm, bottom hand = the other arm.

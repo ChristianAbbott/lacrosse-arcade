@@ -103,7 +103,7 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 
 ## Big hits
 
-Only the hardest hits put a player down. He is thrown the way he was hit, farther for a harder hit, and gets back up; a smaller hit rocks him but he stays on his feet. The loose body is for show: it never touches the ball or anyone else.
+The faster the closing speed, the more likely a body check puts a player down. He is thrown the way he was hit, farther for a harder hit, and gets back up; any other check shoves him and he folds with it but stays on his feet. Hitting the carrier's shielded side never takes the ball unless it knocks him down. A player without the ball is only shoved, unless the ball is loose and close. The loose body is for show: it never touches the ball or anyone else.
 
 ## Yard sale
 

@@ -86,6 +86,80 @@ namespace Crosse
             sideDrive = 1f - ReverseCost * Mathf.Clamp01(load);
         }
 
+        // ---------------------------------------------------------------- the stick
+
+        // Body space, with x toward his stick side. The guard is the stick straight up over the stick-side shoulder, face flat to the shooter.
+        const float HandsToPocket = 0.746f;     // middle of the two hands to the middle of the head, along the shaft
+        const float HeadBelowPocket = 0.45f;    // how far the head goes on past that
+        static readonly Vector3 GuardHands = new Vector3(0.46f, 1.28f, 0.4f);
+        static readonly Quaternion RigUpright = Quaternion.Euler(-55f, 0f, 0f); // undoes the lean the stick is built with
+
+        Vector3 gOff;                           // the pocket's reach away from the guard
+        Vector3 gHands = GuardHands;            // where his hands hold the stick
+        float gSwing, gTilt;                    // the shaft: degrees round from straight up (+ = down the stick side), and tipped forward
+        bool guardLost = true;                  // the stick was somewhere else (a clear, a restart): pick it up from there
+
+        /// <summary>
+        /// The keeper's stick. His hands stay in front of his body and the head swings to the ball: down and out for a low shot,
+        /// across for the off side, up for a high one. The pocket ends up on the save target; hands and swing get there with it.
+        /// </summary>
+        void GoalieStick(float dt)
+        {
+            float sgn = handT >= 0f ? 1f : -1f;
+            Vector3 guard = GuardHands + Vector3.up * (0.1f * goalieSet);
+            Vector3 guardPocket = guard + Vector3.up * HandsToPocket;
+            if (guardLost)
+            {
+                guardLost = false;
+                gHands = stickC;
+                gSwing = Mathf.Atan2(stickD.x, stickD.y) * Mathf.Rad2Deg;
+                gTilt = Mathf.Asin(Mathf.Clamp(stickD.z, -1f, 1f)) * Mathf.Rad2Deg;
+                gOff = Mirror(gHands + Shaft() * HandsToPocket - guardPocket, sgn);
+            }
+
+            Vector3 hands = guard, want = Vector3.zero;
+            float swing = 0f, tilt = 0f;
+            if (goalieStickActive)
+            {
+                Vector3 pocketAt = Mirror(facingRoot.InverseTransformPoint(goalieStickTarget), sgn);
+                want = Mirror(pocketAt - guardPocket, sgn);
+                AimStick(pocketAt, goalieStickTarget.y, out hands, out swing, out tilt);
+            }
+            float before = (want - gOff).magnitude;
+            ReachStick(want, dt);
+            // hands and swing cover the same share of their way as the pocket does, so all of it arrives together
+            float share = before > 0.001f ? 1f - (want - gOff).magnitude / before : 1f - Mathf.Exp(-14f * dt);
+            gHands = Vector3.Lerp(gHands, hands, share);
+            gSwing = Mathf.Lerp(gSwing, swing, share);
+            gTilt = Mathf.Lerp(gTilt, tilt, share);
+
+            Vector3 d = Mirror(Shaft(), sgn);
+            // the face stays turned to the shooter all the way round
+            Quaternion rot = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.forward, d), d) * RigUpright;
+            stickRig.localRotation = rot;
+            stickRig.localPosition = Mirror(gHands, sgn) - rot * Vector3.Scale(stickRig.localScale, RigCentre);
+            SyncStick();
+        }
+
+        static Vector3 Mirror(Vector3 v, float sgn) { return new Vector3(v.x * sgn, v.y, v.z); }
+
+        Vector3 Shaft() { return Quaternion.AngleAxis(-gSwing, Vector3.forward) * Quaternion.AngleAxis(gTilt, Vector3.right) * Vector3.up; }
+
+        /// <summary>How to hold the stick with its pocket at this spot.</summary>
+        void AimStick(Vector3 pocketAt, float height, out Vector3 hands, out float swing, out float tilt)
+        {
+            float low = Mathf.Clamp01((1.6f - pocketAt.y) / 1.2f);
+            Vector3 hold = new Vector3(Mathf.Lerp(0.3f, 0.12f, low), Mathf.Lerp(1.3f, 1.05f, low), 0.42f); // hands drop and come to the middle
+            Vector3 d = pocketAt - hold;
+            swing = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
+            // the head lies along the grass rather than digging into it: the lower the ball, the flatter the shaft
+            float steepest = 180f - Mathf.Acos(Mathf.Clamp((height - 0.04f) / HeadBelowPocket, 0f, 1f)) * Mathf.Rad2Deg;
+            if (swing < -150f) swing = 180f; // straight down the middle: down the stick side, not across his own face
+            swing = Mathf.Clamp(swing, -steepest, steepest);
+            tilt = Mathf.Clamp(Mathf.Atan2(d.z, 0.75f) * Mathf.Rad2Deg, 0f, 28f);
+            hands = pocketAt - Quaternion.AngleAxis(-swing, Vector3.forward) * (Quaternion.AngleAxis(tilt, Vector3.right) * Vector3.up) * HandsToPocket;
+        }
+
         /// <summary>Move the stick's reach toward the save (or back to the guard). Full speed unless he is fighting his last save.</summary>
         void ReachStick(Vector3 wantOff, float dt)
         {
