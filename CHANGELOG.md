@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Loose-body big hits and flying sticks (not yet run in Unity)
+- A player flattened by a big hit goes loose: thrown the way he was hit, he tumbles, slides and gets back to his feet, standing about when he could move again before. The harder the hit, the farther he goes (about 2.3 to 3.9 m; it was always about 3 m). How often hits knock players down, how long they are down and the ball coming loose are unchanged.
+- On a yard sale the stick spins out of his hands, skips once and lies still a few steps away, then gets its ring. It lands farther off than before (4 to 6 m from the hit after a big one, about 3 m after a stick check) and cannot be picked up in the air.
+- Smaller hits rock him off balance and he straightens up; he stays on his feet.
+- The loose body is only what you see. It cannot push the ball, the goal or other players. Without the player model, the simple body tips over as before.
+- New files: AthleteHits.cs, Tumble.cs, RagdollBody.cs, FlyingStick.cs. No art files changed.
+
 ## Fair bot games, stage 1 (not yet run in Unity)
 - Fixed: Orange's sliding defender came in on the wrong side (between the carrier and the cage), and Orange's V-cut broke to the wrong side.
 - Fixed: after over and back, the awarded player was always placed as if attacking Orange's way.

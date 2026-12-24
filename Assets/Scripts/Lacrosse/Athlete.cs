@@ -236,6 +236,7 @@ namespace Crosse
             var disc = Mats.Prim(PrimitiveType.Cylinder, root.transform, "ScreenDisc", new Vector3(0f, 0.04f, 0f), new Vector3(2.2f, 0.01f, 2.2f), new Color(0.3f, 0.9f, 1f), false);
             disc.SetActive(false);
             a.screenDisc = disc;
+            a.tumble = Tumble.Attach(a);
             return a;
         }
 
@@ -263,6 +264,7 @@ namespace Crosse
             knockdownUntil = 0f;
             dazeUntil = 0f;
             RestoreStick();
+            CancelHit();
             charge = 0f;
             charging = false;
             stunUntil = 0f;
@@ -613,7 +615,7 @@ namespace Crosse
             yawRot = Quaternion.Slerp(yawRot, t, 1f - Mathf.Exp(-18f * dt));
 
             // fall over (fast) when knocked down, get back up (slower) afterwards
-            float target = Time.time < knockdownUntil ? 1f : 0f;
+            float target = Time.time < knockdownUntil && !tumble.Active ? 1f : 0f; // (the loose body does it when there is one)
             fallT = Mathf.MoveTowards(fallT, target, dt * (target > fallT ? 9f : 2.5f));
             Quaternion fall = fallT > 0.001f
                 ? Quaternion.AngleAxis(85f * fallT, Vector3.Cross(Vector3.up, fallDir))
@@ -629,7 +631,7 @@ namespace Crosse
             Quaternion spin = Spinning ? Quaternion.AngleAxis(360f * spinSign * Mathf.Clamp01((Time.time - spinFrom) / SpinSecs), Vector3.up) : Quaternion.identity;
             Quaternion reach = Quaternion.AngleAxis(-15f * saveSide, Vector3.forward);
             if (drawSet) lean = Quaternion.AngleAxis(34f, Vector3.right);
-            facingRoot.rotation = fall * yawRot * spin * reach * twist * lean;
+            facingRoot.rotation = fall * ReelTilt() * yawRot * spin * reach * twist * lean;
             float drop = drawSet ? 0.28f : 0.3f * Mathf.Max(0f, saveLow) - 0.1f * Mathf.Max(0f, -saveLow);
             facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) - 0.08f * stanceT - 0.08f * goalieCrouch - drop, 0f); // bounce while running, sink in the stance
         }
@@ -1093,7 +1095,8 @@ namespace Crosse
 
         // ---------------------------------------------------------------- yard sale
 
-        void DropStick(Vector3 dir)
+        /// <param name="far">How far from him it lands, metres.</param>
+        void DropStick(Vector3 dir, float far)
         {
             hasStick = false;
             shotPhase = ShotPhase.None;
@@ -1102,7 +1105,7 @@ namespace Crosse
             callUntil = 0f;
 
             var go = new GameObject("DroppedStick");
-            Vector3 p = Pos + dir * 1.6f + Vector3.Cross(Vector3.up, dir) * Random.Range(-0.8f, 0.8f);
+            Vector3 p = Pos + dir * far + Vector3.Cross(Vector3.up, dir) * (far * Random.Range(-0.45f, 0.45f));
             p.x = Mathf.Clamp(p.x, -LacrosseMatch.HalfWid + 1f, LacrosseMatch.HalfWid - 1f);
             p.z = Mathf.Clamp(p.z, -LacrosseMatch.HalfLen + 1f, LacrosseMatch.HalfLen - 1f);
             // never inside a crease: field players can't go in there to get it
@@ -1126,8 +1129,8 @@ namespace Crosse
             copy.transform.localPosition = new Vector3(0f, 0.09f, 0f) - flat * new Vector3(0.5f, 1.0f, 0.4f);
 
             droppedStick = go;
+            stickLandsAt = Time.time + FlyingStick.Launch(go, copy.transform, stickRig, RigCentre);
             stickRig.gameObject.SetActive(false);
-            StickMarker.Attach(go);
         }
 
         public Vector3? DroppedStickPos { get { return droppedStick != null ? droppedStick.transform.position : (Vector3?)null; } }
@@ -1145,7 +1148,7 @@ namespace Crosse
 
         void TryRetrieveStick()
         {
-            if (hasStick || droppedStick == null || Time.time < knockdownUntil) return;
+            if (hasStick || droppedStick == null || Time.time < knockdownUntil || Time.time < stickLandsAt) return;
             Vector3 d = droppedStick.transform.position - Pos;
             d.y = 0f;
             if (d.magnitude < 1.1f) RestoreStick();
@@ -1292,6 +1295,7 @@ namespace Crosse
                 if (!stickCheck) by.stunUntil = Time.time + 0.45f;   // a body check that fails: the checker bounces off
                 by.velocity = by.velocity * 0.2f;
                 velocity += away * 3f;              // carrier gets bumped but keeps the ball
+                if (!stickCheck) Reel(away, 12f);
                 return;
             }
 
@@ -1306,7 +1310,8 @@ namespace Crosse
             {
                 stunUntil = Time.time + 0.5f;
                 velocity = away * 4f;
-                DropStick(away);
+                Reel(away, 10f);
+                DropStick(away, Random.Range(2.4f, 3.4f));
                 match.Flash("YARD SALE!", 1.8f);
                 return;
             }
@@ -1315,6 +1320,7 @@ namespace Crosse
             {
                 stunUntil = Time.time + (stickCheck ? 0.4f : 0.8f);   // stumble: ball out, no fall
                 velocity = away * 8f;
+                Reel(away, stickCheck ? 10f : 26f);
                 return;
             }
 
@@ -1322,14 +1328,13 @@ namespace Crosse
             stunUntil = Time.time + 1.5f;
             knockdownUntil = stunUntil;
             dazeUntil = stunUntil + 1.2f;
-            fallDir = away;
-            velocity = away * 11f;
+            bool yardSale = !isGoalie && hasStick && Random.value < 0.22f; // rarely, the stick goes flying
+            Flatten(away, impact, hasStick && !yardSale);
             match.cam.Shake(0.4f);
 
-            // rarely, the stick and gloves go flying: a "yard sale"
-            if (!isGoalie && hasStick && Random.value < 0.22f)
+            if (yardSale)
             {
-                DropStick(away);
+                DropStick(away, Random.Range(4.2f, 6f));
                 match.Flash("YARD SALE!", 1.8f);
             }
             else

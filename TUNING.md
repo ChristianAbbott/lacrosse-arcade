@@ -40,6 +40,13 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Time between stick checks | `Athlete.cs` | `checkReadyAt = Time.time +` | 1 s |
 | Dropped-stick chance on a check (normal, from stance) | `Athlete.cs` | `by.stance ? 0.35f : 0.22f` | 22%, 35% |
 | How hard a hit must be to knock someone down | `Athlete.cs` | `bool knockdown =` | 16 (rare), 21.5 (likely) |
+| How far a flattened player slides (softest, hardest hit) | `AthleteHits.cs` | `ShortSlide =` | 9.5, 12.5 (about 2.3 and 3.9 m) |
+| How far he comes off the ground (softest, hardest hit) | `Tumble.cs` | `SoftLift =` | 1.6, 3.0 |
+| How much a hit spins him round | `Tumble.cs` | `MaxTwist =` | 2.2 |
+| How long getting up takes | `Tumble.cs` | `GetUpSecs =` | 1 s (part of the 1.5 s he is down) |
+| How far he rocks on a smaller hit that frees the ball | `Athlete.cs` | `stickCheck ? 10f : 26f` | 10 degrees (stick check), 26 (body) |
+| How far a knocked-out stick lands (stick check, big hit) | `Athlete.cs` | `DropStick(away, Random.Range` | 2.4 to 3.4, 4.2 to 6 m |
+| How fast the stick flies and how much it spins | `FlyingStick.cs` | `FlatSpeed =`, `SpinTurns =` | 6.5, 2 turns |
 
 ## Goalie
 | What | File | Search for | Now |

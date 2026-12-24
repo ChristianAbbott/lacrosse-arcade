@@ -31,6 +31,10 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `FaceOff` | The face-off after each goal and at the start |
 | `AthleteStick.cs` | The rest of `Athlete`: stick poses, split and roll dodges, goalie save body language, penalty box |
 | `HudMarkers` | "YOU" marker and off-screen arrows |
+| `AthleteHits.cs` | The rest of `Athlete`: how the body takes a hit (thrown loose, or rocked) |
+| `Tumble` | Shows a big hit on the player model. Runs after `BasePlayerFieldPreview` has posed the bones (order 2100), finds them by name, and blends back to the normal pose. Visual only |
+| `RagdollBody` | The loose body itself: points and fixed-length links with their own gravity and grass, no rigidbodies |
+| `FlyingStick` | The throw of a knocked-out stick to the spot where it will lie |
 | `StickMarker` | Pulsing ring around a dropped stick |
 | `Editor/LacrosseMenu` | Menu items to open and play; `Editor/InputFocusFix` keeps input focus in the Game view |
 
