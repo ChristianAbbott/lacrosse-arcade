@@ -249,10 +249,10 @@ namespace Crosse
         {
             float d = Mathf.Max(2f, s.fontSize * 0.05f);
             s.normal.textColor = new Color(0f, 0f, 0f, 0.6f * alpha);
-            GUI.Label(new Rect(r.x + d, r.y + d, r.width, r.height), text, s);
+            s.Draw(new Rect(r.x + d, r.y + d, r.width, r.height), text, false, false, false, false); // no hover colour under the mouse
             c.a *= alpha;
             s.normal.textColor = c;
-            GUI.Label(r, text, s);
+            s.Draw(r, text, false, false, false, false);
         }
     }
 }
