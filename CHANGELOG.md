@@ -2,6 +2,10 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (field stick art V6)
+- Owner-approved narrower channeled mesh pocket and three arched woven shooting strings now replace the baked field stick in the existing `StickFitV4.bytes` resource for matches and the gear preview. Same head/shaft bounds and pocket anchor; no gameplay code, goalie stick or ball changes. Blender and binary-format validation complete; live Unity import, appearance and performance review pending. Future cosmetic row selection and rear profile refinement remain planned.
+
+
 ## Yard sale off stick checks (2026-12-23)
 
 - A landed stick check can knock the stick out of the carrier's hands (22%, 35% from a set stance). Big hits still can, as before.
