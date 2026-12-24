@@ -60,6 +60,8 @@ namespace Crosse
 
         static float Flat(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return (a - b).magnitude; }
 
+        static bool BehindCage(Vector3 p, Vector3 goal) { return (p.z - goal.z) * Mathf.Sign(goal.z) > 0.5f; }
+
         void Compute(Athlete holder)
         {
             roles.Clear();
@@ -113,8 +115,9 @@ namespace Crosse
             // 2. slide? the carrier is close to the cage, or has beaten his man (primary no longer goal-side)
             bool primaryGoalSide = Vector3.Dot(primary.Pos - hp, goal - hp) > 0f;
             bool beaten = Flat(primary.Pos, hp) > 3.6f || !primaryGoalSide;
-            bool needSlide = !ride && D.Count >= 2 && hd < 14f && (hd < 8.5f || beaten);
-            bool keep = slider != null && D.Contains(slider) && slider != primary && Time.time < sliderUntil && hd < 16f;
+            bool behind = BehindCage(hp, goal); // he can't score from there: nobody leaves his man for him
+            bool needSlide = !ride && !behind && D.Count >= 2 && hd < 14f && (hd < 8.5f || beaten);
+            bool keep = slider != null && D.Contains(slider) && slider != primary && Time.time < sliderUntil && hd < 16f && !behind;
             if (!needSlide && !keep) slider = null;
             else if (needSlide && (slider == null || !D.Contains(slider) || slider == primary))
             {
@@ -134,7 +137,7 @@ namespace Crosse
             }
 
             // roles for the ball defenders
-            Role r = new Role { onBall = true, sliding = false, man = holder, spot = hp, mode = curMode, forceX = forceX };
+            Role r = new Role { onBall = true, sliding = false, man = holder, spot = hp, mode = behind ? Mode.Soft : curMode, forceX = forceX };
             roles[primary] = r;
             if (slider != null) { r.sliding = true; r.mode = Mode.Press; roles[slider] = r; } // the slide comes hard
 
@@ -207,6 +210,9 @@ namespace Crosse
                         if (fromGoal.magnitude > maxOut) spot = goal + fromGoal.normalized * maxOut;
                     }
                 }
+                // his man is behind the cage: wait for him in front of it, on the side he is on, where he can also help on cutters
+                if (man != null && !ride && BehindCage(man.Pos, goal))
+                    spot = goal + new Vector3(Mathf.Clamp(man.Pos.x, -2.5f, 2.5f), 0f, -Mathf.Sign(goal.z) * 4.5f);
                 // out of the crease, within the field
                 Vector3 fg = spot - goal; fg.y = 0f;
                 if (fg.magnitude < 4.3f) spot = goal + (fg.sqrMagnitude < 0.01f ? Vector3.forward : fg.normalized) * 4.3f;

@@ -13,7 +13,7 @@ namespace Crosse
     {
         public class Team
         {
-            public int passes, overAndBacks, clearsTried, clearsOk, goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions, shotEnds, penalties;
+            public int passes, overAndBacks, clearsTried, clearsOk, goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions, shotEnds, penalties, setsRun, setsDone;
             public float possTime;
             public int endGoal, endSaved, endIron, endWide, endShort; // where each shot ended up
             public int playVCut, playBackdoor, playClearOut, playShots; // playShots: shots taken within 6 s of a play starting
@@ -88,6 +88,8 @@ namespace Crosse
         public static void Goal(int team, bool two) { if (!On) return; if (liveShot == team) { t[team].endGoal++; liveShot = -1; } t[team].goals += two ? 2 : 1; if (two) t[team].twoPointers++; }
         public static void Pass(int team) { if (On) t[team].passes++; }
         public static void OverAndBack(int team) { if (On) t[team].overAndBacks++; }
+        /// <summary>A playbook set was started, or run all the way to its last step.</summary>
+        public static void SetPlay(int team, bool done) { if (!On) return; if (done) t[team].setsDone++; else { t[team].setsRun++; lastPlayAt[team] = Time.time; } }
         public static void Penalty(int team) { if (On) t[team].penalties++; }
 
         static int clearTeam = -1;
@@ -154,7 +156,7 @@ namespace Crosse
         static void Add(Team a, Team b)
         {
             a.passes += b.passes; a.overAndBacks += b.overAndBacks; a.clearsTried += b.clearsTried; a.clearsOk += b.clearsOk; a.goals += b.goals; a.twoPointers += b.twoPointers; a.shots += b.shots; a.shotsOnArc += b.shotsOnArc; a.saves += b.saves;
-            a.turnovers += b.turnovers; a.shotClockViolations += b.shotClockViolations; a.possessions += b.possessions; a.shotEnds += b.shotEnds; a.penalties += b.penalties; a.possTime += b.possTime;
+            a.turnovers += b.turnovers; a.shotClockViolations += b.shotClockViolations; a.possessions += b.possessions; a.shotEnds += b.shotEnds; a.penalties += b.penalties; a.setsRun += b.setsRun; a.setsDone += b.setsDone; a.possTime += b.possTime;
             a.playVCut += b.playVCut; a.playBackdoor += b.playBackdoor; a.playClearOut += b.playClearOut; a.playShots += b.playShots;
             a.endGoal += b.endGoal; a.endSaved += b.endSaved; a.endIron += b.endIron; a.endWide += b.endWide; a.endShort += b.endShort;
         }
@@ -197,7 +199,8 @@ namespace Crosse
             Row(sb, "over-and-back violations", F(x[0].overAndBacks, div), F(x[1].overAndBacks, div));
             Row(sb, "shot clock violations", F(x[0].shotClockViolations, div), F(x[1].shotClockViolations, div));
             Row(sb, "plays: v-cut / backdoor / clear-out", x[0].playVCut + "/" + x[0].playBackdoor + "/" + x[0].playClearOut, x[1].playVCut + "/" + x[1].playBackdoor + "/" + x[1].playClearOut);
-            int p0 = x[0].playVCut + x[0].playBackdoor + x[0].playClearOut, p1 = x[1].playVCut + x[1].playBackdoor + x[1].playClearOut;
+            Row(sb, "set plays: started / finished", x[0].setsRun + "/" + x[0].setsDone, x[1].setsRun + "/" + x[1].setsDone);
+            int p0 = x[0].playVCut + x[0].playBackdoor + x[0].playClearOut + x[0].setsRun, p1 = x[1].playVCut + x[1].playBackdoor + x[1].playClearOut + x[1].setsRun;
             Row(sb, "  shots within 6 s of a play", Pct(x[0].playShots, p0), Pct(x[1].playShots, p1));
             return sb.ToString();
         }

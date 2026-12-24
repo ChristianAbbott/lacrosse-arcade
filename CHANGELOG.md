@@ -2,7 +2,16 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
-## Fair bot games, stage 1 (not yet run in Unity)
+## Bots run a real offense, stage 2 (tested in a headless copy of the game, not yet in Unity)
+- New playbook, `SetOffense.cs`: 8 set plays, a patient and an attacking one each for 3v3, 4v4, 5v5 and 6v6. Bots spread to their spots, swing the ball, run the cuts and screens in order, then shoot, dodge or set up again. Under 7.5 s on the shot clock they go to the cage. The HUD shows the play name.
+- Bots play behind the cage: the man at X carries around the side and feeds cutters. Defenders wait for him in front of the cage, don't slide to him, and nobody shoots at the back of the net.
+- Bot carriers step around their man before a pass, throw only when the lane is open, find a free man in front, and no longer shoot into a defender's body.
+- Defenders play the receiver while a pass is in the air instead of all chasing the ball.
+- Fixed: when two players could take the same ball, whoever the engine updated first always won it, which favored one team. The closer player (or the man the pass is for) now gets it.
+- Fixed: a ball lying in or against the net where nobody can reach it goes to the keeper after 2.5 s.
+- Stats: new row for set plays started and finished.
+
+## Fair bot games, stage 1 (run in Unity 2026-12-24)
 - Fixed: Orange's sliding defender came in on the wrong side (between the carrier and the cage), and Orange's V-cut broke to the wrong side.
 - Fixed: after over and back, the awarded player was always placed as if attacking Orange's way.
 - Bot lane-picking now turns at the same rate at any frame rate or sim speed.

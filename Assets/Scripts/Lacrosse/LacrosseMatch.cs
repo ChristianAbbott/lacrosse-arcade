@@ -285,6 +285,24 @@ namespace Crosse
             a.Teleport(pos, face);
         }
 
+        float deadBallSince = -1f;
+
+        /// <summary>A ball lying in or against the net, where no field player may go and the keeper can't step, would stop the game: the keeper gets it.</summary>
+        void KeeperPicksUpDeadBall()
+        {
+            int side = ball.transform.position.z > 0f ? 1 : 0;
+            if (GoalPos(side).z * ball.transform.position.z < 0f) side = 1 - side;
+            Vector3 d = ball.transform.position - GoalPos(side);
+            d.y = 0f;
+            bool dead = ball.holder == null && !AwardActive && !Recouping && d.magnitude < CreaseR + 0.3f && ball.Velocity.magnitude < 2f;
+            if (!dead) { deadBallSince = -1f; return; }
+            if (deadBallSince < 0f) deadBallSince = Time.time;
+            if (Time.time - deadBallSince < 2.5f) return;
+            deadBallSince = -1f;
+            foreach (var a in athletes)
+                if (a.isGoalie && a.team == side && a.hasStick) { SimStats.ShotEnded(); ball.Pickup(a); return; }
+        }
+
         void CheckOutOfBounds()
         {
             if (phase != Phase.Playing || Time.time < nextOutCheck) return;
@@ -661,6 +679,7 @@ namespace Crosse
                         }
                     }
                     CheckOutOfBounds();
+                    KeeperPicksUpDeadBall();
                     UpdateOverAndBack();
                     UpdateShotClock();
                     UpdateControlled();
