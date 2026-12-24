@@ -86,7 +86,7 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 
 ## Core mechanics
 - **Shooting:** wind-up charges power. After release a short aim window (about 0.14 s quick, 0.2-0.4 s charged) lets the left stick place the shot (across and up the goal). Error radius depends on charge, distance, movement and skill. Too far = falls short.
-- **Bounce shots:** hold L1/V when releasing. The ball skips off the grass; a low shot is harder for the goalie to read.
+- **Bounce shots:** hold L1/V when releasing. The ball skips off the grass; it is harder for the goalie to read: he drops his stick to the grass at once, but finds out late which side the ball comes up on.
 - **Shot types:** overhand is the most accurate. Sidearm is a little weaker but goes under raised sticks. A jump shot goes over sticks close by and is harder for the goalie to read, but it is less accurate and a hit in the air flattens the shooter. Between the legs only works within 9 m.
 - **Stick moves:** a face dodge beats a rushing defender for longer than a plain dash. A toe drag makes a swinging defender miss and leaves him beaten for 0.9 s. A fake chains into a dodge, with a 2.5 s limit so it cannot be spammed.
 - **Stick protection:** L2 puts the body between the ball and the checker. The counter is to circle to the stick side, which bot defenders do.

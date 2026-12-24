@@ -2,6 +2,10 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Goalie drops his stick for bounce shots (2026-12-23, not yet run in Unity)
+- On a bounce shot the goalie's stick starts down to the grass 0.2 s after the release, in front of his feet, before he has read which way the ball comes up. It used to wait for the full read, so on most bounce shots the ball was past him with the stick still upright. His body and ChatGPT's bounce clip start with the stick. He reads the side as late as before.
+- Bounce shots are easier to save than they were, most of all medium-speed ones. Hard ones into a corner still usually beat him.
+
 ## Hits that land, and the goalie's stick (2026-12-23, not yet run in Unity)
 - Every body check now shows. A check into the carrier's shielded side used to do nothing to him; now he is shoved and folds at the waist, his head whips after it, and the checker bounces off. He still keeps the ball.
 - Hard checks put players down much more often, and the chance grows with the speed of the hit: about 1 in 4 for a full-speed check on a standing carrier, about 6 in 10 when he is running at you. Half as likely into his shielded side. Before, only a near head-on hit could do it, about 1 time in 8.

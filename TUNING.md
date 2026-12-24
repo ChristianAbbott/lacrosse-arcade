@@ -32,6 +32,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Base shot miss distance | `AthleteControl.cs` | `float err = 0.10f` | 0.10 m, plus penalties on the lines below it |
 | How floaty the ball is (lower is flatter) | `Ball.cs` | `gravityScale =` | 0.45 |
 | Bounce shot height and speed kept | `Ball.cs` | `BounceUp =` | 0.72, 0.88 |
+| How soon the goalie drops his stick for a bounce shot | `AthleteGoalie.cs` | `BounceDropDelay =` | 0.2 s |
+| Extra time before he reads which side it comes up on | `AthleteGoalie.cs` | `BounceReadExtra =` | 0.12 s |
 
 ## Checks and big hits
 | What | File | Search for | Now |

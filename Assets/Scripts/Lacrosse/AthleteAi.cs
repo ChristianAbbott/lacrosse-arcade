@@ -747,14 +747,19 @@ namespace Crosse
                 if (goalieReactAt <= 0f)
                 {
                     // a keeper needs a moment to read the shot, and never reads it perfectly. Bounce shots take longer to read.
-                    float bounceExtra = (b.bounceShot ? 0.12f : 0f) + b.readDelay;
+                    float bounceExtra = (b.bounceShot ? BounceReadExtra : 0f) + b.readDelay;
                     goalieReactAt = Time.time + Random.Range(0.2f, 0.42f) + bounceExtra;
+                    goalieDropAt = Time.time + BounceDropDelay + b.readDelay;
                     float sk = 1f - match.botSkill;
                     goalieNoise = Random.Range(-1f, 1f) * (0.35f + sk * 0.7f);
                     goalieNoiseStickX = Random.Range(-1f, 1f) * (0.2f + sk * 0.45f);
                     goalieNoiseStickY = Random.Range(-1f, 1f) * (0.25f + sk * 0.5f) * (b.bounceShot ? 1.7f : 1f);
                 }
-                if (Time.time >= goalieReactAt)
+                if (Time.time < goalieReactAt)
+                {
+                    if (b.bounceShot && Time.time >= goalieDropAt) DropForBounce(b, gc, inward);
+                }
+                else
                 {
                     Vector3 cross; float tc;
                     if (GoalieForecast(b, gc, inward, out cross, out tc))

@@ -24,6 +24,9 @@ namespace Crosse
         const float FootingCost = 0.5f;         // foot acceleration lost when pushing back off a full lunge
         const float GuardReturn = 4f, StickReach = 11f; // stick speed back to the guard, and to a shot (m/s)
 
+        const float BounceDropDelay = 0.2f;     // seconds after a bounce shot is let go before the stick starts down to the grass
+        const float BounceReadExtra = 0.12f;    // extra seconds before he reads which side it comes up on
+
         const float SaveTurn = 45f;             // how far he may turn from square toward a save (degrees)
 
         /// <summary>One direction of commitment: how far he went, which throw made him, and how much of the recovery is done.</summary>
@@ -188,6 +191,22 @@ namespace Crosse
         }
 
         // ---------------------------------------------------------------- one save, start to finish
+
+        float goalieDropAt;
+
+        /// <summary>A bounce shot is on its way: the stick goes down to the grass at once, before he has read where the ball comes up.</summary>
+        void DropForBounce(Ball b, Vector3 gc, Vector3 inward)
+        {
+            Vector3 spot = facingRoot.TransformPoint(new Vector3(0f, 0f, 0.6f)); // in front of his feet, either side still open
+            spot.y = 0.35f;
+            goalieStickTarget = spot;
+            goalieStickActive = true;
+            if (driveThrow != b.throwId) StartDrive(b.throwId);
+            // the body goes down with the stick
+            Vector3 cross; float tc;
+            if (b.lastKind == Ball.ThrowKind.Shot && b.lastThrower != null && b.lastThrower.team != team && GoalieForecast(b, gc, inward, out cross, out tc))
+                CommitToSave(b, cross, tc);
+        }
 
         /// <summary>The keeper has read this shot and goes for it. Called every frame of the save; the art is told once per shot.</summary>
         void CommitToSave(Ball b, Vector3 cross, float secsToBall)
