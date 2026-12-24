@@ -43,6 +43,19 @@ namespace Crosse
                 else { c = new Vector3(-0.05f, 1.1f, 0.65f); d = new Vector3(-0.5f, 0.05f, 0.87f); }
                 rate = 38f;
             }
+            else if (winding && release == ShotRelease.BetweenLegs)
+            {
+                c = new Vector3(0.12f, 0.72f, -0.12f); d = new Vector3(-0.1f, -0.45f, -0.88f); // head down behind the legs
+                rate = 22f;
+            }
+            else if (winding && release == ShotRelease.Sidearm)
+            {
+                // hands drop to the waist, stick out level to the side and back
+                float w = Mathf.Clamp01(0.4f + 0.6f * charge);
+                c = Vector3.Lerp(cradleC, new Vector3(0.58f, 1.1f, 0.0f), w);
+                d = Vector3.Slerp(cradleD.normalized, new Vector3(0.78f, 0.08f, -0.62f).normalized, w);
+                rate = 14f;
+            }
             else if (winding)
             {
                 // hands back and high behind the stick-side shoulder, head pointing back; deeper with more power
@@ -65,6 +78,19 @@ namespace Crosse
             {
                 c = new Vector3(-0.14f, 1.08f, 0.48f); d = new Vector3(-0.62f, -0.3f, 0.72f); // follow through across the body
                 rate = 16f;
+            }
+            else if (HasBall && DragShowing)
+            {
+                ToeDragPose(cradleC, cradleD, out c, out d);
+                rate = 30f;
+            }
+            else if (HasBall && FaceDodging)
+            {
+                // one sweep across the face and back, same hands, up and over rather than straight through
+                float w = FaceSweep;
+                c = Vector3.Lerp(cradleC, new Vector3(-0.22f, 1.46f, 0.3f), w) + Vector3.up * (0.08f * w);
+                d = Vector3.Slerp(cradleD.normalized, new Vector3(-0.34f, 0.93f, 0.14f).normalized, w);
+                rate = 30f;
             }
             else if (HasBall && stance)
             {

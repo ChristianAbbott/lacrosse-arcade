@@ -14,20 +14,20 @@ Add to this list whenever you think of something. Mark things done by moving the
 Includes new ideas and implemented prototypes that still need work.
 
 ### Field and rules
-- [ ] **Competitive face-offs (rework):** a basic face-off restart exists, but the two players do not yet meaningfully battle for possession. Design a responsive, skill-based contest inspired by real lacrosse (clamp, counter, rake and release, simplified for controller play), with wing players reacting to loose balls. Play-test fairness, timing and possession outcomes.
+- [~] **Competitive face-offs (rework):** (first version built 2026-12-23: clamp bar, scrum, rake; needs play-testing, wing play still to do) a basic face-off restart exists, but the two players do not yet meaningfully battle for possession. Design a responsive, skill-based contest inspired by real lacrosse (clamp, counter, rake and release, simplified for controller play), with wing players reacting to loose balls. Play-test fairness, timing and possession outcomes.
 
 ### Offense
-- [ ] **Right-stick dodges and fakes:** split, face, roll, bull, swim dodges, an L1 modifier, combos, fake taps, and bots that react to them.
+- [~] **Right-stick dodges and fakes:** (face, split, roll, toe drag and fake-to-dodge built 2026-12-23 on L1 + right stick, needs play-testing; bull and swim still to do) split, face, roll, bull, swim dodges, an L1 modifier, combos, fake taps, and bots that react to them.
 - [ ] **"To and through" passing:** pass quality depends on how the passer and receiver are moving, planted passes are telegraphed, the left stick picks the receiver, bots cut toward the carrier, and the receiver is highlighted.
 - [ ] **D-pad play calling (offense):** call a simple play with the D-pad and the bots run it. Plays are defined by roles in priority order so they scale from 3v3 to 6v6. Draft: Up = isolation/clear-out, Right = two-man game (screen and roll), Left = motion/backdoor, Down = reset. Reference sets: 2-2-2 from X with scissor cuts, 4-2 umbrella, 3 high pairs, motion triggers (dodge-and-read), man-up 4-man wheel. Formations: 6v6 2-2-2, 5v5 1-4-1 or 2-2-1, 4v4 2-2, 3v3 triangle.
 - [ ] **More bot offense sets:** isolation and the named sets above (V-cut, backdoor and clear-out cuts and spread spacing are built but untested).
 - [ ] **Offensive AI (rework):** improve AI teammates and opponents; they currently feel rough to play with. Work on spacing, off-ball movement and cuts, support for the ball carrier, decision-making on passes/shots/dodges, and coordinated possessions without crowding or standing still. Test across 3v3–6v6.
 - [ ] **Screens and pick-and-rolls (rework):** a prototype lets an off-ball player set a screen that slows/blocks defenders, and bots attempt a screen, roll to the cage and pass to the roller. Refine screen placement, timing, contact, roll routes, passing decisions and defensive counters until these plays are reliable and feel natural in actual matches.
 - [ ] **Quick-stick shots:** catch and shoot in one motion without stopping.
-- [ ] **Shot variety:** more shot types beyond overhand, quick stick and bounce (for example sidearm and underhand), each with its own wind-up and accuracy.
+- [~] **Shot variety:** (sidearm, jump shot and between the legs built 2026-12-23, needs play-testing; underhand and behind the back still to do) more shot types beyond overhand, quick stick and bounce (for example sidearm and underhand), each with its own wind-up and accuracy.
 
 ### Game flow and realism (suggested 2026-12-17)
-- [ ] **Face-off battle:** a short timing / button-tap mini-game, with wing players running for the ground ball. Today the ball is just dropped.
+- [~] **Face-off battle:** (contest built, see "Competitive face-offs"; wings still to do) a short timing / button-tap mini-game, with wing players running for the ground ball. Today the ball is just dropped.
 - [~] **Clears and rides:** (first version built on the integration branch, untested; tune with the sim)  after a save the goalie outlets, the team pushes up the field, and the other team rides them. Pairs with fast breaks and the goalie outlet below.
 - [ ] **Penalties and man-up:** a foul sends a player off for a short time and the other team plays a man up. Includes the 4-man wheel set. Check penalty times, shot clock and other rule numbers against the real PLL rulebook before copying them (our 30 s shot clock is an arcade shortcut).
 - [ ] **Play behind the net (X):** the carrier can go behind the goal, run an X attack or wrap around. Needs the net and posts to block passes and shots.

@@ -1,43 +1,52 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Crosse
 {
     /// <summary>
-    /// The face-off: one player from each team gets down on the line, "DOWN"... "SET"... whistle. Fastest hands win the
-    /// clamp and rake the ball to their own side. Going before the whistle is a violation and gives the other team the ball.
+    /// The face-off: one player from each team gets down on the line, "DOWN"... "SET"... whistle. Going before the whistle
+    /// is a violation and gives the other team the ball. After it:
+    ///   Clamp - a marker sweeps over a bar and back; one press each, closest to the middle wins.
+    ///   Scrum - only when the clamp is close: both mash the button for a moment, most taps wins.
+    ///   Rake  - the winner points the left stick to choose where the ball goes.
     /// </summary>
     public class FaceOff
     {
-        enum Stage { Ready, Down, Set, Whistle }
+        enum Stage { Ready, Down, Set, Clamp, Scrum, Rake }
+
+        // ---- feel (all times in seconds; clamp distances run from 0 = dead centre to 1 = the end of the bar)
+        const float SweepMin = 0.55f, SweepMax = 0.75f; // one trip along the bar; the marker goes over and back once
+        const float CloseCall = 0.08f;                  // clamps nearer than this to each other go to a scrum
+        const float SweetSpot = 0.14f;                  // the green part of the bar (a guide for the eye only)
+        const float ScrumLead = 0.4f, ScrumSecs = 1.5f;
+        const float RakeMin = 0.25f, RakeMax = 0.8f;    // the short minimum also soaks up leftover mashing
+        const float RakeSpeed = 5.5f, RakeLift = 2.2f;
 
         readonly LacrosseMatch match;
+        readonly Athlete[] centre = new Athlete[2];
         Stage stage;
-        float next, whistleAt;
-        readonly float[] react = new float[2];
-        Athlete[] centre = new Athlete[2];
+        float next, stageAt;
+
+        // clamp
+        float sweep;
+        bool fromRight;
+        readonly bool[] pressed = new bool[2];
+        readonly float[] planAt = new float[2]; // when a bot presses, in seconds after the whistle
+        readonly float[] mark = new float[2];   // where each press landed on the bar, 0 (left) to 1 (right)
+        readonly float[] off = new float[2];    // and how far that is from the middle
+
+        // scrum and rake
+        readonly float[] taps = new float[2];
+        readonly float[] tapRate = new float[2];
+        int winner;
 
         public string Banner { get; private set; }
 
         public FaceOff(LacrosseMatch m) { match = m; }
 
-        public void Begin()
-        {
-            stage = Stage.Ready;
-            next = Time.time + 1.2f;
-            Banner = "FACE-OFF";
-            for (int t = 0; t < 2; t++)
-            {
-                centre[t] = null;
-                foreach (var a in match.athletes)
-                    if (a.team == t && !a.isGoalie && !a.Out) { centre[t] = a; break; }
-                if (centre[t] == null) continue;
-                centre[t].Teleport(new Vector3(0f, 0f, t == 0 ? -0.95f : 0.95f), centre[t].AttackDir);
-                centre[t].drawSet = true;
-            }
-            // bots react after the whistle; sharper on harder settings
-            for (int t = 0; t < 2; t++) react[t] = Random.Range(0.24f, 0.46f) - 0.07f * match.botSkill;
-        }
+        bool Human { get { return !LacrosseMatch.Sim && centre[0] != null; } }
+        bool IsHuman(int t) { return t == 0 && Human; }
 
         static bool Pressed()
         {
@@ -47,60 +56,199 @@ namespace Crosse
             return k != null && k.spaceKey.wasPressedThisFrame;
         }
 
-        bool Human { get { return !LacrosseMatch.Sim && centre[0] != null; } }
+        static string Key { get { return Gamepad.current == null ? "SPACE" : Controls.IsPlayStation() ? "CROSS" : "A"; } }
+
+        public void Begin()
+        {
+            Go(Stage.Ready);
+            next = Time.time + 1.2f;
+            Banner = "FACE-OFF";
+            for (int t = 0; t < 2; t++)
+            {
+                centre[t] = null;
+                pressed[t] = false;
+                taps[t] = 0f;
+                foreach (var a in match.athletes)
+                    if (a.team == t && !a.isGoalie && !a.Out) { centre[t] = a; break; }
+                if (centre[t] == null) continue;
+
+                // you take the draw with the player you are controlling; the usual centre lines up in his place
+                Athlete you = match.controlled;
+                if (IsHuman(t) && you != null && you != centre[t] && you.team == t && !you.isGoalie && !you.Out)
+                {
+                    centre[t].Teleport(you.homePos, you.AttackDir);
+                    centre[t] = you;
+                }
+                centre[t].Teleport(new Vector3(0f, 0f, t == 0 ? -0.95f : 0.95f), centre[t].AttackDir);
+                centre[t].drawSet = true;
+            }
+            if (Human && match.controlled == null) match.SwitchTo(centre[0]); // first face-off of a match
+        }
+
+        void Go(Stage s)
+        {
+            stage = s;
+            stageAt = Time.time;
+        }
 
         /// <summary>Returns true once the ball is live.</summary>
         public bool Tick()
         {
-            if (Human && (stage == Stage.Down || stage == Stage.Set) && Pressed()) { Violation(); return true; }
-
-            if (stage == Stage.Whistle)
+            float since = Time.time - stageAt;
+            switch (stage)
             {
-                float since = Time.time - whistleAt;
-                if (Human)
-                {
-                    if (Pressed() && since < react[1]) { Win(0, react[1] - since); return true; }
-                    if (since >= react[1]) { Win(1, 1f); return true; }
-                }
-                else
-                {
-                    int w = react[0] <= react[1] ? 0 : 1;
-                    if (since >= react[w]) { Win(w, Mathf.Abs(react[0] - react[1])); return true; }
-                }
-                return false;
-            }
+                case Stage.Ready:
+                    if (Time.time < next) return false;
+                    Go(Stage.Down);
+                    next = Time.time + 0.9f;
+                    Banner = "DOWN";
+                    return false;
 
-            if (Time.time < next) return false;
-            if (stage == Stage.Ready) { stage = Stage.Down; next = Time.time + 0.9f; Banner = "DOWN"; }
-            else if (stage == Stage.Down) { stage = Stage.Set; next = Time.time + Random.Range(0.7f, 1.7f); Banner = "SET"; }
-            else
-            {
-                stage = Stage.Whistle;
-                whistleAt = Time.time;
-                Banner = Human ? (Gamepad.current == null ? "SPACE!" : Controls.IsPlayStation() ? "CROSS!" : "A!") : "GO!";
-                Sfx.Play(Sfx.Whistle);
+                case Stage.Down:
+                    if (Human && Pressed()) { Violation(); return true; }
+                    if (Time.time < next) return false;
+                    Go(Stage.Set);
+                    next = Time.time + Random.Range(0.7f, 1.7f);
+                    Banner = "SET";
+                    return false;
+
+                case Stage.Set:
+                    if (Human && Pressed()) { Violation(); return true; }
+                    if (Time.time >= next) Whistle();
+                    return false;
+
+                case Stage.Clamp:
+                    ClampTick(since);
+                    return false;
+
+                case Stage.Scrum:
+                    ScrumTick(since);
+                    return false;
+
+                default:
+                    return RakeTick(since);
             }
-            return false;
+        }
+
+        // ---------------------------------------------------------------- clamp
+
+        void Whistle()
+        {
+            Go(Stage.Clamp);
+            Sfx.Play(Sfx.Whistle);
+            Banner = Human ? "" : "GO!"; // nothing over the bar while you are timing it
+            sweep = Random.Range(SweepMin, SweepMax);
+            fromRight = Random.value < 0.5f;
+            // bots aim for the middle on the way over or on the way back, and are truer on harder settings
+            float spread = Mathf.Lerp(1.2f, 0.15f, match.botSkill);
+            for (int t = 0; t < 2; t++)
+            {
+                float miss = (Random.value - Random.value) * spread;
+                planAt[t] = sweep * ((Random.value < 0.65f ? 0.5f : 1.5f) + 0.5f * Mathf.Clamp(miss, -1f, 1f));
+            }
+        }
+
+        // the marker, 0 (left) to 1 (right)
+        float MarkerAt(float since)
+        {
+            float x = Mathf.PingPong(Mathf.Min(since / sweep, 2f), 1f);
+            return fromRight ? 1f - x : x;
+        }
+
+        void Press(int t, float at)
+        {
+            pressed[t] = true;
+            mark[t] = MarkerAt(at);
+            off[t] = Mathf.Abs(mark[t] - 0.5f) * 2f;
+            if (IsHuman(t)) Sfx.Play(Sfx.Crack);
+        }
+
+        void ClampTick(float since)
+        {
+            float end = sweep * 2f;
+            for (int t = 0; t < 2; t++)
+            {
+                if (pressed[t]) continue;
+                if (IsHuman(t)) { if (Pressed() && since < end) Press(t, since); }
+                else if (since >= planAt[t]) Press(t, planAt[t]);
+            }
+            if (!(pressed[0] && pressed[1]) && since < end) return;
+
+            for (int t = 0; t < 2; t++) if (!pressed[t]) off[t] = 1f; // never pressed
+            if (Mathf.Abs(off[0] - off[1]) >= CloseCall) { Won(off[0] < off[1] ? 0 : 1); return; }
+
+            Go(Stage.Scrum);
+            Banner = "SCRUM!";
+            for (int t = 0; t < 2; t++) tapRate[t] = 2.75f + 4.5f * match.botSkill + Random.Range(-1.2f, 1.2f);
+        }
+
+        // ---------------------------------------------------------------- scrum
+
+        void ScrumTick(float since)
+        {
+            float t0 = since - ScrumLead;
+            if (t0 < 0f) return; // a beat to see that it is a scrum
+            if (Human) Banner = "";
+            for (int t = 0; t < 2; t++)
+            {
+                if (IsHuman(t)) { if (t0 < ScrumSecs && Pressed()) taps[t] += 1f; }
+                else taps[t] = tapRate[t] * Mathf.Min(t0, ScrumSecs);
+            }
+            if (t0 >= ScrumSecs) Won(taps[0] == taps[1] ? (off[0] <= off[1] ? 0 : 1) : taps[0] > taps[1] ? 0 : 1);
+        }
+
+        // ---------------------------------------------------------------- rake
+
+        void Won(int t)
+        {
+            winner = t;
+            Go(Stage.Rake);
+            Banner = TeamSetup.Name(t) + " WINS IT";
+        }
+
+        bool RakeTick(float since)
+        {
+            if (since < RakeMin) return false;
+            Vector3 dir = new Vector3(Random.Range(-1f, 1f), 0f, winner == 0 ? -1f : 1f); // back toward his own end
+            if (IsHuman(winner))
+            {
+                Vector2 m = Controls.Move();
+                if (m.magnitude > 0.5f) dir = match.cam.ToWorld(m);
+                else if (since < RakeMax) return false;
+            }
+            dir.y = 0f;
+
+            Release();
+            Athlete w = centre[winner], l = centre[1 - winner];
+            Ball ball = match.ball;
+            ball.ResetTo(new Vector3(0f, 0.45f, 0f));
+            ball.Release(dir.normalized * RakeSpeed + Vector3.up * RakeLift);
+            match.StartCoroutine(SlipPast(ball, w, l));
+            if (w != null) w.cantPickupUntil = Time.time + 0.35f; // it has to leave his feet first, or he would scoop it on the spot
+            if (l != null) l.Beaten(0.7f);                        // clamped out: he can't get at it for a moment
+            return true;
+        }
+
+        // the ball comes out between the two men on the line instead of bouncing off their legs
+        static IEnumerator SlipPast(Ball ball, Athlete a, Athlete b)
+        {
+            Ignore(ball, a, true);
+            Ignore(ball, b, true);
+            yield return new WaitForSeconds(0.5f);
+            Ignore(ball, a, false);
+            Ignore(ball, b, false);
+        }
+
+        static void Ignore(Ball ball, Athlete a, bool on)
+        {
+            if (ball == null || a == null) return;
+            foreach (var c in a.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(ball.col, c, on);
         }
 
         void Release()
         {
             Banner = "";
             foreach (var c in centre) if (c != null) c.drawSet = false;
-        }
-
-        void Win(int t, float margin)
-        {
-            Release();
-            Athlete w = centre[t], l = centre[1 - t];
-            int side = t;
-            if (margin < 0.035f) side = Random.value < 0.5f ? 0 : 1; // dead even: it squirts out either way
-            float back = side == 0 ? -1f : 1f;                        // rake it toward that team's own end
-            match.ball.ResetTo(new Vector3(0f, 0.45f, 0f));
-            match.ball.Release(new Vector3(Random.Range(-4.5f, 4.5f), 3.2f, back * Random.Range(3.2f, 5f)));
-            if (l != null && margin >= 0.035f) l.Beaten(0.7f); // clamped out: he can't get at it for a moment
-            if (w != null && margin >= 0.035f) match.Flash(TeamSetup.Name(t) + " WINS THE DRAW", 1.4f);
-            else match.Flash("SCRUM!", 1.2f);
         }
 
         void Violation()
@@ -111,6 +259,55 @@ namespace Crosse
             match.ball.ResetTo(new Vector3(0f, 0.45f, 0f));
             if (other != null) other.TakeFreeBall();
             match.Flash("FACE-OFF VIOLATION - " + TeamSetup.Name(1) + " BALL", 2.0f);
+        }
+
+        // ---------------------------------------------------------------- HUD
+
+        /// <summary>The bar and its one-line instruction. Only for a human player.</summary>
+        public void Draw(float w, float h, GUIStyle small)
+        {
+            if (!Human) return;
+            string hint;
+            if (stage == Stage.Clamp) hint = pressed[0] ? "" : "Press " + Key + " when the marker is in the middle";
+            else if (stage == Stage.Scrum) hint = "Close one! MASH " + Key;
+            else if (stage == Stage.Rake) hint = winner == 0 ? "Left stick: choose where the ball goes" : "";
+            else hint = "Wait for the whistle, then stop the marker in the middle with " + Key;
+            LacrosseMatch.Shadowed(new Rect(0f, h * 0.53f, w, h / 30f), hint, small, Color.white);
+            if (stage < Stage.Clamp) return;
+
+            float bw = Mathf.Min(560f, w * 0.5f), bh = Mathf.Max(18f, h / 32f);
+            float x = (w - bw) * 0.5f, y = h * 0.60f;
+            Box(x - 3f, y - 3f, bw + 6f, bh + 6f, new Color(0f, 0f, 0f, 0.65f));
+
+            if (stage == Stage.Scrum)
+            {
+                float share = Mathf.Clamp(0.5f + (taps[0] - taps[1]) / 12f, 0.04f, 0.96f);
+                Box(x, y, bw * share, bh, TeamSetup.Home);
+                Box(x + bw * share, y, bw * (1f - share), bh, TeamSetup.Away);
+                Box(x + bw * 0.5f - 1f, y, 2f, bh, Color.white);
+                return;
+            }
+
+            Box(x + bw * (0.5f - SweetSpot * 0.5f), y, bw * SweetSpot, bh, new Color(0.25f, 0.85f, 0.35f));
+            Box(x + bw * 0.5f - 1f, y, 2f, bh, Color.white);
+            if (stage == Stage.Clamp && !pressed[0]) Notch(x, y, bw, bh, MarkerAt(Time.time - stageAt), Color.white, "", small);
+            if (pressed[0]) Notch(x, y, bw, bh, mark[0], new Color(1f, 0.92f, 0.2f), "YOU", small);
+            // his press shows once yours is in, so it can't be copied
+            if (pressed[1] && (pressed[0] || stage == Stage.Rake)) Notch(x, y, bw, bh, mark[1], TeamSetup.Away, "\n" + TeamSetup.AwayName, small);
+        }
+
+        static void Notch(float x, float y, float bw, float bh, float at, Color c, string name, GUIStyle small)
+        {
+            float px = x + bw * at;
+            Box(px - 4f, y - 6f, 8f, bh + 12f, c);
+            if (name.Length > 0) LacrosseMatch.Shadowed(new Rect(px - 80f, y + bh + 6f, 160f, bh * 2.4f), name, small, c);
+        }
+
+        static void Box(float x, float y, float bw, float bh, Color c)
+        {
+            GUI.color = c;
+            GUI.DrawTexture(new Rect(x, y, bw, bh), Texture2D.whiteTexture);
+            GUI.color = Color.white;
         }
     }
 }

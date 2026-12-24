@@ -23,6 +23,27 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Owner-approved narrower channeled mesh pocket and three arched woven shooting strings now replace the baked field stick in the existing `StickFitV4.bytes` resource for matches and the gear preview. Same head/shaft bounds and pocket anchor; no gameplay code, goalie stick or ball changes. Blender and binary-format validation complete; live Unity import, appearance and performance review pending. Future cosmetic row selection and rear profile refinement remain planned.
 
 
+## Smoother face dodge, toe drag and shoulder defend (2026-12-23, from play test, not yet played)
+
+- Face dodge is one sweep over and back (0.46 s) with the shoulders turning along.
+- Toe drag reaches out, drags low, pulls back up (0.75 s). Checks still miss for the same 0.55 s.
+- L2 with the ball turns the off-stick shoulder into the nearest defender (up to 75 degrees, takes a moment).
+
+## Stick moves and shot types (2026-12-23, not yet played in Unity)
+
+- **Hold L1 with the ball, right stick = stick moves:** forward = face dodge, side = split dodge, back corner = roll dodge, straight back = toe drag. L1 + R3 within 9 m = between-the-legs shot. The camera does not turn while L1 is held with the ball. Keyboard: V + arrow keys, V + E.
+- **Toe drag** pulls the ball back out of reach. A defender who swings and misses is beaten for 0.9 s. A fake can chain straight into a dodge.
+- **L2 with the ball protects the stick:** body between the ball and the checker, slower, and no shooting until you let go. A check from the stick side still gets there.
+- **Shot types:** pull back toward the stick side = sidearm (goes under raised sticks, slightly less power), Cross in the wind-up = jump shot (over sticks up close to you, but a hit in the air flattens you).
+- On-screen hints now change with whether you have the ball. `Athlete.cs` is split into control, actions, AI and moves files.
+- Handoff for ChatGPT (body motion): the stick poses for these are in `AthleteStick.cs`; the body needs matching clips. Timings are at the top of `AthleteMoves.cs`: face dodge 0.34 s, toe drag 0.55 s, jump 0.6 s with the ball leaving at 0.46 of it.
+
+## Face-off contest (2026-12-23, not yet played in Unity)
+
+- After the whistle: stop a sweeping marker closest to the middle of a bar to win the clamp; a close clamp becomes a 1.5 s mash; the winner aims the ball with the left stick. Replaces "press first".
+- Only pressing before the whistle is a violation. You take the draw with the player you control.
+- Feel numbers are at the top of `FaceOff.cs`.
+
 ## Yard sale off stick checks (2026-12-23)
 
 - A landed stick check can knock the stick out of the carrier's hands (22%, 35% from a set stance). Big hits still can, as before.

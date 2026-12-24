@@ -1,0 +1,902 @@
+using UnityEngine;
+
+namespace Crosse
+{
+    /// <summary>Bot field players and goalies, plus the defensive swings and blocks they share with a human player.</summary>
+    public partial class Athlete
+    {
+        // ---------------------------------------------------------------- bot AI
+
+        static Vector3 Arrive(Vector3 from, Vector3 spot)
+        {
+            Vector3 d = spot - from;
+            d.y = 0f;
+            float m = d.magnitude;
+            if (m < 0.3f) return Vector3.zero;
+            return d / m * Mathf.Clamp01(m / 2f);
+        }
+
+        // ---- shared helpers -----------------------------------------------------------------------------------
+
+        static float DistToSegment(Vector3 p, Vector3 a, Vector3 b)
+        {
+            p.y = 0f;
+            a.y = 0f;
+            b.y = 0f;
+            Vector3 ab = b - a;
+            float l2 = ab.sqrMagnitude;
+            if (l2 < 0.0001f) return Vector3.Distance(p, a);
+            float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / l2);
+            return Vector3.Distance(p, a + ab * t);
+        }
+
+        /// <summary>True if no opponent is close enough to the straight line from -> to to pick the pass off.</summary>
+        /// <summary>You asked for it, so he takes a tighter window: only a defender right in the lane stops him.</summary>
+        bool CallLaneClear(Vector3 from, Vector3 to)
+        {
+            foreach (var e in match.athletes)
+            {
+                if (e.team == team || e.isGoalie || e.Out) continue;
+                if (Vector3.Distance(e.Pos, from) < 1.6f) continue; // the man on the carrier: he throws around him
+                if (DistToSegment(e.Pos, from, to) < 1.0f) return false;
+            }
+            return true;
+        }
+
+        bool LaneClear(Vector3 from, Vector3 to)
+        {
+            foreach (var e in match.athletes)
+            {
+                if (e.team == team || e.isGoalie || e.Out) continue;
+                if (DistToSegment(e.Pos, from, to) < 2.0f) return false;
+            }
+            return true;
+        }
+
+        /// <summary>How likely a stick check is to knock the ball loose. Stick-side hits are far more dangerous.</summary>
+        public float StripChance(Athlete by, float baseChance)
+        {
+            Vector3 toChecker = by.Pos - Pos;
+            toChecker.y = 0f;
+            float expo = toChecker.sqrMagnitude > 0.01f
+                ? Mathf.Clamp01((Vector3.Dot(toChecker.normalized, ExposedSide) + 1f) * 0.5f) // 0 = body side, 1 = stick side
+                : 0.5f;
+            float c = (baseChance + 0.35f * expo) * by.checkMul;
+            if (!isControlled) c *= Mathf.Lerp(1.25f, 0.7f, match.botSkill); // skilled bots protect the ball better
+            return Mathf.Clamp(c, 0.03f, 0.95f);
+        }
+
+        /// <summary>A bot's dodge: usually a split to the open side, sometimes a roll.</summary>
+        void StartDodge(Vector3 dir)
+        {
+            dir.y = 0f;
+            dir = dir.sqrMagnitude > 0.01f ? dir.normalized : facing;
+            if (!HasBall) return;
+            if (Random.value < 0.3f) RollDodge(dir, Random.value < 0.5f ? -1f : 1f);
+            else SplitDodge(dir);
+        }
+
+        Athlete StanceTarget()
+        {
+            Athlete h = match.ball.holder;
+            if (h != null && h.team != team) return h;
+            Athlete best = null;
+            float bd = 12f;
+            foreach (var o in match.athletes)
+            {
+                if (o.team == team || o.isGoalie || o.Out) continue;
+                float d = Vector3.Distance(o.Pos, Pos);
+                if (d < bd) { bd = d; best = o; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Defensive stance = two hands on the stick, squared up on the carrier. It doesn't strip the ball by itself, but a
+        /// carrier with a stancing defender in his face is slower and can't dodge as hard (it breaks his rhythm).
+        /// </summary>
+        void StanceCheck(float dt)
+        {
+            if (!stance || Stunned || !hasStick || Time.time < beatenUntil) return;
+            Athlete h = match.ball.holder;
+            if (h == null || h.team == team || h.isGoalie) return;
+            Vector3 to = h.Pos - Pos;
+            to.y = 0f;
+            float d = to.magnitude;
+            if (d > 2.4f || d < 0.01f || Vector3.Dot(to / d, facing) < 0.3f) return;
+            h.pressuredUntil = Time.time + 0.25f;
+
+            // body block: a carrier dashing/dodging into a set defender is stopped short
+            if (h.Dashing && d < 1.6f && Vector3.Dot(h.dashDir, -to / d) > 0.4f && Vector3.Dot(to / d, facing) > 0.5f)
+            {
+                h.dashUntil = 0f;
+                h.velocity *= 0.25f;
+                velocity += h.dashDir * 1.5f;
+            }
+        }
+
+        // ---- manual stick check -------------------------------------------------------------------------------------
+
+        public bool TryStickCheck(Vector3 dir, bool bait = false)
+        {
+            if (Time.time < checkReadyAt || Stunned || !hasStick || HasBall) return false;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.01f) dir = facing;
+            dir.Normalize();
+
+            checkDir = dir;
+            facing = dir;
+            checkStartAt = Time.time;
+            checkReadyAt = Time.time + 1.0f;
+            checkResolved = bait; // a bait swing plays out but can never connect (the defender bit on a fake)
+            checkHit = false;
+            return true;
+        }
+
+        /// <summary>The active part of a swing (after a short wind-up) hits a carrier within reach in front of the swing.</summary>
+        void ResolveStickCheck()
+        {
+            if (checkResolved) return;
+            float t = Time.time - checkStartAt;
+            if (t < 0.12f) { facing = checkDir; return; }
+            if (t > 0.28f) { checkResolved = true; return; }
+            if (!hasStick || Stunned) { checkResolved = true; return; }
+
+            Athlete h = match.ball.holder;
+            if (h == null || h.team == team || h.isGoalie) return;
+            if (h.Dashing && !stance) return; // a dodge or dash beats a loose check, but not one from a defender who is set in the stance
+            Vector3 to = h.Pos - Pos;
+            to.y = 0f;
+            float d = to.magnitude;
+            if (d > 2.3f || d < 0.01f || Vector3.Dot(to / d, checkDir) < 0.25f) return;
+
+            if (h.ToeDragging) { MissedTheDrag(); return; }
+            checkResolved = true;
+            checkHit = true;
+            // hacking at a man from behind is a gamble: it can be called a slash
+            if (Vector3.Dot(-to / d, h.heading) < -0.75f && !h.Spinning && Random.value < 0.15f
+                && match.CallPenalty(this, h, "SLASHING", 15f)) return;
+            h.GetChecked(this, stance ? 0.52f : 0.40f, true); // set in the stance = a better check
+        }
+
+        // ---- sticks up: block passes and shots thrown at head height -------------------------------------------------
+
+        void BlockBalls()
+        {
+            if (!sticksUp || !hasStick || Stunned || Time.time < blockReadyAt) return;
+            Ball b = match.ball;
+            if (b.holder != null || b.lastKind == Ball.ThrowKind.Loose) return;
+            if (b.lastThrower != null && b.lastThrower.team == team) return;
+            Vector3 bp = b.transform.position;
+            if (bp.y < 0.9f || bp.y > 3.5f) return;
+            // a sidearm goes under a raised stick, and a jump shot goes over the man right in front of it
+            if (b.lastKind == Ball.ThrowKind.Shot && b.release == ShotRelease.Sidearm && bp.y < 1.5f) return;
+            if (b.lastKind == Ball.ThrowKind.Shot && b.release == ShotRelease.Jump && b.lastThrower != null && Vector3.Distance(b.lastThrower.Pos, Pos) < 3.5f) return;
+            Vector3 flat = bp - Pos;
+            flat.y = 0f;
+            if (flat.magnitude > 1.5f) return;
+            Vector3 bv = b.Velocity;
+            if (bv.magnitude < 5f) return;
+
+            blockReadyAt = Time.time + 0.6f;
+            float chance = b.lastKind == Ball.ThrowKind.Shot ? 0.45f : 0.65f;
+            if (Random.value > chance) return; // the throw gets by
+
+            Vector3 rnd = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+            b.ResetTo(bp);
+            b.Release(rnd * 4f + Vector3.up * 3f);
+            cantPickupUntil = Time.time + 0.3f;
+            match.Flash("BLOCKED!", 0.8f);
+            Sfx.Play(Sfx.Crack);
+        }
+
+        /// <summary>Choose a running lane toward goal that stays clear of defenders.</summary>
+        Vector3 PickLane(Vector3 goalDir)
+        {
+            Vector3 best = goalDir;
+            float bestScore = -99f;
+            for (int i = -2; i <= 2; i++)
+            {
+                float ang = i * 28f;
+                Vector3 dir = Quaternion.AngleAxis(ang, Vector3.up) * goalDir;
+                Vector3 end = Pos + dir * 6f;
+                float clear = 4f;
+                foreach (var o in match.athletes)
+                {
+                    if (o.team == team || o.isGoalie || o.Out) continue;
+                    clear = Mathf.Min(clear, DistToSegment(o.Pos, Pos, end));
+                }
+                float edge = LacrosseMatch.HalfWid - Mathf.Abs(end.x);
+                float score = Mathf.Cos(ang * Mathf.Deg2Rad) * 1.2f + clear * 0.6f + (edge < 2f ? -1f : 0f);
+                if (score > bestScore) { bestScore = score; best = dir; }
+            }
+            laneDir = Vector3.Lerp(laneDir, best, 1f - Mathf.Exp(-9.75f * Time.deltaTime)); // same turn rate at any frame rate or sim speed
+            return laneDir.sqrMagnitude > 0.001f ? laneDir.normalized : best;
+        }
+
+        // ---- field-player AI ------------------------------------------------------------------------------------
+
+        Vector3 AiControl()
+        {
+            Ball b = match.ball;
+            Athlete holder = b.holder;
+            Vector3 myGoal = match.GoalPos(team);
+            Vector3 enemyGoal = match.GoalPos(1 - team);
+            Vector3 move = Vector3.zero;
+            Vector3 fwd = AttackDir;
+
+            if (!(holder != null && holder.team == team && holder != this)) { screenActive = false; rollUntil = 0f; }
+            if (match.Recouping && match.ballAward != null && match.ballAward != this && b.holder == null)
+            {
+                // dead ball: give the restart some room and wait for the whistle
+                Vector3 off = Pos - b.transform.position;
+                off.y = 0f;
+                if (off.magnitude < 5f) return off.sqrMagnitude > 0.01f ? off.normalized : Vector3.right;
+                return Vector3.zero;
+            }
+            if (!hasStick)
+            {
+                // yard sale: go and get the stick first
+                Vector3 toStick = droppedStick != null ? droppedStick.transform.position - Pos : Vector3.zero;
+                toStick.y = 0f;
+                if (toStick.sqrMagnitude < 0.01f) return Vector3.zero;
+                facing = toStick.normalized;
+                return toStick.normalized;
+            }
+
+            if (HasBall && TryAnswerCall()) nextDecisionAt = Time.time + 0.5f; // your call comes before his own plan
+
+            if (HasBall)
+            {
+                Vector3 toGoal = enemyGoal - Pos;
+                toGoal.y = 0f;
+                float dGoal = toGoal.magnitude;
+                if (match.possTeam == team && match.shotClock < 7f) shootDist = Mathf.Max(shootDist, 16f); // shot clock running down: let it fly
+                Vector3 goalDir = toGoal.normalized;
+
+                // nearest defender ahead, and anyone lunging at me with a check
+                Athlete threat = null;
+                float threatDist = 99f;
+                Athlete lunger = null;
+                foreach (var o in match.athletes)
+                {
+                    if (o.team == team || o.Out) continue;
+                    Vector3 to = o.Pos - Pos;
+                    to.y = 0f;
+                    float dd = to.magnitude;
+                    if (dd < 0.01f) continue;
+                    if (dd < 6f && Vector3.Dot(to / dd, goalDir) > 0f && dd < threatDist) { threatDist = dd; threat = o; }
+                    if (o.Dashing && !o.dashIsDodge && dd < 4.5f && Vector3.Dot(o.dashDir, -to / dd) > 0.6f) lunger = o;
+                    else if (o.Swinging && dd < 3.2f) lunger = o;
+                }
+
+                move = PickLane(goalDir);
+                facing = goalDir;
+                ShieldHandAi();
+
+                // use a set screen: drive off the far shoulder of the screener, away from my defender
+                Athlete roller = null;
+                foreach (var o in match.athletes)
+                {
+                    if (o.team != team || o == this || o.isGoalie || !o.hasStick) continue;
+                    if (o.IsScreen && threat != null && Vector3.Distance(o.Pos, Pos) < 6f && Vector3.Distance(o.Pos, threat.Pos) < 3.2f)
+                    {
+                        Vector3 away = o.Pos - threat.Pos; away.y = 0f;
+                        Vector3 tgt = o.Pos + (away.sqrMagnitude > 0.01f ? away.normalized : Vector3.right) * 1.2f + goalDir * 3.5f;
+                        move = (tgt - Pos).normalized;
+                    }
+                    if (Time.time < o.rollUntil && Vector3.Distance(o.Pos, enemyGoal) < 14f) roller = o;
+                }
+
+                // work the ball: only shoot after a few passes (or when the clock is running down, or the look is wide open)
+                float heldFor = Time.time - pickupTime;
+                bool clockLow = match.possTeam == team && match.shotClock < 10f;
+                bool patient = clockLow || heldFor > 4.0f || match.passesThisPoss >= match.wantPasses;
+                if (!patient && dGoal < shootDist + 7f)
+                {
+                    // shuffle along the arc and wait for a teammate to come open instead of driving at the cage
+                    if (Time.time >= probeSideUntil) { probeSide = Random.value < 0.5f ? -1f : 1f; probeSideUntil = Time.time + Random.Range(0.8f, 1.6f); }
+                    Vector3 plat = Vector3.Cross(Vector3.up, goalDir) * probeSide;
+                    if (Mathf.Abs(Pos.x) > LacrosseMatch.HalfWid - 4f && Mathf.Sign(plat.x) == Mathf.Sign(Pos.x)) { probeSide = -probeSide; plat = -plat; }
+                    move = (plat * 0.9f - goalDir * (dGoal < shootDist + 2f ? 0.5f : 0f)).normalized * 0.75f;
+                }
+
+                // sidestep a defender who is lunging in
+                if (lunger != null && Time.time >= dodgeReadyAt && Random.value < 0.35f + 0.55f * match.botSkill)
+                {
+                    Vector3 lat = Vector3.Cross(Vector3.up, lunger.dashDir);
+                    float s = Vector3.Dot(Pos - lunger.Pos, lat);
+                    if (Mathf.Abs(s) < 0.05f) s = Random.value < 0.5f ? -1f : 1f;
+                    StartDodge(lat * Mathf.Sign(s) + goalDir * 0.3f);
+                }
+
+                if (Time.time >= nextDecisionAt && Time.time - pickupTime > 0.55f)
+                {
+                    Athlete cutter = match.offense != null ? match.offense[team].CutterOpen(this) : null;
+                    Athlete swing; // picked once: the score has a random part, so asking twice can give nobody
+                    if (dGoal < shootDist && Mathf.Abs(Pos.x) < 9f && (patient || (dGoal < 7f && threatDist > 3.2f)))
+                    {
+                        AiShoot(enemyGoal);
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                    else if (cutter != null && Random.value < 0.85f && !match.PassWouldBeOverAndBack(team, Pos, cutter.Pos))
+                    {
+                        PassTo(cutter); // a teammate has cut open: hit him in stride
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                    else if (roller != null && Random.value < 0.8f && LaneOpenTo(roller) && !match.PassWouldBeOverAndBack(team, Pos, roller.Pos))
+                    {
+                        PassTo(roller); // the screener rolled to the cage: hit him
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                    else if (!patient && heldFor > passHold && Random.value < 0.75f && (swing = BestSwingMate()) != null)
+                    {
+                        PassTo(swing); // ball movement: make the defense move
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                    else if (threat != null && threatDist < 3.0f)
+                    {
+                        Athlete mate = BestOpenMate();
+                        if (Random.value < 0.45f && Time.time >= dodgeReadyAt)
+                        {
+                            Vector3 lat = Vector3.Cross(Vector3.up, goalDir);
+                            float s = -Mathf.Sign(Vector3.Dot(threat.Pos - Pos, lat) + 0.001f); // go the other way
+                            StartDodge(lat * s + goalDir * 0.4f);
+                        }
+                        else if (mate != null) PassTo(mate);
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                }
+            }
+            else if (holder != null && holder.team == team)
+            {
+                // support the carrier
+                Vector3 c = holder.Pos;
+                Vector3 spot;
+                bool sprint = false;
+                if (holder.isGoalie && match.offense != null)
+                {
+                    // our keeper has the ball: get open for the clear (outlets, breakers, line holders)
+                    OffenseBrain.Job cj = match.offense[team].ClearJob(this, holder);
+                    spot = cj.spot;
+                    sprint = cj.sprint;
+                }
+                else if (holder.isGoalie)
+                {
+                    // the goalie has the ball: spread wide and get open as an outlet
+                    float lateral = (index % 2 == 0 ? -1f : 1f) * (6f + (index / 2) * 2.5f);
+                    float depthOut = 9f + (index % 3) * 3.5f;
+                    spot = myGoal + fwd * depthOut + Vector3.right * lateral;
+                    foreach (var o in match.athletes)
+                    {
+                        if (o.team == team || o.isGoalie || o.Out) continue;
+                        if (Vector3.Distance(o.Pos, spot) < 3f)
+                        {
+                            Vector3 push = spot - o.Pos;
+                            push.y = 0f;
+                            spot += push.normalized * 3f;
+                        }
+                    }
+                }
+                else if (AiScreenWork(holder, enemyGoal, fwd, out spot)) { }
+                else if (match.offense != null)
+                {
+                    // team offense: hold a spot around the cage, or run a cut (V-cut, backdoor, clear-out)
+                    OffenseBrain.Job job = match.offense[team].Get(this, holder);
+                    spot = job.spot;
+                    sprint = job.sprint;
+                }
+                else
+                {
+                    // spread around the carrier: alternate sides, each next one a bit deeper and wider. The third man takes the far side.
+                    int ring = index / 2;
+                    float side = index % 2 == 0 ? -1f : 1f;
+                    if (index == 2) side = c.x >= 0f ? -1f : 1f;
+                    spot = c + fwd * (4.5f + ring * 3.5f + (index % 2) * 2.5f) + Vector3.right * side * (5.5f + ring * 1.8f);
+                    float lim = Mathf.Abs(enemyGoal.z) - 5f;
+                    spot.z = Mathf.Clamp(spot.z, -lim, lim);
+                }
+                spot.x = Mathf.Clamp(spot.x, -(LacrosseMatch.HalfWid - 3f), LacrosseMatch.HalfWid - 3f);
+                spot.z = Mathf.Clamp(spot.z, -(LacrosseMatch.GoalZ + 1f), LacrosseMatch.GoalZ + 1f);
+                if (sprint)
+                {
+                    Vector3 toSpot = spot - Pos;
+                    toSpot.y = 0f;
+                    move = toSpot.sqrMagnitude > 0.09f ? toSpot.normalized : Vector3.zero; // cutting: full speed
+                }
+                else move = Arrive(Pos, spot);
+                if (move.sqrMagnitude > 0.15f) facing = move.normalized;
+                else
+                {
+                    // set on my spot: turn to the ball carrier, stick out, ready for the pass
+                    Vector3 tc = holder.Pos - Pos;
+                    tc.y = 0f;
+                    if (tc.sqrMagnitude > 0.01f) facing = tc.normalized;
+                }
+            }
+            else if (holder != null)
+            {
+                // defend: the nearest man pressures the carrier (jockeying, not charging in), the rest drop back
+                Vector3 hp = holder.Pos;
+                var role = match.defense[team].Get(this, holder);
+                if (!trackInit || (trackPos - hp).sqrMagnitude > 100f) { trackPos = hp; trackInit = true; }
+                // the defender reads the carrier with a little lag (a good cut leaves him a step behind), less for skilled bots
+                trackPos = Vector3.Lerp(trackPos, hp, 1f - Mathf.Exp(-Time.deltaTime / Mathf.Lerp(0.30f, 0.14f, match.botSkill)));
+                if (role.onBall)
+                {
+                    hp = trackPos;
+                    Vector3 toH = hp + holder.velocity * 0.12f - Pos;
+                    toH.y = 0f;
+                    float dh = toH.magnitude;
+                    if (holder.isGoalie)
+                    {
+                        // can't enter the crease: stand off it and cover the outlets
+                        stance = true;
+                        move = Arrive(Pos, hp - fwd * 3.8f);
+                        facing = (hp - Pos).sqrMagnitude > 0.01f ? (hp - Pos).normalized : facing;
+                    }
+                    else if (dh > (role.mode == TeamDefense.Mode.Soft ? 7f : 4.5f))
+                    {
+                        move = toH.normalized;                      // close the gap at full speed
+                        if (move.sqrMagnitude > 0.01f) facing = move.normalized;
+                    }
+                    else
+                    {
+                        // get goal-side of the carrier and shuffle with him, poking at the stick
+                        stance = true;
+                        Vector3 gd = (myGoal - hp).normalized;
+                        float gap = role.mode == TeamDefense.Mode.Press ? 1.4f : (role.mode == TeamDefense.Mode.Force ? 1.9f : 3.6f);
+                        Vector3 spot = hp + gd * gap;
+                        // force: take away the inside shoulder so the only lane is toward the sideline
+                        if (role.mode == TeamDefense.Mode.Force) spot += Vector3.right * (-role.forceX) * 1.1f;
+                        // the carrier has his body in the way: work round to the side his stick is on
+                        if (holder.ProtectingLong) spot = hp + (gd * 0.6f + holder.StickSide).normalized * 1.5f;
+                        if (role.sliding) // the slider comes from the side he is already on, not on top of his teammate
+                        {
+                            Vector3 lat = new Vector3(-gd.z, 0f, gd.x); // flips with the end being defended, so pick the sign against it
+                            spot = hp + gd * 1.5f + lat * (Vector3.Dot(Pos - hp, lat) >= 0f ? 1.3f : -1.3f);
+                        }
+                        move = Arrive(Pos, spot);
+                        if (toH.sqrMagnitude > 0.01f)
+                            facing = Vector3.RotateTowards(facing, toH.normalized, Mathf.Lerp(160f, 330f, match.botSkill) * Mathf.Deg2Rad * Time.deltaTime, 0f); // reads him, but not instantly
+
+                        // stick checks when close (skilled bots time them better), and an occasional body lunge when he pulls away
+                        if (Time.time >= nextDecisionAt)
+                        {
+                            float checkP = role.mode == TeamDefense.Mode.Press ? 0.42f : (role.mode == TeamDefense.Mode.Force ? 0.26f : 0.05f);
+                            bool lunges = role.mode != TeamDefense.Mode.Soft;
+                            if (Time.time < beatenUntil) { }
+                            else if (dh < 2.1f && Random.value < checkP * (0.5f + match.botSkill)) TryStickCheck(toH);
+                            else if (lunges && dh < 3.2f && Time.time >= dashReadyAt && Vector3.Dot(holder.velocity, toH) > 2f
+                                     && Vector3.Dot((Pos - hp).normalized, holder.velocity.normalized) > -0.4f
+                                     && Vector3.Dot((Pos - hp).normalized, holder.heading) > -0.3f // never lunge into his back
+                                     && Random.value < 0.25f * (0.5f + match.botSkill)) StartDash(toH);
+                            nextDecisionAt = Time.time + 0.55f;
+                        }
+                    }
+                }
+                else
+                {
+                    // off the ball: cover my man goal-side, sag toward the cage when he is far away, rotate when a teammate slides
+                    Vector3 spot = role.spot;
+                    float ds = Vector3.Distance(Pos, spot);
+                    move = Arrive(Pos, spot);
+                    if (ds < 2.5f)
+                    {
+                        stance = true; // set: shuffle with the man, eyes on him and the ball
+                        Vector3 look = (role.man != null ? role.man.Pos : hp) - Pos;
+                        look.y = 0f;
+                        if (look.sqrMagnitude > 0.01f) facing = look.normalized;
+                    }
+                    else if (move.sqrMagnitude > 0.01f) facing = move.normalized;
+                }
+            }
+            else
+            {
+                // loose ball (or an awarded ball after going out of bounds: only the awarded player may take it)
+                // a throw is coming at me: stick up to block it
+                if (b.lastKind != Ball.ThrowKind.Loose && b.lastThrower != null && b.lastThrower.team != team && !isGoalie)
+                {
+                    Vector3 rel = b.transform.position - Pos;
+                    rel.y = 0f;
+                    if (rel.magnitude < 5f && Vector3.Dot(b.Velocity, rel) < 0f) sticksUp = true;
+                }
+                bool myPass = !isGoalie && b.lastKind == Ball.ThrowKind.Pass && b.lastThrower != null && b.lastThrower.team == team && b.intended != null;
+                bool faceBall = false;
+                bool iChase = match.AwardActive ? match.ballAward == this : match.ChaserFor(team) == this;
+                if (myPass && b.intended == this)
+                {
+                    // the pass is coming to me: get to where it will be, square up to it and catch it
+                    Vector3 rp = ReceivePoint(b) - Pos;
+                    rp.y = 0f;
+                    move = rp.magnitude > 0.45f ? rp.normalized : Vector3.zero;
+                    faceBall = true;
+                }
+                else if (myPass && b.lastThrower == this)
+                {
+                    // give-and-go: after passing, cut toward the cage looking for the return pass
+                    Vector3 tg = enemyGoal - Pos;
+                    tg.y = 0f;
+                    move = tg.magnitude > 9f ? tg.normalized * 0.85f : Vector3.zero;
+                    faceBall = true;
+                }
+                else if (myPass)
+                {
+                    // my teammate is catching it: hold my spot, turn to the ball, be ready for the next pass
+                    move = Vector3.zero;
+                    faceBall = true;
+                }
+                else if (iChase)
+                {
+                    Vector3 target = b.transform.position + b.Velocity * 0.3f;
+                    Vector3 to = target - Pos;
+                    to.y = 0f;
+                    move = to.normalized;
+                }
+                else
+                {
+                    Vector3 spot = homePos + (b.transform.position - homePos) * 0.35f;
+                    move = Arrive(Pos, spot);
+                }
+                if (faceBall)
+                {
+                    Vector3 tb = b.transform.position - Pos;
+                    tb.y = 0f;
+                    if (tb.sqrMagnitude > 0.01f) facing = tb.normalized;
+                }
+                else if (move.sqrMagnitude > 0.01f) facing = move.normalized;
+            }
+            return Vector3.ClampMagnitude(move, 1f);
+        }
+
+        /// <summary>Where a pass thrown to me can be caught: the point on its flight (ball between knee and head height) closest to me that I can reach in time.</summary>
+        Vector3 ReceivePoint(Ball b)
+        {
+            float g = 9.81f * b.gravityScale;
+            Vector3 p = b.transform.position, v = b.Velocity;
+            Vector3 best = new Vector3(p.x, 0f, p.z);
+            float bestD = 1e9f;
+            Vector3 land = best;
+            for (int i = 1; i <= 40; i++)
+            {
+                float t = i * 0.05f;
+                Vector3 q = new Vector3(p.x + v.x * t, p.y + v.y * t - 0.5f * g * t * t, p.z + v.z * t);
+                if (q.y < 0.2f) break;
+                land = new Vector3(q.x, 0f, q.z);
+                if (q.y < 0.5f || q.y > 2.3f) continue;
+                float fd = new Vector2(q.x - Pos.x, q.z - Pos.z).magnitude;
+                if (fd <= 7.8f * t + 1.0f && fd < bestD) { bestD = fd; best = land; }
+            }
+            return bestD < 1e8f ? best : land; // can't reach it in time: run to where it comes down
+        }
+
+        bool LaneOpenTo(Athlete mate)
+        {
+            foreach (var o in match.athletes)
+            {
+                if (o.team == team || o.isGoalie || o.Out) continue;
+                if (DistToSegment(o.Pos, Pos, mate.Pos) < 1.3f) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Off-ball offense: the support player nearest the carrier goes and sets a screen on the carrier's defender,
+        /// holds it for a couple of seconds, then rolls to the cage looking for the pass.
+        /// Returns true (with the spot to stand on) while this player is busy with it.
+        /// </summary>
+        bool AiScreenWork(Athlete holder, Vector3 enemyGoal, Vector3 fwd, out Vector3 spot)
+        {
+            spot = Pos;
+            if (Time.time < rollUntil)
+            {
+                // roll: cut to the front of the cage on the side away from the ball
+                float side = holder.Pos.x >= 0f ? -1f : 1f;
+                spot = enemyGoal - fwd * 4.2f + Vector3.right * side * 2.0f;
+                return true;
+            }
+            if (screenActive)
+            {
+                if (screenTarget == null || Time.time >= screenEndAt)
+                {
+                    screenActive = false;
+                    rollUntil = Time.time + 1.8f;
+                    screenCooldownAt = Time.time + 5f;
+                    return false;
+                }
+                // plant just goal-side of the defender, on the side I'm already on
+                Vector3 d = screenTarget.Pos;
+                Vector3 toGoal = (enemyGoal - d); toGoal.y = 0f; toGoal.Normalize();
+                Vector3 lat = new Vector3(-toGoal.z, 0f, toGoal.x);
+                float sgn = Vector3.Dot(Pos - d, lat) >= 0f ? 1f : -1f;
+                spot = d + toGoal * 0.6f + lat * sgn * 1.0f;
+                if (Vector3.Distance(Pos, spot) < 0.8f) { screening = true; spot = Pos; }
+                return true;
+            }
+            if (Time.time < screenCooldownAt || holder.isGoalie) return false;
+
+            // am I the nearest support player? is there a defender worth screening, in the attacking half?
+            if (Vector3.Distance(holder.Pos, enemyGoal) > 24f || Vector3.Distance(holder.Pos, enemyGoal) < 6f) return false;
+            foreach (var o in match.athletes)
+            {
+                if (o.team != team || o == this || o == holder || o.isGoalie) continue;
+                if (o.screenActive || Time.time < o.rollUntil) return false;
+                if (Vector3.Distance(o.Pos, holder.Pos) < Vector3.Distance(Pos, holder.Pos)) return false;
+            }
+            Athlete tgt = null; float td = 7.5f;
+            foreach (var e in match.athletes)
+            {
+                if (e.team == team || e.isGoalie || e.Out) continue;
+                float dd = Vector3.Distance(e.Pos, holder.Pos);
+                bool ahead = Vector3.Dot(e.Pos - holder.Pos, enemyGoal - holder.Pos) > 0f;
+                if (ahead && dd < td) { td = dd; tgt = e; }
+            }
+            if (tgt == null) return false;
+            screenTarget = tgt;
+            screenActive = true;
+            screenEndAt = Time.time + 3.2f;
+            return true;
+        }
+
+        void AiShoot(Vector3 goal)
+        {
+            Vector3 target = goal + Vector3.right * Random.Range(-0.6f, 0.6f);
+            Vector3 d = target - Pos;
+            d.y = 0f;
+            float dist = d.magnitude;
+            float err = Random.Range(-1f, 1f) * (1.5f + (1f - match.botSkill) * 5f);
+            d = Quaternion.AngleAxis(err, Vector3.up) * d.normalized;
+            if (dist > 7f && Random.value < 0.3f) ThrowBounce(d, Random.Range(24f, 29f), dist, Random.Range(0.3f, 0.9f));
+            else Throw(d, Random.Range(24f, 29f), dist, Random.Range(0.4f, 1.5f), Ball.ThrowKind.Shot);
+        }
+
+        /// <summary>Goalie: stays inside the crease, tracks the ball / incoming shot, then clears the ball upfield.</summary>
+        /// <summary>Simulates the ball forward (gravity, drag, bounces) to where it crosses the goalie's line.</summary>
+        bool GoalieForecast(Ball b, Vector3 gc, Vector3 inward, out Vector3 cross, out float tc)
+        {
+            cross = b.transform.position;
+            tc = 0f;
+            float g = 9.81f * b.gravityScale;
+            float zPlane = gc.z + inward.z * 1.2f;
+            Vector3 p = b.transform.position, v = b.Velocity;
+            bool bounced = b.hasBounced;
+            const float dt = 0.02f;
+            for (int i = 0; i < 120; i++)
+            {
+                Vector3 pn = p + v * dt;
+                v.y -= g * dt;
+                v *= 1f - 0.12f * dt;
+                if (pn.y <= 0.2f && v.y < 0f)
+                {
+                    pn.y = 0.2f;
+                    if (b.bounceShot && !bounced) { bounced = true; v = new Vector3(v.x * Ball.BounceFwd, -v.y * Ball.BounceUp, v.z * Ball.BounceFwd); }
+                    else v = new Vector3(v.x * 0.8f, -v.y * 0.32f, v.z * 0.8f);
+                }
+                if ((p.z - zPlane) * (pn.z - zPlane) <= 0f && Mathf.Abs(pn.z - p.z) > 0.0001f)
+                {
+                    float f = (zPlane - p.z) / (pn.z - p.z);
+                    cross = Vector3.Lerp(p, pn, f);
+                    tc = (i + f) * dt;
+                    return true;
+                }
+                p = pn;
+            }
+            return false;
+        }
+
+        Vector3 AiGoalie()
+        {
+            Ball b = match.ball;
+            Vector3 gc = match.GoalPos(team);
+            Vector3 inward = team == 0 ? Vector3.forward : Vector3.back;
+
+            if (HasBall)
+            {
+                float held = Time.time - pickupTime;
+
+                // find open space inside the crease: slide away from any attackers hanging around the edge
+                Vector3 away = Vector3.zero;
+                foreach (var o in match.athletes)
+                {
+                    if (o.team == team || o.isGoalie || o.Out) continue;
+                    Vector3 off = Pos - o.Pos;
+                    off.y = 0f;
+                    float od = off.magnitude;
+                    if (od > 0.01f && od < 7f) away += off / od * (1f - od / 7f);
+                }
+                Vector3 spot = gc + inward * 1.7f + Vector3.right * Mathf.Clamp(away.x * 1.5f, -1.3f, 1.3f);
+
+                facing = inward;
+                // throw only when a teammate is open with a clear lane (a long wait forces the clear, like the real 4-second rule)
+                Athlete outlet = BestOpenMate();
+                if (outlet == null && held > 2.8f)
+                {
+                    float bestOpen = -1f;
+                    foreach (var m in match.athletes)
+                    {
+                        if (m.team != team || m.isGoalie || m.Out || !m.hasStick) continue;
+                        float open = 99f;
+                        foreach (var e in match.athletes)
+                        {
+                            if (e.team == team || e.isGoalie || e.Out) continue;
+                            open = Mathf.Min(open, Vector3.Distance(e.Pos, m.Pos));
+                        }
+                        if (open > bestOpen) { bestOpen = open; outlet = m; }
+                    }
+                }
+                if (pendingThrow) { } // already winding up the clear
+                else if (TryAnswerCall()) { } // your call for the clear comes first
+                else if (outlet != null)
+                {
+                    Vector3 toO = outlet.Pos - Pos;
+                    toO.y = 0f;
+                    if (toO.sqrMagnitude > 0.01f) facing = toO.normalized;
+                    if (held > 0.5f) PassTo(outlet);
+                }
+                return Arrive(Pos, spot);
+            }
+
+            Vector3 bp = b.transform.position;
+            Vector3 aimPt = bp;
+            Vector3 bv = b.Velocity;
+            bool incoming = b.holder == null && Vector3.Dot(bv, inward) < -3f && bv.magnitude > 10f;
+            goalieStickActive = false;
+            if (incoming)
+            {
+                if (goalieReactAt <= 0f)
+                {
+                    // a keeper needs a moment to read the shot, and never reads it perfectly. Bounce shots take longer to read.
+                    float bounceExtra = (b.bounceShot ? 0.12f : 0f) + b.readDelay;
+                    goalieReactAt = Time.time + Random.Range(0.2f, 0.42f) + bounceExtra;
+                    float sk = 1f - match.botSkill;
+                    goalieNoise = Random.Range(-1f, 1f) * (0.35f + sk * 0.7f);
+                    goalieNoiseStickX = Random.Range(-1f, 1f) * (0.2f + sk * 0.45f);
+                    goalieNoiseStickY = Random.Range(-1f, 1f) * (0.25f + sk * 0.5f) * (b.bounceShot ? 1.7f : 1f);
+                }
+                if (Time.time >= goalieReactAt)
+                {
+                    Vector3 cross; float tc;
+                    if (GoalieForecast(b, gc, inward, out cross, out tc))
+                    {
+                        aimPt = cross;
+                        aimPt.x += goalieNoise;
+
+                        // the stick goes to where the ball will cross the goalie. Dominant-hand side = tighter and longer reach,
+                        // off-hand side (across the body) = sloppier and shorter. High shots need the stick raised overhead.
+                        float sgnH = rightHanded ? 1f : -1f;
+                        float lateral = Vector3.Dot(cross - Pos, facingRoot.right) * sgnH; // + = stick side
+                        bool dom = lateral > 0f;
+                        float nx = goalieNoiseStickX * (dom ? 0.55f : 1.4f);
+                        float ny = goalieNoiseStickY * (cross.y > 1.9f ? 1.3f : 1f);
+                        Vector3 want = cross + facingRoot.right * nx + Vector3.up * ny;
+                        Vector3 loc = facingRoot.InverseTransformPoint(want);
+                        float lx = loc.x * sgnH;                 // + = stick side
+                        lx = Mathf.Clamp(lx, -1.3f, 1.9f);       // longer reach on the stick side, shorter across the body
+                        loc.x = lx * sgnH;
+                        loc.y = Mathf.Clamp(loc.y, 0.2f, 2.7f);
+                        loc.z = Mathf.Clamp(loc.z, 0.35f, 1.3f);
+                        goalieStickTarget = facingRoot.TransformPoint(loc);
+                        goalieStickActive = true;
+                    }
+                }
+            }
+            else
+            {
+                goalieReactAt = 0f;
+            }
+
+            Vector3 dir = aimPt - gc;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.01f) dir = inward;
+            dir.Normalize();
+            if (Vector3.Dot(dir, inward) < 0.3f) dir = (dir + inward).normalized;
+
+            // always square to the ball, with the stick up. No hand switching: the stick stays on his dominant side.
+            Vector3 toBall = (incoming ? aimPt : bp) - Pos;
+            toBall.y = 0f;
+            facing = toBall.sqrMagnitude > 0.01f ? toBall.normalized : dir;
+
+            // positioning: on the line between the ball and the middle of the goal, stepping out a bit as the ball gets closer
+            // to cut down the angle (never too far out, never flat on the line). From a sharp angle he plays the pipe: stand
+            // tight to the post on that side so the stick covers the pipe and the body covers the rest of the net.
+            Vector3 ballLocal = bp - gc;
+            float fwdB = Vector3.Dot(ballLocal, inward);
+            float latB = ballLocal.x;
+            float ballDist = new Vector2(ballLocal.x, ballLocal.z).magnitude;
+            float angle = Mathf.Atan2(Mathf.Abs(latB), Mathf.Max(0.01f, fwdB)) * Mathf.Rad2Deg;
+            Vector3 stand;
+            if (fwdB < 2.5f || angle > 62f)
+                stand = gc + inward * 0.7f + Vector3.right * Mathf.Sign(latB == 0f ? 1f : latB) * (FieldBuilder.GoalHalfW - 0.4f);
+            else
+            {
+                float outD = Mathf.Lerp(0.9f, 2.0f, Mathf.Clamp01(1f - ballDist / 20f));
+                stand = gc + dir * outD;
+            }
+            return Arrive(Pos, stand);
+        }
+
+        /// <summary>Crease rule: field players may not enter either crease. The goalie must stay in his own.</summary>
+        void EnforceCrease()
+        {
+            float r = LacrosseMatch.CreaseR;
+            if (isGoalie)
+            {
+                Vector3 gc = match.GoalPos(team);
+                Vector3 inward = team == 0 ? Vector3.forward : Vector3.back;
+                Vector3 d = Pos - gc;
+                d.y = 0f;
+                float maxR = r - 0.4f;
+                if (d.magnitude > maxR) cc.Move(-d.normalized * (d.magnitude - maxR));
+                float front = Vector3.Dot(d, inward);
+                if (front < 0.5f) cc.Move(inward * (0.5f - front));
+                return;
+            }
+
+            for (int t = 0; t < 2; t++)
+            {
+                Vector3 gc = match.GoalPos(t);
+                Vector3 d = Pos - gc;
+                d.y = 0f;
+                float min = r + 0.35f;
+                float m = d.magnitude;
+                if (m < min)
+                {
+                    Vector3 n = m > 0.001f ? d / m : (t == 0 ? Vector3.forward : Vector3.back);
+                    cc.Move(n * (min - m));
+                }
+            }
+        }
+
+        /// <summary>A teammate to move the ball to: open, clean lane, prefers a better look at the cage (not just whoever is furthest upfield).</summary>
+        Athlete BestSwingMate()
+        {
+            Athlete best = null;
+            float bestScore = 0.2f;
+            Vector3 G = match.GoalPos(1 - team);
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.team != team || o.isGoalie || o.Out || !o.hasStick) continue;
+                float d = Vector3.Distance(Pos, o.Pos);
+                if (d < 4f || d > 24f) continue;
+                if (match.PassWouldBeOverAndBack(team, Pos, o.Pos)) continue;
+                float open = 6f;
+                foreach (var e in match.athletes)
+                {
+                    if (e.team == team || e.Out) continue;
+                    open = Mathf.Min(open, Vector3.Distance(e.Pos, o.Pos));
+                }
+                if (open < 2.6f) continue;
+                if (!LaneClear(Pos, o.Pos)) continue;
+                float look = Mathf.Clamp01((22f - Vector3.Distance(o.Pos, G)) / 16f);
+                float sc = open * 0.12f + look * 0.6f + Random.Range(0f, 0.25f) - (o == receivedFrom ? 0.2f : 0f);
+                if (sc > bestScore) { bestScore = sc; best = o; }
+            }
+            return best;
+        }
+
+        Athlete BestOpenMate()
+        {
+            Athlete best = null;
+            float bestScore = 0.5f;
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.team != team || o.isGoalie || o.Out || !o.hasStick) continue;
+                float d = Vector3.Distance(Pos, o.Pos);
+                if (d < 5f || d > 22f) continue;
+                float progress = (o.Pos.z - Pos.z) * AttackDir.z;
+                float open = 6f;
+                foreach (var e in match.athletes)
+                {
+                    if (e.team == team || e.Out) continue;
+                    open = Mathf.Min(open, Vector3.Distance(e.Pos, o.Pos));
+                }
+                if (open < 3f) continue;
+                if (match.PassWouldBeOverAndBack(team, Pos, o.Pos)) continue;
+                if (!LaneClear(Pos, o.Pos)) continue; // a defender sits on the passing line
+                float sc = progress * 0.1f + open * 0.1f;
+                if (sc > bestScore) { bestScore = sc; best = o; }
+            }
+            return best;
+        }
+    }
+}

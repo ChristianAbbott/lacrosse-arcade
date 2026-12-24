@@ -19,6 +19,8 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 ## Controls (PlayStation; keyboard in brackets)
 Left stick move / aim passes (WASD, mouse). Right stick shoot: pull back to wind up, push forward to release, flick for a quick stick (hold left click, tap = quick). Left stick places the shot in the goal during the short aim window after release. R2 pass (right click); without the ball, R2 or Square calls for it. Circle switches player when you do not have the ball (Q, Tab). R1 / Triangle stick check (F). L1 sticks up on defense, set a screen on offense without the ball, or bounce-shot modifier when releasing (V). L2 shuffle/stance (Ctrl/C). On offense it is free: you keep facing the cage and side-step or back-pedal any way you like, with or without the ball (passes still go where the left stick points; shuffling with the ball is a bit slower). On defense it is assisted, not locked: your body turns toward the carrier at a limited rate (200 deg/s inside 4.5 m, 110 deg/s farther out), so good positioning keeps you square but a quick cut can beat you. On offense in the behind-player view you face where the camera looks, so the right stick (left/right, or the arrow keys) turns the camera and your body with it while you shuffle (same look-around as when running); in the broadcast view you keep facing the cage. Bot defenders use the same idea (160 to 330 deg/s by skill). Cross dash (Space). Circle during a shot fakes (G). L3/R3 stick hand (E). Options restart (R). Share/Create menu (Esc/P). D-pad up team size (T).
 
+**With the ball:** L1 + right stick does stick moves (V + arrow keys): forward face dodge, side split dodge, back corner roll dodge, straight back toe drag; L1 + R3 is a between-the-legs shot (V + E). L2 protects the stick (Ctrl/C) and blocks shooting. Pull the wind-up back toward the stick side for a sidearm shot (Z), press Cross in the wind-up for a jump shot (Space), hold L1 in the wind-up for a bounce shot (V).
+
 ## Bot offense
 - **Spacing:** off-ball bots hold spots around the cage: wings outside the arch, a crease/doorstep spot, the top, and low wings. The number of spots matches the number of players (2 to 5 off-ball). They drift slightly so defenders must keep moving.
 - **V-cut:** a tightly guarded player steps toward the cage, plants, and breaks out toward the ball.
@@ -72,7 +74,11 @@ More angles (sideline, top-down) were considered and can be added later.
 
 ## Dodges, face-offs, penalties (2026-12-23, not yet played)
 - Carrier move on Cross: ahead = burst, sideways = split (stick swaps to that side), back = roll (stick checks miss during the spin).
-- Face-off: one player per team; fastest press after the whistle rakes the ball to their side. Early press gives the other team the ball.
+- Face-off: one player per team, and you take it with the player you control. Pressing before the whistle gives the other team the ball. After it:
+  1. **Clamp:** a marker sweeps over a bar and back. One press each (Cross / Space); closest to the middle wins.
+  2. **Scrum, only if the clamp is close:** both mash the same button for 1.5 s; most taps wins.
+  3. **Rake:** the winner points the left stick to choose where the ball goes (no input: back toward his own end).
+  Bots clamp truer and mash faster on harder settings.
 - Penalties are arcade length (15 to 20 s, releasable). At most one man in the box per team (two at 5v5 and 6v6). Real PLL times are 30 s for technicals and 1 to 3 minutes for personal fouls.
 
 ## Stick poses
@@ -81,6 +87,9 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 ## Core mechanics
 - **Shooting:** wind-up charges power. After release a short aim window (about 0.14 s quick, 0.2-0.4 s charged) lets the left stick place the shot (across and up the goal). Error radius depends on charge, distance, movement and skill. Too far = falls short.
 - **Bounce shots:** hold L1/V when releasing. The ball skips off the grass; a low shot is harder for the goalie to read.
+- **Shot types:** overhand is the most accurate. Sidearm is a little weaker but goes under raised sticks. A jump shot goes over sticks close by and is harder for the goalie to read, but it is less accurate and a hit in the air flattens the shooter. Between the legs only works within 9 m.
+- **Stick moves:** a face dodge beats a rushing defender for longer than a plain dash. A toe drag makes a swinging defender miss and leaves him beaten for 0.9 s. A fake chains into a dodge, with a 2.5 s limit so it cannot be spammed.
+- **Stick protection:** L2 puts the body between the ball and the checker. The counter is to circle to the stick side, which bot defenders do.
 - **Passing:** a pass travels with a short release delay so the stick animation reads. "To and through" passing is planned.
 - **Checks and sticks-up:** timed stick check can strip the ball (40%, 52% from the stance). Sticks-up blocks high throws.
 - **Screens:** an offensive player without the ball sets a screen that slows and blocks defenders. Screener can roll to the cage.

@@ -1,0 +1,254 @@
+using UnityEngine;
+
+namespace Crosse
+{
+    /// <summary>
+    /// The carrier's stick handling, NHL "skill stick" style. Hold L1 and use the right stick:
+    ///   forward = face dodge, left / right = split dodge, back at an angle = roll dodge, straight back = toe drag,
+    ///   click it (R3) near the cage = between-the-legs shot.
+    /// Also here: protecting the stick (L2), the overhand / sidearm release and the jump shot.
+    /// </summary>
+    public partial class Athlete
+    {
+        // ---- feel
+        const float FaceSecs = 0.46f;       // the whole sweep across the face and back
+        const float DragSecs = 0.55f;       // toe drag: checks that land in this window miss
+        const float DragPoseSecs = 0.75f;   // reach, drag, pull back up: the stick takes this long
+        const float FakeChain = 0.8f;       // after a shot fake a dodge is ready at once, and works better, for this long
+        const float AirSecs = 0.6f, JumpShootBy = 0.3f, JumpRelease = 0.46f, JumpHeight = 0.7f;
+        const float TrickRange = 9f, TrickAimSecs = 0.28f;
+        const float ProtectTurnMax = 75f, ProtectTurnRate = 240f; // shoulder defend: how far and how fast the body turns
+        const float FaceTurn = 30f;         // shoulders turn with a face dodge, degrees
+        const float ProtectCover = 0.25f;   // how far round toward the stick side the body covers (-0.3 normally)
+
+        /// <summary>How the ball leaves the stick. Each starts at a different height, which is what the keeper has to read.</summary>
+        public enum ShotRelease { Overhand, Sidearm, Jump, BetweenLegs }
+        [System.NonSerialized] public ShotRelease release;
+
+        float faceFrom = -9f, dragFrom = -9f, jumpFrom = -9f;
+        float fakeChainUntil, nextFakeChainAt;
+        bool stickLock;     // the right stick must come back to the middle before it can start a shot
+        bool gestureReady = true;
+        Vector2 gestureFrom; // where the stick was resting when a fake freed it
+        float protectSince = -1f;
+
+        public bool FaceDodging { get { return Time.time < faceFrom + FaceSecs; } }
+        public bool ToeDragging { get { return Time.time < dragFrom + DragSecs; } }
+        // the stick animation of a toe drag runs on a little after checks stop missing
+        bool DragShowing { get { return Time.time < dragFrom + DragPoseSecs; } }
+        // 0 at both ends of a face dodge, 1 with the stick right across
+        float FaceSweep { get { return FaceDodging ? Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.time - faceFrom) / FaceSecs)) : 0f; } }
+        public bool Airborne { get { return Time.time < jumpFrom + AirSecs; } }
+        /// <summary>Holding L2 with the ball: the body is between the stick and the defender. No shooting until it is let go.</summary>
+        public bool Protecting { get { return stance && HasBall && isControlled && shotPhase == ShotPhase.None; } }
+        /// <summary>Protecting long enough that a defender should give up on the front and go round to the stick.</summary>
+        public bool ProtectingLong { get { return Protecting && protectSince >= 0f && Time.time - protectSince > 0.7f; } }
+
+        // the way he is going: in the shuffle the body, otherwise the run
+        Vector3 Along { get { return stance ? facing : heading; } }
+
+        /// <summary>Which side a check has to come from to reach the stick: pulled across the face, it is on the other side.</summary>
+        Vector3 ExposedSide { get { return FaceDodging ? -StickSide : StickSide; } }
+
+        // ---------------------------------------------------------------- how the moves look
+
+        float protectYaw; // extra body turn while protecting, degrees
+
+        /// <summary>
+        /// Shoulder defend: turn the off-stick shoulder into the nearest defender so the stick is on the far side.
+        /// The turn is capped and takes a moment, so a defender who gets round behind it can still reach the stick.
+        /// </summary>
+        float ProtectTurn(float dt)
+        {
+            float want = 0f;
+            if (Protecting)
+            {
+                Vector3 toD = Vector3.zero;
+                float best = 4.5f;
+                foreach (var o in match.athletes)
+                {
+                    if (o.team == team || o.isGoalie || o.Out) continue;
+                    Vector3 to = o.Pos - Pos;
+                    to.y = 0f;
+                    float d = to.magnitude;
+                    if (d < best && d > 0.01f) { best = d; toD = to / d; }
+                }
+                if (toD != Vector3.zero)
+                {
+                    Vector3 right = -toD * (rightHanded ? 1f : -1f);
+                    Vector3 fwd = Vector3.Cross(right, Vector3.up);
+                    want = Mathf.Clamp(Vector3.SignedAngle(yawRot * Vector3.forward, fwd, Vector3.up), -ProtectTurnMax, ProtectTurnMax);
+                }
+            }
+            protectYaw = Mathf.MoveTowards(protectYaw, want, ProtectTurnRate * dt);
+            return protectYaw;
+        }
+
+        /// <summary>Toe drag: out in front, low, dragged back and out to the side, then pulled up into the cradle.</summary>
+        void ToeDragPose(Vector3 cradleC, Vector3 cradleD, out Vector3 c, out Vector3 d)
+        {
+            float t = Time.time - dragFrom;
+            Vector3 reachC = new Vector3(0.3f, 1.06f, 0.74f), reachD = new Vector3(0.05f, 0.12f, 0.99f);
+            Vector3 dragC = new Vector3(0.54f, 1.02f, 0.18f), dragD = new Vector3(0.6f, 0.12f, 0.79f);
+            Vector3 pullC = new Vector3(0.5f, 1.24f, -0.06f), pullD = new Vector3(0.38f, 0.8f, -0.46f);
+            if (t < 0.22f) Blend(cradleC, cradleD, reachC, reachD, t / 0.22f, out c, out d);
+            else if (t < 0.45f) Blend(reachC, reachD, dragC, dragD, (t - 0.22f) / 0.23f, out c, out d);
+            else if (t < 0.62f) Blend(dragC, dragD, pullC, pullD, (t - 0.45f) / 0.17f, out c, out d);
+            else Blend(pullC, pullD, cradleC, cradleD, (t - 0.62f) / (DragPoseSecs - 0.62f), out c, out d);
+        }
+
+        static void Blend(Vector3 c0, Vector3 d0, Vector3 c1, Vector3 d1, float t, out Vector3 c, out Vector3 d)
+        {
+            t = Mathf.Clamp01(t);
+            t = t * t * (3f - 2f * t); // ease in and out
+            c = Vector3.Lerp(c0, c1, t);
+            d = Vector3.Slerp(d0.normalized, d1.normalized, t);
+        }
+
+        // ---------------------------------------------------------------- stick moves (L1 + right stick)
+
+        /// <summary>Reads the L1 moves. Returns true while L1 owns the right stick (so it neither shoots nor turns the camera).</summary>
+        bool StickMoves(Vector2 rs)
+        {
+            float mag = rs.magnitude;
+            if (mag < 0.35f) { gestureReady = true; stickLock = false; }
+            // straight out of a fake the stick is still pulled back: a new direction counts without returning to the middle
+            else if (Time.time < fakeChainUntil && gestureFrom.sqrMagnitude > 0.1f && Vector2.Angle(rs, gestureFrom) > 50f) gestureReady = true;
+
+            if (shotPhase != ShotPhase.None || !Controls.ModifierHeld()) return false;
+            if (mag >= 0.35f) stickLock = true;
+
+            if (Controls.TrickPressed()) { TrickShot(); return true; }
+
+            Vector2 flick = mag > 0.75f && gestureReady ? rs : Controls.KeyFlick();
+            if (flick.sqrMagnitude < 0.5f) return true;
+            gestureReady = false;
+            gestureFrom = Vector2.zero;
+            if (Time.time < dashReadyAt) return true;
+
+            float a = Vector2.Angle(Vector2.up, flick); // 0 = forward, 180 = straight back
+            float side = flick.x >= 0f ? 1f : -1f;
+            // left and right are the screen's, carried along the way you are already running
+            Vector3 across = match.cam.ToWorld(new Vector2(side, 0f));
+            if (a < 35f) FaceDodge();
+            else if (a < 112f) SplitDodge((across + Along * 0.5f).normalized);
+            else if (a < 155f) RollDodge((across + Along * 0.3f).normalized, side);
+            else ToeDrag();
+            return true;
+        }
+
+        /// <summary>Stick pulled across the face to the other side, same hands. Beats a man who is rushing at you worst of all.</summary>
+        void FaceDodge()
+        {
+            Vector3 dir = (Along - StickSide * 0.75f).normalized;
+            faceFrom = Time.time;
+            foreach (var o in match.athletes)
+            {
+                if (o.team == team || o.isGoalie || o.Stunned) continue;
+                Vector3 to = Pos - o.Pos;
+                to.y = 0f;
+                float d = to.magnitude;
+                if (d > 3.6f || d < 0.01f) continue;
+                bool rushing = Vector3.Dot(o.velocity, to / d) > 3.5f || o.Swinging;
+                if (rushing) { o.beatenUntil = Mathf.Max(o.beatenUntil, Time.time + 1.0f); o.velocity *= 0.5f; }
+            }
+            Burst(dir, 0.28f, 1.7f);
+            match.Flash("FACE DODGE", 0.6f);
+        }
+
+        /// <summary>Show him the stick, then pull it back: a check thrown at it misses and leaves him a step behind.</summary>
+        void ToeDrag()
+        {
+            dragFrom = Time.time;
+            dashReadyAt = dodgeReadyAt = Time.time + 1.4f;
+            foreach (var o in match.athletes)
+            {
+                if (o.team == team || o.isGoalie || o.isControlled || !o.hasStick || o.Out) continue;
+                Vector3 to = Pos - o.Pos;
+                to.y = 0f;
+                // good defenders are harder to bait. The swing is a real one: the drag is what makes it miss.
+                if (to.magnitude < 2.8f && Random.value < 0.8f - 0.35f * match.botSkill) o.TryStickCheck(to);
+            }
+            match.Flash("TOE DRAG", 0.6f);
+        }
+
+        /// <summary>A check thrown at a toe drag finds nothing.</summary>
+        void MissedTheDrag()
+        {
+            checkResolved = true;
+            beatenUntil = Mathf.Max(beatenUntil, Time.time + 0.9f);
+        }
+
+        /// <summary>A trick shot from in close: it comes out low from between the legs, hard to read and hard to place.</summary>
+        void TrickShot()
+        {
+            Vector3 g = match.GoalPos(1 - team) - Pos;
+            g.y = 0f;
+            if (stance) return;
+            if (g.magnitude > TrickRange) { match.Flash("GET CLOSER FOR THAT ONE", 0.9f); return; }
+            BeginAim(0.15f, true, Controls.Move());
+            aimEndAt = Time.time + TrickAimSecs;
+            shotBounce = false;
+            release = ShotRelease.BetweenLegs;
+        }
+
+        // ---------------------------------------------------------------- shots
+
+        /// <summary>Back toward your stick side = sidearm, straight back = overhand. Read while the stick is held back.</summary>
+        void ReadRelease(Vector2 rs, bool pulled)
+        {
+            if (release == ShotRelease.Jump) return;
+            if (windByStick) { if (pulled) release = rs.x * (rightHanded ? 1f : -1f) * AimSide() > 0.42f ? ShotRelease.Sidearm : ShotRelease.Overhand; }
+            else release = Controls.SidearmHeld() ? ShotRelease.Sidearm : ShotRelease.Overhand;
+        }
+
+        /// <summary>Leave the ground in the middle of a wind-up. From here the shot is coming: no dodge, no pass, no fake.</summary>
+        void JumpShot()
+        {
+            jumpFrom = Time.time;
+            release = ShotRelease.Jump;
+            match.Flash("JUMP SHOT", 0.6f);
+        }
+
+        /// <summary>0 on the ground, 1 at the top of a jump.</summary>
+        float JumpT
+        {
+            get
+            {
+                if (!Airborne) return 0f;
+                float t = (Time.time - jumpFrom) / AirSecs;
+                return 4f * t * (1f - t);
+            }
+        }
+
+        /// <summary>Where the ball leaves the stick, for this release: up (metres) and out to the stick side.</summary>
+        void ReleaseSpot(ShotRelease r, out float up, out float side, out float ahead)
+        {
+            up = 1.9f; side = 0.4f; ahead = 0.45f;
+            if (r == ShotRelease.Sidearm) { up = 0.9f; side = 0.85f; }
+            else if (r == ShotRelease.Jump) up = 2.6f;
+            else if (r == ShotRelease.BetweenLegs) { up = 0.45f; side = 0f; ahead = 0.5f; }
+        }
+
+        /// <summary>Extra error (metres at the goal) for the kind of shot.</summary>
+        float ReleaseError(float dist)
+        {
+            if (release == ShotRelease.Sidearm) return 0.10f;
+            if (release == ShotRelease.Jump) return 0.12f;
+            if (release == ShotRelease.BetweenLegs) return 0.18f;
+            return shotTarget.y < 0.35f ? -0.05f : 0f; // overhand and low is the truest shot there is
+        }
+
+        /// <summary>
+        /// Seconds a keeper loses reading this shot: one that changes height on the way (low to high or high to low) is
+        /// harder than one that stays level.
+        /// </summary>
+        float ReadDelay(float targetHeight)
+        {
+            float up, side, ahead;
+            ReleaseSpot(release, out up, out side, out ahead);
+            float d = 0.10f * Mathf.InverseLerp(0.5f, 1.6f, Mathf.Abs(targetHeight - up));
+            return release == ShotRelease.BetweenLegs ? d + 0.08f : d;
+        }
+    }
+}
