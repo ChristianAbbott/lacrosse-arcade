@@ -19,6 +19,8 @@ namespace Crosse
         const float FollowSecs = 0.62f, QuickFollowSecs = 0.45f;
         const float PlantBelow = 1.0f, RunAbove = 3.0f;  // m/s: feet set, and the running shot
         const float LookAfterShot = 0.35f;               // the chest stays on the cage this long after the ball is gone
+        const float BottomGrip = 0.287f, ClearOfBody = 0.3f; // m: middle of the shaft to the bottom hand; and how near his middle it may pass
+        const float CrowdedSecs = 0.14f;                 // easing back after a shot let go with a defender in the way
         const float SnapDelay = 0.07f;                   // the beat between a quick shot being fired and the ball leaving
 
         CarryShootV41 carryShoot;
@@ -33,6 +35,7 @@ namespace Crosse
         float level;                   // 1 = the stick is posed in the level frame the clips were made in, 0 = on the leaning body
         Vector3 enterC, enterD = Vector3.up;
         float enterRoll, enterAt = -9f, enterSecs = 0.14f, leftV41At = -9f;
+        Vector3 crowded;               // a shot let go short of the authored pocket: how far off it the ball left, in stick terms
 
         /// <summary>Where he stands, raised with him in a jump. The authored poses are measured from here.</summary>
         public Vector3 Ground { get { return transform.position + Vector3.up * (JumpHeight * JumpT); } }
@@ -156,7 +159,7 @@ namespace Crosse
             {
                 enterC = stickC; enterD = stickD; enterRoll = stickRoll;
                 enterAt = Time.time - dt;
-                enterSecs = winding || throwing ? Mathf.Min(0.14f, Mathf.Max(0.02f, aimSecs * 0.7f)) : 0.14f;
+                enterSecs = aimT0 >= 0f ? Mathf.Min(0.14f, Mathf.Max(0.02f, aimSecs * 0.7f)) : 0.14f;
             }
             TakeV41Pose(Mathf.SmoothStep(0f, 1f, (Time.time - enterAt) / enterSecs));
             return true;
@@ -178,10 +181,15 @@ namespace Crosse
             float roll = Vector3.SignedAngle(face, Vector3.ProjectOnPlane(v41Sample.face, d), d);
             if (k < 1f)
             {
+                // both ends of the grip travel round the body, so the bottom hand does not cut through it either
+                Vector3 low = AroundBody(enterC - enterD * BottomGrip, c - d * BottomGrip, k);
                 c = AroundBody(enterC, c, k);
-                d = Vector3.Slerp(enterD, d, k);
+                if ((c - low).sqrMagnitude > 0.0025f) d = c - low;
                 roll = Mathf.LerpAngle(enterRoll, roll, k);
             }
+            // with a defender on him the ball left early: the head starts there and swings back onto the authored path
+            if (HasBall) crowded = Vector3.zero;
+            else c += crowded * (1f - Mathf.SmoothStep(0f, 1f, (Time.time - v41ReleaseAt) / CrowdedSecs));
             stickC = c; stickD = d.normalized; stickRoll = roll;
         }
 
@@ -189,7 +197,8 @@ namespace Crosse
         static Vector3 AroundBody(Vector3 a, Vector3 b, float k)
         {
             float turn = Mathf.Lerp(Mathf.Atan2(a.x, a.z), Mathf.Atan2(b.x, b.z), k);
-            float far = Mathf.Lerp(new Vector2(a.x, a.z).magnitude, new Vector2(b.x, b.z).magnitude, k);
+            float end = new Vector2(b.x, b.z).magnitude, far = Mathf.Lerp(new Vector2(a.x, a.z).magnitude, end, k);
+            far = Mathf.Max(far, Mathf.Lerp(ClearOfBody, Mathf.Min(end, ClearOfBody), k) * Mathf.Clamp01(k * 4f));
             return new Vector3(Mathf.Sin(turn) * far, Mathf.Lerp(a.y, b.y, k), Mathf.Cos(turn) * far);
         }
 
@@ -251,7 +260,12 @@ namespace Crosse
             mix.shotFrame = shotFrame;
             v41On = v41Shooting = true;
             enterAt = -9f;
+            crowded = Vector3.zero;
             TakeV41Pose(1f);
+            Vector3 left = Quaternion.Inverse(LevelYaw()) * (match.ball.transform.position - Ground);
+            left.x *= handT >= 0f ? 1f : -1f;
+            left -= v41Sample.pocket;
+            if (left.magnitude > 0.1f) { crowded = left; stickC += left; }
             ApplyStick();
             PresentCarryShoot();
         }
