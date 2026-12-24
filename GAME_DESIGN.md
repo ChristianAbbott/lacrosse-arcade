@@ -91,3 +91,7 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 - A new player can score within a minute; mastering angles, bounce shots and screens takes hours.
 - Every skill has a counter (dodge vs slide, shot vs goalie angle, screen vs switch).
 - Numbers for tuning are in `Lacrosse_Ideas.md`.
+
+## Yard sale
+
+A stick check or a huge hit can knock the stick loose. Until the player walks over it he cannot touch the ball, check, call for it or be passed to. The stick is marked with a small ring and never lands in a crease.

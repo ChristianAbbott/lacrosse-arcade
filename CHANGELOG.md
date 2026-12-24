@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Yard sale off stick checks (2026-12-23)
+
+- A landed stick check can knock the stick out of the carrier's hands (22%, 35% from a set stance). Big hits still can, as before.
+- His own stick lies on the grass with a small pulsing ring; an edge arrow points to yours when it is off screen.
+- He cannot be passed to, call for the ball, or pick up the ball until he has walked over his stick. A stick never lands in a crease.
+
 ## Controls and feel (2026-12-23)
 
 - You stay on your player after a pass. Circle switches player without the ball; Square or R2 calls for it.

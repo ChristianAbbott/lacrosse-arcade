@@ -13,6 +13,8 @@ namespace Crosse
             float size = Mathf.Max(14f, Screen.height / 40f);
             Color yours = new Color(1f, 0.92f, 0.2f);
             Mark(cam, me.Pos + Vector3.up * 2.75f, yours, size, "YOU", label, true);
+            // your stick is on the ground and out of view: an arrow to go and get it
+            if (!me.hasStick && me.DroppedStickPos.HasValue) Mark(cam, me.DroppedStickPos.Value, yours, size, "STICK", label, false);
             if (ball.holder != me) Mark(cam, ball.transform.position, Color.white, size, "BALL", label, false);
         }
 

@@ -71,7 +71,7 @@ namespace Crosse
         }
 
         // ring whose radius is about 0.46 of the sprite width, with a faint fill so it reads on any grass
-        static Sprite MakeRingSprite()
+        internal static Sprite MakeRingSprite()
         {
             const int n = 128;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);

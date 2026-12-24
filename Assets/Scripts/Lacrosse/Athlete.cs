@@ -293,7 +293,7 @@ namespace Crosse
         bool TryAnswerCall()
         {
             Athlete me = match.controlled;
-            if (me == null || me.Out || me == this || me.team != team || Time.time > me.callUntil || pendingThrow) return false;
+            if (me == null || me.Out || !me.hasStick || me == this || me.team != team || Time.time > me.callUntil || pendingThrow) return false;
             if (Time.time - pickupTime < 0.3f) return false;
             if (match.PassWouldBeOverAndBack(team, Pos, me.Pos) || !CallLaneClear(Pos, me.Pos)) return false;
             me.callUntil = 0f;
@@ -728,8 +728,12 @@ namespace Crosse
                 Athlete carrier = match.ball.holder;
                 if (carrier != null && carrier.team == team && Controls.CallPressed())
                 {
-                    callUntil = Time.time + 3f;
-                    match.Flash("CALLING FOR IT", 0.8f);
+                    if (hasStick)
+                    {
+                        callUntil = Time.time + 3f;
+                        match.Flash("CALLING FOR IT", 0.8f);
+                    }
+                    else match.Flash("PICK UP YOUR STICK FIRST", 1.0f);
                 }
             }
             else
@@ -1022,7 +1026,7 @@ namespace Crosse
             float bestScore = 0.7f;
             foreach (var o in match.athletes)
             {
-                if (o == this || o.team != team || o.isGoalie || o.Out) continue;
+                if (o == this || o.team != team || o.isGoalie || o.Out || !o.hasStick) continue;
                 Vector3 to = o.Pos - Pos;
                 to.y = 0f;
                 float d = to.magnitude;
@@ -1047,7 +1051,7 @@ namespace Crosse
 
         public void PassTo(Athlete mate)
         {
-            if (mate == null) return;
+            if (mate == null || !mate.hasStick) return; // nobody throws to a man without his stick
             passTarget = mate;
             if (!isGoalie) match.NotePass(team);
             Vector3 lead = mate.Pos + mate.velocity * Mathf.Clamp(Vector3.Distance(Pos, mate.Pos) / 18f, 0f, 0.8f);
@@ -1104,24 +1108,41 @@ namespace Crosse
         void DropStick(Vector3 dir)
         {
             hasStick = false;
-            stickRig.gameObject.SetActive(false);
+            shotPhase = ShotPhase.None;
+            charging = false;
+            pendingThrow = false;
+            callUntil = 0f;
 
             var go = new GameObject("DroppedStick");
             Vector3 p = Pos + dir * 1.6f + Vector3.Cross(Vector3.up, dir) * Random.Range(-0.8f, 0.8f);
             p.x = Mathf.Clamp(p.x, -LacrosseMatch.HalfWid + 1f, LacrosseMatch.HalfWid - 1f);
             p.z = Mathf.Clamp(p.z, -LacrosseMatch.HalfLen + 1f, LacrosseMatch.HalfLen - 1f);
-            p.y = 0.05f;
+            // never inside a crease: field players can't go in there to get it
+            for (int t = 0; t < 2; t++)
+            {
+                Vector3 gc = match.GoalPos(t), off = p - gc;
+                off.y = 0f;
+                float min = LacrosseMatch.CreaseR + 0.9f;
+                if (off.magnitude < min) p = gc + (off.sqrMagnitude > 0.01f ? off.normalized : (t == 0 ? Vector3.forward : Vector3.back)) * min;
+            }
+            p.y = 0f;
             go.transform.position = p;
             go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 
-            var shaft = Mats.Prim(PrimitiveType.Cylinder, go.transform, "Shaft", new Vector3(0f, 0.04f, 0f), new Vector3(0.06f, 0.75f, 0.06f), Mats.Stick, false);
-            shaft.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            Mats.Prim(PrimitiveType.Sphere, go.transform, "Head", new Vector3(0f, 0.04f, 0.75f), new Vector3(0.32f, 0.1f, 0.32f), Mats.Stick, false);
-            Color glove = new Color(0.1f, 0.1f, 0.12f);
-            Mats.Prim(PrimitiveType.Cube, go.transform, "GloveL", new Vector3(-0.5f, 0.06f, -0.2f), new Vector3(0.2f, 0.1f, 0.3f), glove, false).transform.localRotation = Quaternion.Euler(0f, 25f, 0f);
-            Mats.Prim(PrimitiveType.Cube, go.transform, "GloveR", new Vector3(0.45f, 0.06f, 0.3f), new Vector3(0.2f, 0.1f, 0.3f), glove, false).transform.localRotation = Quaternion.Euler(0f, -35f, 0f);
+            // a copy of the stick he was holding, turned so the shaft lies along the grass with its middle on the spot
+            var copy = Instantiate(stickRig.gameObject, go.transform);
+            copy.name = "Stick";
+            copy.transform.localScale = Vector3.one;
+            Quaternion flat = Quaternion.AngleAxis(35f, Vector3.right);
+            copy.transform.localRotation = flat;
+            copy.transform.localPosition = new Vector3(0f, 0.09f, 0f) - flat * new Vector3(0.5f, 1.0f, 0.4f);
+
             droppedStick = go;
+            stickRig.gameObject.SetActive(false);
+            StickMarker.Attach(go);
         }
+
+        public Vector3? DroppedStickPos { get { return droppedStick != null ? droppedStick.transform.position : (Vector3?)null; } }
 
         void RestoreStick()
         {
@@ -1291,6 +1312,16 @@ namespace Crosse
             charging = false;
             Sfx.Play(stickCheck ? Sfx.Crack : Sfx.Hit);
             match.ball.Release(away * 5f + Vector3.up * 3.5f);
+
+            // yard sale off a stick check: more likely from a defender who is set in the stance
+            if (stickCheck && !isGoalie && hasStick && Random.value < (by.stance ? 0.35f : 0.22f))
+            {
+                stunUntil = Time.time + 0.5f;
+                velocity = away * 4f;
+                DropStick(away);
+                match.Flash("YARD SALE!", 1.8f);
+                return;
+            }
 
             if (!knockdown)
             {
@@ -1588,7 +1619,7 @@ namespace Crosse
                 Athlete roller = null;
                 foreach (var o in match.athletes)
                 {
-                    if (o.team != team || o == this || o.isGoalie) continue;
+                    if (o.team != team || o == this || o.isGoalie || !o.hasStick) continue;
                     if (o.IsScreen && threat != null && Vector3.Distance(o.Pos, Pos) < 6f && Vector3.Distance(o.Pos, threat.Pos) < 3.2f)
                     {
                         Vector3 away = o.Pos - threat.Pos; away.y = 0f;
@@ -2018,7 +2049,7 @@ namespace Crosse
                     float bestOpen = -1f;
                     foreach (var m in match.athletes)
                     {
-                        if (m.team != team || m.isGoalie) continue;
+                        if (m.team != team || m.isGoalie || m.Out || !m.hasStick) continue;
                         float open = 99f;
                         foreach (var e in match.athletes)
                         {
@@ -2159,7 +2190,7 @@ namespace Crosse
             Vector3 G = match.GoalPos(1 - team);
             foreach (var o in match.athletes)
             {
-                if (o == this || o.team != team || o.isGoalie || o.Out) continue;
+                if (o == this || o.team != team || o.isGoalie || o.Out || !o.hasStick) continue;
                 float d = Vector3.Distance(Pos, o.Pos);
                 if (d < 4f || d > 24f) continue;
                 if (match.PassWouldBeOverAndBack(team, Pos, o.Pos)) continue;
@@ -2184,7 +2215,7 @@ namespace Crosse
             float bestScore = 0.5f;
             foreach (var o in match.athletes)
             {
-                if (o == this || o.team != team || o.isGoalie || o.Out) continue;
+                if (o == this || o.team != team || o.isGoalie || o.Out || !o.hasStick) continue;
                 float d = Vector3.Distance(Pos, o.Pos);
                 if (d < 5f || d > 22f) continue;
                 float progress = (o.Pos.z - Pos.z) * AttackDir.z;

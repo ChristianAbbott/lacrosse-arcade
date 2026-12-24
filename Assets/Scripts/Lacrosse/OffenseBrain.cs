@@ -520,7 +520,7 @@ namespace Crosse
             {
                 Athlete a = kv.Key;
                 State s = kv.Value;
-                if (a == null || a == passer || a.Out || a.team != team || s.kind == Kind.None || s.pts == null) continue;
+                if (a == null || a == passer || a.Out || !a.hasStick || a.team != team || s.kind == Kind.None || s.pts == null) continue;
                 bool madeHisMove = s.leg >= 1 || s.arrived || s.pts.Length == 1;
                 if (!madeHisMove) continue;
 
