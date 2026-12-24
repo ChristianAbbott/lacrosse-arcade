@@ -151,6 +151,10 @@ namespace Crosse
                 c.z += Mathf.Sin(walkPhase) * 0.05f * Mathf.Clamp01(speed / 6f);
             }
 
+            Vector3 studyC, studyD;
+            float studyRoll, studyRate;
+            if (StudyPose(speed, out studyC, out studyD, out studyRoll, out studyRate)) { c = studyC; d = studyD; roll = studyRoll; rate = studyRate; }
+
             float ease = 1f - Mathf.Exp(-rate * dt);
             stickC = Vector3.Lerp(stickC, c, ease);
             stickD = Vector3.Slerp(stickD, d.normalized, ease);

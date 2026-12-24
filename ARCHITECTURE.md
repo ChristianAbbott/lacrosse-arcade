@@ -37,6 +37,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Tumble` | Shows a big hit on the player model. Runs after `BasePlayerFieldPreview` has posed the bones (order 2100), finds them by name, and blends back to the normal pose. Also leans the body into cuts and dips it on a plant. Visual only |
 | `RagdollBody` | The loose body itself: points and fixed-length links with their own gravity and grass, no rigidbodies |
 | `FlyingStick` | The throw of a knocked-out stick to the spot where it will lie |
+| `AthleteMotion` | Picks which approved stick motion plays (cradle, sprint, feed, quick, full), moves the stick along it and hands it to `FieldStickV3`. Visual only |
 | `FootDust` | Small dust puffs where a foot plants in a hard cut. Visual only |
 | `StickMarker` | Pulsing ring around a dropped stick |
 | `Editor/LacrosseMenu` | Menu items to open and play; `Editor/InputFocusFix` keeps input focus in the Game view |

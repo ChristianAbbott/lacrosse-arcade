@@ -48,6 +48,7 @@ namespace Crosse
         }
 
         Transform model, pelvis, spine, neck, head, crown;
+        Transform closedL, closedR, openL, openR; // the art's gloves closed round the stick, and the open ones
         readonly Limb armL = new Limb(), armR = new Limb(), legL = new Limb(), legR = new Limb();
         readonly Transform[] trunk = new Transform[4];
         readonly Vector3[] trunkPos = new Vector3[4];
@@ -75,6 +76,8 @@ namespace Crosse
                     if (!Bind(armL, nodes, left, true) || !Bind(armR, nodes, right, true) || !Bind(legL, nodes, left, false) || !Bind(legR, nodes, right, false))
                         return false;
                     trunk[0] = pelvis; trunk[1] = spine; trunk[2] = neck; trunk[3] = head;
+                    nodes.TryGetValue("Closed left", out closedL); nodes.TryGetValue("Closed right", out closedR);
+                    nodes.TryGetValue("Left glove", out openL); nodes.TryGetValue("Right glove", out openR);
                     model = child;
                     return true;
                 }
@@ -143,6 +146,8 @@ namespace Crosse
             head.rotation = headTurn * head.rotation;
             foreach (var arm in new[] { armL, armR }) { Carry(arm.upper, waist, turn); Carry(arm.lower, waist, turn); Carry(arm.end, waist, turn); }
             Carry(player.stickRig, waist, turn);
+            if (closedL != null) Carry(closedL, waist, turn);
+            if (closedR != null) Carry(closedR, waist, turn);
             if (player.HasBall) player.match.ball.transform.position += player.pocket.position - pocketWas; // the ball stays in the pocket
         }
 
@@ -198,6 +203,8 @@ namespace Crosse
             tipped.Add(spine);
             foreach (var arm in new[] { armL, armR }) { tipped.Add(arm.upper); tipped.Add(arm.lower); tipped.Add(arm.end); }
             tipped.Add(player.stickRig);
+            if (closedL != null) tipped.Add(closedL);
+            if (closedR != null) tipped.Add(closedR);
             moving.Clear();
             foreach (var b in tipped)
             {
@@ -316,8 +323,18 @@ namespace Crosse
             dir = to;
         }
 
+        // the fitted gloves are not on the arm bones: while he is loose, show the ones that are
+        static void OpenHand(Transform closed, Transform open)
+        {
+            if (closed == null || open == null || !closed.gameObject.activeSelf) return;
+            closed.gameObject.SetActive(false);
+            open.gameObject.SetActive(true);
+        }
+
         void Show(float getUp)
         {
+            OpenHand(closedL, openL);
+            OpenHand(closedR, openR);
             Vector3[] p = body.P;
             float ease = Mathf.SmoothStep(0f, 1f, (getUp - 0.62f) / 0.38f);           // the end of getting up hands over to the normal pose
             float settle = getUp <= 0f ? 0f : 1f - Mathf.Exp(-10f * getUp * Time.deltaTime);

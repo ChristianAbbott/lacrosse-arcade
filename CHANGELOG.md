@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-24 · New art connected to play (not yet run in Unity)
+- Carrying uses the approved motion studies: two-hand cradle, one-hand cradle above 6 m/s, the feeding position when about standing still.
+- Shots and passes: charged and quick shots wind up, release on the same frame the ball leaves and follow through; passes set in the feed position. Sidearm, between-the-legs, checks, dodges, protect and sticks up keep their own poses. Ball release and timing are unchanged.
+- Goalie: new high and hip saves from set, stick side and off side. Low, five-hole, bounce and low-to-high saves as before; the high ones now start at 1.45 m and hip saves cover 0.75 to 1.45 m.
+- The closed gloves stay on the hands when a body is bent by a hit or leans into a cut; a thrown body shows its open gloves.
+- New file: AthleteMotion.cs.
+
 ## Bots run a real offense, stage 2 (tested in a headless copy of the game, not yet in Unity)
 - New playbook, `SetOffense.cs`: 8 set plays, a patient and an attacking one each for 3v3, 4v4, 5v5 and 6v6. Bots spread to their spots, swing the ball, run the cuts and screens in order, then shoot, dodge or set up again. Under 7.5 s on the shot clock they go to the cage. The HUD shows the play name.
 - Bots play behind the cage: the man at X carries around the side and feeds cutters. Defenders wait for him in front of the cage, don't slide to him, and nobody shoots at the back of the net.

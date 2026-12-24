@@ -27,6 +27,9 @@ namespace Crosse
         const float BounceDropSoonest = 0.22f, BounceDropLatest = 0.26f; // seconds after a bounce shot is let go before the stick starts down to the grass, picked per shot
         const float BounceReadExtra = 0.12f;    // extra seconds before he reads which side it comes up on
 
+        // which save shows, by the height the shot crosses him (metres)
+        const float LowSaveHeight = 0.75f, HighSaveHeight = 1.45f, FiveHoleHeight = 1.1f;
+
         const float SaveTurn = 45f;             // how far he may turn from square toward a save (degrees)
 
         /// <summary>One direction of commitment: how far he went, which throw made him, and how much of the recovery is done.</summary>
@@ -224,9 +227,15 @@ namespace Crosse
             int side = across < 0.05f ? (rightHanded ? 1 : -1) : (rel.x > 0f ? 1 : -1);
             bool skips = b.bounceShot && !b.hasBounced;
             if (skips) saveArt.Begin(GoalieSaveV1.Save.Bounce, side, secsToBall, stretch);
-            else if (rel.y < 1.1f) saveArt.Begin(across < 0.3f ? GoalieSaveV1.Save.FiveHole : GoalieSaveV1.Save.Low, side, secsToBall, stretch);
-            else if (PriorLow > 0.15f) saveArt.Begin(GoalieSaveV1.Save.Rise, side, secsToBall, 1f);
-            // any other high shot: there is no clip for it, the keeper's own stretch shows it
+            else if (rel.y < FiveHoleHeight && across < 0.3f) saveArt.Begin(GoalieSaveV1.Save.FiveHole, side, secsToBall, stretch);
+            else if (rel.y < LowSaveHeight) saveArt.Begin(GoalieSaveV1.Save.Low, side, secsToBall, stretch);
+            else
+            {
+                bool stickSide = side > 0 == rightHanded;
+                if (rel.y >= HighSaveHeight && PriorLow > 0.15f) saveArt.Begin(GoalieSaveV1.Save.Rise, side, secsToBall, 1f);
+                else if (rel.y >= HighSaveHeight) saveArt.Begin(stickSide ? GoalieSaveV1.Save.HighStick : GoalieSaveV1.Save.HighOff, side, secsToBall, stretch);
+                else saveArt.Begin(stickSide ? GoalieSaveV1.Save.HipStick : GoalieSaveV1.Save.HipOff, side, secsToBall, stretch);
+            }
         }
 
         /// <summary>The ball came off the keeper (called by the ball).</summary>

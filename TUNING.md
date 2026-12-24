@@ -35,6 +35,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Speed kept while turning, and acceleration lined up and cutting | `Athlete.cs` | `TurnSpeedKept =`, `RunAccel =` | 0.55; 32, 50 |
 | Lean into a cut and the dip on the plant | `Tumble.cs` | `LeanPerAccel =`, `PlantDip =` | 0.3, up to 16 degrees; 14 degrees |
 | How early a dodge or dash can be pressed | `AthleteMoves.cs` | `MoveBuffer =` | 0.25 s |
+| Carry motion: one-hand above and two-hand below; feed when standing | `AthleteMotion.cs` | `SprintOn =`, `FeedSpeed =` | 6.0 and 5.4 m/s; 1.2 m/s |
+| Heights that pick the goalie's save clip | `AthleteGoalie.cs` | `LowSaveHeight =`, `HighSaveHeight =` | 0.75 m, 1.45 m |
 | Bounce shot height and speed kept | `Ball.cs` | `BounceUp =` | 0.72, 0.88 |
 | How soon the goalie drops his stick for a bounce shot, picked per shot | `AthleteGoalie.cs` | `BounceDropSoonest =`, `BounceDropLatest =` | 0.22 to 0.26 s |
 | Extra time before he reads which side it comes up on | `AthleteGoalie.cs` | `BounceReadExtra =` | 0.12 s |

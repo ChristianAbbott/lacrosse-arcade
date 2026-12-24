@@ -59,6 +59,7 @@ namespace Crosse
             Sfx.Play(Sfx.Whoosh, Mathf.Clamp01(speed / 30f));
             b.Release(dirH * speed + Vector3.up * bestVy, this, Ball.ThrowKind.Shot);
             b.bounceShot = true;
+            NoteRelease(Ball.ThrowKind.Shot);
             MarkShot(b);
             if (!isGoalie) SimStats.Shot(team, b.shotFromArc);
             match.Flash("BOUNCE SHOT", 0.7f);
@@ -113,6 +114,7 @@ namespace Crosse
                 if (match.offense != null) match.offense[team].OnPass(passTarget); // his cut is over: he catches now
             }
             passTarget = null;
+            NoteRelease(kind);
             if (kind == Ball.ThrowKind.Shot) MarkShot(b);
             if (kind == Ball.ThrowKind.Shot && !isGoalie) SimStats.Shot(team, b.shotFromArc);
             if (kind == Ball.ThrowKind.Pass && isGoalie) SimStats.ClearThrown(team);

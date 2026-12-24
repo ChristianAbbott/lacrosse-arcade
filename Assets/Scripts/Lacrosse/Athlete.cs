@@ -307,7 +307,7 @@ namespace Crosse
 
         void Update()
         {
-            if (match.Paused) return;
+            if (match.Paused) { PresentStudy(); return; }
             float dt = Time.deltaTime;
             if (match.Loading) // settle into the ready pose behind the loading screen
             {
@@ -430,6 +430,7 @@ namespace Crosse
             {
                 guardLost = true;
                 PoseStick(dt, speed); // the keeper uses the same throwing motion for his clears
+                PresentStudy();
                 return;
             }
             GoalieStick(dt); // the guard, and the reach to a save
