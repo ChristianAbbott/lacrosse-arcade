@@ -265,6 +265,25 @@ namespace Crosse
             if (d.magnitude < 1.1f) RestoreStick();
         }
 
+        /// <summary>
+        /// Somebody else can take this ball right now and is closer to it (the man a pass is meant for counts as closer).
+        /// Without this the players that update first won every tie, so one team had the better hands all game.
+        /// </summary>
+        bool BetterPlaced(Ball b, float mine)
+        {
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.isGoalie || o.Out || !o.hasStick || o.Stunned || Time.time < o.cantPickupUntil) continue;
+                bool his = b.intended == o && b.lastKind == Ball.ThrowKind.Pass;
+                Vector3 d = b.transform.position - o.Pos;
+                if (d.y > (his ? 2.7f : 2.2f)) continue;
+                d.y = 0f;
+                float m = d.magnitude;
+                if (m < (his ? 1.8f : 1.4f) && m - (his ? 0.8f : 0f) < mine) return true;
+            }
+            return false;
+        }
+
         void TryPickup()
         {
             if (isGoalie && match.ball != null && match.ball.holder == null && match.ball.lastKind == Ball.ThrowKind.Shot && !match.ball.hitIron
@@ -304,6 +323,7 @@ namespace Crosse
                 if (d.y > (mine ? 2.7f : 2.2f)) return;
                 d.y = 0f;
                 got = d.magnitude < (mine ? 1.8f : 1.4f); // a bit of forgiveness for the man the pass was thrown to
+                if (got && BetterPlaced(b, d.magnitude - (mine ? 0.8f : 0f))) got = false;
 
                 // ground-ball scrum: with an opponent also on it, each player needs a moment to scoop, and the quicker one wins
                 if (got && b.transform.position.y < 0.9f)

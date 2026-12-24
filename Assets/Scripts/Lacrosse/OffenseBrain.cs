@@ -62,10 +62,13 @@ namespace Crosse
         string label = "";
         Kind lastKind = Kind.None;
 
-        public OffenseBrain(LacrosseMatch m, int t) { match = m; team = t; }
+        /// <summary>The playbook. It runs the offense whenever there is a set for the players on the field; the spots and cuts below are the backup.</summary>
+        public readonly SetOffense sets;
+
+        public OffenseBrain(LacrosseMatch m, int t) { match = m; team = t; sets = new SetOffense(m, t); }
 
         /// <summary>Name of the play that was just started (for the HUD), or empty.</summary>
-        public string PlayLabel { get { return Time.time < labelUntil ? label : ""; } }
+        public string PlayLabel { get { return sets.Active ? sets.Label : Time.time < labelUntil ? label : ""; } }
 
         static float Flat(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return (a - b).magnitude; }
         Vector3 Fwd { get { return team == 0 ? Vector3.forward : Vector3.back; } }

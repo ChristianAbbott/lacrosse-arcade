@@ -22,6 +22,10 @@ Left stick move / aim passes (WASD, mouse). Right stick shoot: pull back to wind
 **With the ball:** L1 + right stick does stick moves (V + arrow keys): forward face dodge, side split dodge, back corner roll dodge, straight back toe drag; L1 + R3 is a between-the-legs shot (V + E). L2 protects the stick (Ctrl/C) and blocks shooting. Pull the wind-up back toward the stick side for a sidearm shot (Z), press Cross in the wind-up for a jump shot (Space), hold L1 in the wind-up for a bounce shot (V).
 
 ## Bot offense
+- **Set plays (`SetOffense.cs`):** bots pick a play on their own every time they settle in. Patient plays swing the ball and use the shot clock first; attacking plays go as soon as everybody is in place. Either can run to the left or right.
+  3v3 Triangle Swing / Pick and Roll. 4v4 Box / Diamond Dodge. 5v5 1-3-1 / Two-Man Up Top. 6v6 2-3-1 / 1-4-1.
+  If a step is covered they hold the ball, swing it or set up again. A fast break or a short clock skips the play. A human teammate counts as one of the spots and the bots work around him.
+- The reads below are the backup when there is no set for the players on the field (for example during a penalty in 3v3).
 - **Spacing:** off-ball bots hold spots around the cage: wings outside the arch, a crease/doorstep spot, the top, and low wings. The number of spots matches the number of players (2 to 5 off-ball). They drift slightly so defenders must keep moving.
 - **V-cut:** a tightly guarded player steps toward the cage, plants, and breaks out toward the ball.
 - **Backdoor cut:** if his defender is watching the ball (between him and the ball) or nobody picked him up after a slide, he sells a step toward the ball, slips behind the defender and finishes at the doorstep.
