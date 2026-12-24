@@ -9,9 +9,9 @@ namespace Crosse
     public partial class Athlete
     {
         // ---- tuning (see TUNING.md)
-        const float SprintBoostStart = 0.06f, SprintBoostTop = 0.32f; // share of extra speed: at first, and fully wound up
-        const float SprintBuildSecs = 2.0f;   // holding this long reaches the top
-        const float SprintLasts = 4.5f;       // seconds of sprint in a full tank
+        const float SprintBoostStart = 0.1f, SprintBoostTop = 0.32f; // share of extra speed: at first, and fully wound up
+        const float SprintBuildSecs = 0.9f;   // holding this long reaches the top
+        const float SprintLasts = 3f;         // seconds of sprint in a full tank
         const float StaminaRefill = 7f;       // seconds to fill an empty tank
         const float RefillPause = 0.6f;       // breather before it starts to come back
         const float TiredSecs = 3f, TiredSpeed = 0.6f;

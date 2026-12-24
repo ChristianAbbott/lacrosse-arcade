@@ -25,7 +25,7 @@ namespace Crosse
         float shotRunUntil;
         const float RunOnSecs = 0.25f; // after the ball is gone, before a stick still held on the target steers him again
 
-        const float TapSecs = 0.2f;   // let go within this and it was a tap
+        const float TapSecs = 0.16f;  // let go within this and it was a tap
         float dashWantedUntil, tapFrom = -1f;
         bool sprintHeld;
 

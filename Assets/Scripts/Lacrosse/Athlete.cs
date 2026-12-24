@@ -556,6 +556,7 @@ namespace Crosse
             float tc = Time.time - checkStartAt;
             if (tc >= 0f && tc < 0.28f) speed *= 0.6f;                 // committed to a swing
             else if (tc >= 0.28f && tc < 0.7f && !checkHit) speed *= 0.7f; // whiffed: out of position for a moment
+            bool burst = Dashing && (dashIsDodge || Spinning); // only dodges burst; a body check is thrown at the speed you have
             Vector3 target = desired * speed;
             if (screenPush.sqrMagnitude > 0.01f && Vector3.Dot(target, screenPush) > 0f) target -= Vector3.Project(target, screenPush) * 0.9f;
             if (!omni)
@@ -563,7 +564,7 @@ namespace Crosse
                 // Run the way you're facing: the body turns toward the stick direction at a limited rate (slower the
                 // faster you run), and you lose some speed until you're lined up. Quick, but never instant.
                 float mag = Mathf.Clamp01(desired.magnitude);
-                if (mag > 0.1f && !Dashing && !Stunned)
+                if (mag > 0.1f && !burst && !Stunned)
                 {
                     Vector3 dn = desired.normalized;
                     float spd = new Vector3(velocity.x, 0f, velocity.z).magnitude;
@@ -575,9 +576,9 @@ namespace Crosse
                 }
                 else target = Vector3.zero;
             }
-            if (Dashing)
+            if (burst)
             {
-                float ds = Spinning ? 9f : (dashIsDodge ? 12f : 16f);
+                float ds = Spinning ? 9f : 12f;
                 if (HasBall && Time.time < pressuredUntil) ds *= 0.92f; // pressure ruins the dodge
                 target = dashDir * ds;
                 accel = 220f;

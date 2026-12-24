@@ -36,8 +36,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Lean into a cut and the dip on the plant | `Tumble.cs` | `LeanPerAccel =`, `PlantDip =` | 0.3, up to 16 degrees; 14 degrees |
 | How early a dodge or dash can be pressed | `AthleteMoves.cs` | `MoveBuffer =` | 0.25 s |
 | Heights that pick the goalie's save clip | `AthleteGoalie.cs` | `LowSaveHeight =`, `HighSaveHeight =` | 0.75 m, 1.45 m |
-| Sprint extra speed at first and at the top, and time to get there | `AthleteSprint.cs` | `SprintBoostStart =`, `SprintBuildSecs =` | 6% to 32%; 2 s |
-| Seconds of sprint in a tank, seconds to refill | `AthleteSprint.cs` | `SprintLasts =`, `StaminaRefill =` | 4.5, 7 |
+| Sprint extra speed at first and at the top, and time to get there | `AthleteSprint.cs` | `SprintBoostStart =`, `SprintBuildSecs =` | 10% to 32%; 0.9 s |
+| Seconds of sprint in a tank, seconds to refill | `AthleteSprint.cs` | `SprintLasts =`, `StaminaRefill =` | 3, 7 |
 | How long and how slow when gassed | `AthleteSprint.cs` | `TiredSecs =` | 3 s at 60% |
 | Speeds for the high cradle | `AthleteCarryShoot.cs` | `HighAbove =` | 2.2 to 5.2 m/s |
 | Speeds for the planted and the running shot | `AthleteCarryShoot.cs` | `PlantBelow =` | 1 and 3 m/s, blended between |

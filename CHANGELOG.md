@@ -2,6 +2,10 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-24 · Sprint tuning (not yet run in Unity)
+- Sprint reaches top speed in 0.9 s (was 2 s); a full tank lasts 3 s (was 4.5 s). Refill and the gassed penalty are unchanged.
+- No more speed burst on a tap: a body check is thrown at the speed you already have. Dodges are unchanged.
+
 ## 2026-12-24 · V4.1 cradles and shots (tested in Unity: 26 practice shots and a full 5v5 game)
 - Cradles from the approved V4.1 Blender file: regular when standing or slow, high at medium speed (2.2 to 5.2 m/s), regular at a full run, one hand only while the sprint button is down. The moving cradles keep time with the feet, and the ball stays still in the pocket.
 - Shots from V4.1: one with the feet set, one on the run, blended by speed. The body now winds up and turns with the stick, and the ball leaves the pocket on frame 52. Charge time, aim window, shot power and the quick stick are unchanged; a quick stick plays the last part of the motion.
