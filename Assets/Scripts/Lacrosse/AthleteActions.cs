@@ -15,7 +15,7 @@ namespace Crosse
         public void Throw(Vector3 dirH, float speed, float targetDist, float targetHeight, Ball.ThrowKind kind = Ball.ThrowKind.Pass)
         {
             if (pendingThrow) return;
-            float delay = kind == Ball.ThrowKind.Pass ? (isGoalie ? 0.3f : 0.11f) : ((shotQuick || !isControlled) ? 0.07f : 0f); // charged shots are already cocked
+            float delay = kind == Ball.ThrowKind.Pass ? (isGoalie ? 0.3f : 0.11f) : ((shotQuick || !isControlled) ? SnapDelay : 0f); // charged shots are already cocked
             if (delay <= 0f) { ThrowNow(dirH, speed, targetDist, targetHeight, kind); return; }
             dirH.y = 0f;
             if (dirH.sqrMagnitude > 0.0001f) facing = dirH.normalized;
@@ -72,7 +72,8 @@ namespace Crosse
             if (isGoalie || b.holder != this) return;
             float up, side, ahead;
             ReleaseSpot(shot ? release : ShotRelease.Overhand, out up, out side, out ahead);
-            Vector3 from = Pos + Vector3.up * up + StickSide * side + dirH * ahead;
+            Vector3 from;
+            if (!shot || !AuthoredRelease(out from)) from = Pos + Vector3.up * up + StickSide * side + dirH * ahead;
             Vector3 aimAt = Pos + dirH * targetDist;
             Vector3 line = new Vector3(aimAt.x - from.x, 0f, aimAt.z - from.z);
             if (targetDist > 1.5f && line.sqrMagnitude > 0.25f) { targetDist = line.magnitude; dirH = line / targetDist; }

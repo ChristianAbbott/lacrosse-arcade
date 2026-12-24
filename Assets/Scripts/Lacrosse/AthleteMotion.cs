@@ -3,6 +3,7 @@ using UnityEngine;
 namespace Crosse
 {
     /// <summary>
+    /// Passes, and the fallback if the V4.1 art is missing (see AthleteCarryShoot.cs, which has the carries and shots).
     /// Puts ChatGPT's five stick motion studies (FieldStickV3) into play: two-hand cradle, one-hand sprint cradle, feed, quick
     /// shot and full shot. The game picks the motion and the frame from what the player is doing, moves the stick along it and
     /// tells the art where the hands go. It changes only what you see: the ball still leaves from the same spot at the same time.
@@ -32,6 +33,8 @@ namespace Crosse
         void NoteRelease(Ball.ThrowKind kind)
         {
             if (kind == Ball.ThrowKind.Shot && (release == ShotRelease.Sidearm || release == ShotRelease.BetweenLegs)) return;
+            if (kind == Ball.ThrowKind.Shot && carryShoot != null && !isGoalie) { FollowV41(shotQuick || !isControlled); return; }
+            shotFollows = false;
             studyReleaseAt = Time.time;
             SnapStickToBall();
             studyReleaseMove = kind == Ball.ThrowKind.Shot && !shotQuick && isControlled ? FieldStickV3.Move.Full : FieldStickV3.Move.Quick;
@@ -140,6 +143,8 @@ namespace Crosse
         /// <summary>Tell the art which hands go where. Every frame, or it falls back to its plain two-hand grip.</summary>
         void PresentStudy()
         {
+            PresentCarryShoot();
+            if (v41On) { guideOut = 0f; return; }
             // the free hand travels off the stick and back instead of jumping
             bool mayFree = HasBall && !charging && shotPhase == ShotPhase.None;
             if (guideFrame != Time.frameCount)

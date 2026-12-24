@@ -121,6 +121,11 @@ namespace Crosse
         Vector3 lastPosition;
         bool hasLastPosition;
         public Transform Spine => bones[1];
+        // the pose being built this frame, in world space
+        readonly Vector3[] pos = new Vector3[Names.Length], restPos = new Vector3[Names.Length];
+        readonly Quaternion[] rot = new Quaternion[Names.Length], restTurn = new Quaternion[Names.Length];
+        float legYaw;      // while shooting on the run the feet keep going the way he runs, degrees from the body
+        bool legsBack;     // ... and backpedal once that is well behind him
 
         FieldPlayerLocomotion(Data d, Dictionary<string, Transform> nodes, Transform face, bool sourceRIsRight, float modelHeight)
         {
@@ -169,12 +174,17 @@ namespace Crosse
             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(lo, hi, value));
         void ClearBlend()
         {
+            legYaw = 0f; legsBack = false;
             phase = weight = shuffleMix = sprintMix = stanceMix = mirrorMix = 0f;
             filteredVelocity = Vector3.zero; hasVelocity = false;
         }
 
-        public void Apply(Athlete a)
+        public void Apply(Athlete a, CarryShootV41 carryShoot = null)
         {
+            CarryShootV41.Mix mix = default;
+            bool layered = carryShoot != null && carryShoot.ReadThisFrame(out mix) && (mix.shot > .001f || mix.carryBody > .001f);
+            // a running shot keeps the distance-driven stride, turned to the way he is really going
+            float warp = layered ? mix.shot * (1f - mix.plant) : 0f;
             // Use actual world displacement, not requested velocity (which can remain nonzero
             // against another player or a boundary). This also follows acceleration and braking.
             float dt = Time.deltaTime;
@@ -206,8 +216,18 @@ namespace Crosse
             filteredVelocity = Vector3.Lerp(filteredVelocity, worldVelocity, 1f - Mathf.Exp(-dt / speedTau));
             Vector3 v = Quaternion.Inverse(yaw) * filteredVelocity;
             float speed = v.magnitude;
-            float lateral = Mathf.Abs(v.x) / Mathf.Max(speed, .15f);
-            float forwardFraction = v.z / Mathf.Max(speed, .15f);
+            float lateral = Mathf.Abs(v.x) / Mathf.Max(speed, .15f) * (1f - warp);
+            float forwardFraction = Mathf.Lerp(v.z / Mathf.Max(speed, .15f), 1f, warp);
+            if (warp > .001f && speed > .6f)
+            {
+                float going = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
+                if (Mathf.Abs(going) > 115f) legsBack = true;
+                else if (Mathf.Abs(going) < 95f) legsBack = false;
+                if (legsBack) going -= 180f * Mathf.Sign(going);
+                legYaw = Mathf.MoveTowards(legYaw, going, 720f * dt);
+            }
+            else if (warp <= .001f) { legYaw = 0f; legsBack = false; }
+            float turnedLegs = legYaw * warp;
             stanceMix = Ease(stanceMix, a.stance ? 1f : 0f, dt, .080f);
             float desiredShuffle = stanceMix * Ramp(.32f, .88f, lateral) * Ramp(.10f, .75f, speed);
             // In the defensive stance, do not leak the forward-leaning run into the shuffle.
@@ -232,7 +252,8 @@ namespace Crosse
                 weight = 0f; phase = 0f; // next start at a contact frame, not a frozen airborne pose
             }
             // Keep applying the planted ready pose with L2 held, even at zero travel.
-            if (weight <= .001f && (data.ready == null || stanceMix <= .001f)) return;
+            bool moving = weight > .001f || (data.ready != null && stanceMix > .001f);
+            if (!moving && !layered) { if (carryShoot != null) carryShoot.Step = phase; return; }
             float runDuration = data.sprint == null ? data.run.duration :
                 Mathf.Lerp(data.run.duration, data.sprint.duration, sprintMix);
             float duration = Mathf.Lerp(runDuration, data.shuffle.duration, shuffleMix);
@@ -249,11 +270,14 @@ namespace Crosse
                     // The baked contact rolls back by these metres per cycle. Filter
                     // the pose blend, never the distance covered by a planted foot.
                     float stride = Mathf.Lerp(5.35f * data.run.duration, 7.8f * data.sprint.duration, sprintMix);
-                    float distance = Mathf.Max(0f, Vector3.Dot(travel, yaw * Vector3.forward));
+                    float distance = Vector3.Dot(travel, yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward);
+                    if (!(legsBack && warp > .5f)) distance = Mathf.Max(0f, distance); // backpedalling runs the stride backwards
                     advance = Mathf.Lerp(distance / stride, advance, shuffleMix);
                 }
                 phase = Mathf.Repeat(phase + advance, 1f);
             }
+            if (carryShoot != null) carryShoot.Step = phase;
+            Vector3 ground = a.Ground;
             // Forward/backward footwork still uses the procedural legs. Remove the legacy
             // rigid facingRoot tilt from their visual pose, without changing its gameplay transform.
             float nonLateralMotion = Ramp(.35f, 2.0f, speed) * (1f - Ramp(.2f, .8f, lateral));
@@ -267,8 +291,9 @@ namespace Crosse
             {
                 legacyPos[i] = bones[i].position;
                 legacyRot[i] = bones[i].rotation;
+                pos[i] = legacyPos[i]; rot[i] = legacyRot[i];
             }
-            for (int i = 0; i < bones.Length; i++)
+            for (int i = 0; moving && i < bones.Length; i++)
             {
                 data.run.Sample(phase, i, out var rp, out var rq);
                 if (data.sprint != null)
@@ -288,15 +313,17 @@ namespace Crosse
                 Vector3 offset = Vector3.Lerp(rp, sp, shuffleMix);
                 Quaternion delta = Quaternion.Slerp(rq, sq, shuffleMix);
                 if (side < 0f) Reflect(ref offset, ref delta);
-                Vector3 pos = a.transform.position + yaw * (bindPos[i] + offset * height);
-                Quaternion rot = yaw * delta * bindRot[i];
+                // the hips go half the way with the legs, the chest stays on the cage
+                Quaternion way = turnedLegs == 0f || (i > 0 && i < 4) ? yaw : yaw * Quaternion.Euler(0f, i == 0 ? turnedLegs * .5f : turnedLegs, 0f);
+                Vector3 runPos = ground + way * (bindPos[i] + offset * height);
+                Quaternion runRot = way * delta * bindRot[i];
                 // Base pose: flatten the legacy stance around the physical root, then
                 // cross-fade to the independently grounded, bent-knee ready pose.
                 Vector3 basePos = legacyPos[i];
                 Quaternion baseRot = legacyRot[i];
                 if (uprightBlend > .001f)
                 {
-                    Vector3 flatPos = a.transform.position + yaw * facing.InverseTransformPoint(legacyPos[i]);
+                    Vector3 flatPos = ground + yaw * facing.InverseTransformPoint(legacyPos[i]);
                     Quaternion flatRot = flatten * legacyRot[i];
                     basePos = Vector3.Lerp(basePos, flatPos, uprightBlend);
                     baseRot = Quaternion.Slerp(baseRot, flatRot, uprightBlend);
@@ -305,14 +332,91 @@ namespace Crosse
                 {
                     data.ready.Sample(0f, i, out var dp, out var dq);
                     if (side < 0f) Reflect(ref dp, ref dq);
-                    Vector3 readyPos = a.transform.position + yaw * (bindPos[i] + dp * height);
+                    Vector3 readyPos = ground + yaw * (bindPos[i] + dp * height);
                     Quaternion readyRot = yaw * dq * bindRot[i];
                     basePos = Vector3.Lerp(basePos, readyPos, readyBlend);
                     baseRot = Quaternion.Slerp(baseRot, readyRot, readyBlend);
                 }
-                bones[i].SetPositionAndRotation(Vector3.Lerp(basePos, pos, weight),
-                    Quaternion.Slerp(baseRot, rot, weight));
+                pos[i] = Vector3.Lerp(basePos, runPos, weight);
+                rot[i] = Quaternion.Slerp(baseRot, runRot, weight);
             }
+            if (layered) Layer(carryShoot, mix, yaw, ground);
+            for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
+        }
+
+        // ---------------------------------------------------------------- V4.1 carries and shots over the stride
+
+        /// <summary>Lay the V4.1 body over the pose just built. Moving clips turn the hips, chest and head and leave the feet
+        /// where the stride put them; the standing carry and the planted shot bring their own feet.</summary>
+        void Layer(CarryShootV41 clips, in CarryShootV41.Mix m, Quaternion yaw, Vector3 ground)
+        {
+            for (int i = 0; i < bones.Length; i++) { restPos[i] = pos[i]; restTurn[i] = rot[i]; }
+            float carry = m.carryBody, shot = m.shot;
+            Quaternion back = Quaternion.Inverse(yaw);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 cp = restPos[i];
+                Quaternion cq = restTurn[i];
+                if (carry > .001f && shot < 1f)
+                {
+                    Over(CarryShootV41.Clip.Run, m.run * carry, m, i, ref cp, ref cq);
+                    Over(CarryShootV41.Clip.High, m.high * carry, m, i, ref cp, ref cq);
+                    Over(CarryShootV41.Clip.Sprint, m.sprint * carry, m, i, ref cp, ref cq);
+                    Whole(CarryShootV41.Clip.Idle, m.idle * carry, m, i, ref cp, ref cq);
+                }
+                if (shot > .001f)
+                {
+                    Vector3 sp = restPos[i];
+                    Quaternion sq = restTurn[i];
+                    Over(CarryShootV41.Clip.Drive, 1f, m, i, ref sp, ref sq);
+                    Whole(CarryShootV41.Clip.Plant, m.plant, m, i, ref sp, ref sq);
+                    cp = Vector3.Lerp(cp, sp, shot);
+                    cq = Quaternion.Slerp(cq, sq, shot);
+                }
+                pos[i] = cp; rot[i] = cq;
+            }
+            Leg(4); Leg(7);
+            float idleFeet = m.idle * carry * m.still * (1f - shot), plantFeet = shot * m.plant;
+            for (int i = 4; i < bones.Length; i++)
+            {
+                Whole(CarryShootV41.Clip.Idle, idleFeet, m, i, ref pos[i], ref rot[i]);
+                Whole(CarryShootV41.Clip.Plant, plantFeet, m, i, ref pos[i], ref rot[i]);
+            }
+
+            void Over(CarryShootV41.Clip clip, float w, in CarryShootV41.Mix at, int i, ref Vector3 p, ref Quaternion q)
+            {
+                if (w <= .001f) return;
+                clips.Body(at, clip, i, side, out var dp, out var dq);
+                p += yaw * (dp * (height * w));
+                q = yaw * Quaternion.Slerp(Quaternion.identity, dq, w) * back * q;
+            }
+
+            void Whole(CarryShootV41.Clip clip, float w, in CarryShootV41.Mix at, int i, ref Vector3 p, ref Quaternion q)
+            {
+                if (w <= .001f) return;
+                clips.Body(at, clip, i, side, out var dp, out var dq);
+                p = Vector3.Lerp(p, ground + yaw * (bindPos[i] + dp * height), w);
+                q = Quaternion.Slerp(q, yaw * dq * bindRot[i], w);
+            }
+        }
+
+        /// <summary>The hips have moved: hang the thigh from them again and bend the knee so the foot stays where it was.</summary>
+        void Leg(int thigh)
+        {
+            int shin = thigh + 1, foot = thigh + 2;
+            float upper = Vector3.Distance(bindPos[thigh], bindPos[shin]), lower = Vector3.Distance(bindPos[shin], bindPos[foot]);
+            Vector3 hip = pos[0] + rot[0] * (Quaternion.Inverse(bindRot[0]) * (bindPos[thigh] - bindPos[0]));
+            Vector3 knee0 = pos[shin], ankle = pos[foot], line = ankle - hip;
+            float d = line.magnitude;
+            if (d < .01f) return;
+            Vector3 dir = line / d, bend = Vector3.ProjectOnPlane(knee0 - hip, dir), knee;
+            float cos = (upper * upper + d * d - lower * lower) / (2f * upper * d);
+            if (cos >= 1f || bend.sqrMagnitude < 1e-8f) knee = hip + dir * (d * upper / (upper + lower));
+            else knee = hip + dir * (upper * cos) + bend.normalized * (upper * Mathf.Sqrt(Mathf.Max(0f, 1f - cos * cos)));
+            rot[thigh] = Quaternion.FromToRotation(knee0 - pos[thigh], knee - hip) * rot[thigh];
+            rot[shin] = Quaternion.FromToRotation(ankle - knee0, ankle - knee) * rot[shin];
+            pos[thigh] = hip;
+            pos[shin] = knee;
         }
     }
 }

@@ -20,6 +20,10 @@ namespace Crosse
         float lastNeutralAt;
         float lastPullAt;
         float prevRsY;
+        Vector3 shotRun;              // the way he keeps running while the left stick places the shot (zero = he stops and plants)
+        Vector2 shotRunStick;         // where the left stick was when the ball left
+        float shotRunUntil;
+        const float RunOnSecs = 0.25f; // after the ball is gone, before a stick still held on the target steers him again
 
         const float TapSecs = 0.2f;   // let go within this and it was a tap
         float dashWantedUntil, tapFrom = -1f;
@@ -200,7 +204,17 @@ namespace Crosse
             }
             prevRsY = rs.y;
 
-            if (shotPhase == ShotPhase.Aiming && !Airborne) dir = Vector3.zero; // planted while the shot is released
+            // Shooting never stops his feet. While the left stick places the shot he runs on the way he was going; letting the
+            // stick go stops him, for a planted shot, and from a standstill he stays planted.
+            if (shotPhase == ShotPhase.Aiming)
+            {
+                if (m.magnitude < 0.15f) shotRun = Vector3.zero;
+                dir = shotRun;
+                shotRunStick = m;
+                shotRunUntil = Time.time + RunOnSecs;
+            }
+            else if (shotPhase != ShotPhase.None || (m - shotRunStick).magnitude > 0.35f) shotRunUntil = 0f;
+            else if (Time.time < shotRunUntil) dir = shotRun;
 
             // the sprint button: hold it to sprint, tap it for a move (a dodge to the side or back with the ball, a body check without)
             if (shotPhase != ShotPhase.None) { dashWantedUntil = 0f; tapFrom = -1f; }
@@ -247,6 +261,8 @@ namespace Crosse
             shotPhase = ShotPhase.Aiming;
             shotQuick = quick;
             charge = c;
+            shotRun = match.cam != null ? match.cam.ToWorld(m) : new Vector3(m.x, 0f, m.y);
+            if (m.magnitude < 0.15f) shotRun = Vector3.zero;
             aimEndAt = Time.time + (quick ? 0.14f : Mathf.Lerp(0.2f, 0.4f, c));
             shotTarget = new Vector2(Mathf.Clamp(m.x * AimSide(), -1f, 1f), Mathf.Clamp01(0.5f + 0.5f * m.y));
         }
@@ -262,6 +278,7 @@ namespace Crosse
             readDelay = 0f;
             if (fake && wasShooting)
             {
+                shotRunUntil = 0f;
                 FakeBait();
                 stickLock = true;
                 if (Time.time < nextFakeChainAt) return; // no fake-dodge-fake-dodge without a breather

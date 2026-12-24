@@ -274,6 +274,8 @@ namespace Crosse
             checkResolved = true;
             pressuredUntil = 0f;
             if (isGoalie) ResetSave();
+            shotFollows = false;
+            shotIn = level = 0f;
             faceFrom = dragFrom = jumpFrom = spinFrom = -9f;
             release = ShotRelease.Overhand;
         }
@@ -426,7 +428,8 @@ namespace Crosse
 
             // throwing motion: cock the stick back over the shoulder while winding up / just before a pass, then whip it forward and follow through
             float ctgt, crate;
-            if (pendingThrow || shotPhase != ShotPhase.None) { ctgt = shotPhase != ShotPhase.None ? 0.3f + 0.7f * charge : 1f; crate = 9f; }
+            if (v41Shooting) { ctgt = 0f; crate = 9f; } // the authored shot turns the hips and shoulders itself
+            else if (pendingThrow || shotPhase != ShotPhase.None) { ctgt = shotPhase != ShotPhase.None ? 0.3f + 0.7f * charge : 1f; crate = 9f; }
             else if (Time.time - lastReleaseAt < 0.16f) { ctgt = -0.8f; crate = 26f; }
             else { ctgt = 0f; crate = 4.5f; }
             cock = Mathf.MoveTowards(cock, ctgt, crate * dt);
@@ -606,6 +609,7 @@ namespace Crosse
             float runSpeed = new Vector3(velocity.x, 0f, velocity.z).magnitude;
             bool aimBody = stance || isGoalie || charging || Swinging || runSpeed < 1.2f || Stunned || (isControlled && aimActive && HasBall);
             Vector3 look = aimBody ? facing : heading;
+            if (ShotFacing(out Vector3 cage)) look = cage;
             if (look.sqrMagnitude < 0.001f) look = facing;
             Quaternion t = Quaternion.LookRotation(new Vector3(look.x, 0f, look.z));
             yawRot = Quaternion.Slerp(yawRot, t, 1f - Mathf.Exp(-18f * dt));
@@ -632,6 +636,7 @@ namespace Crosse
             facingRoot.rotation = fall * ReelTilt() * yawRot * shoulders * spin * reach * twist * lean;
             float drop = drawSet ? 0.28f : 0.3f * Mathf.Max(0f, saveLow) - 0.1f * Mathf.Max(0f, -saveLow);
             facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance
+            if (level > 0f) ApplyStick(); // the body has moved under a stick that is posed level
         }
     }
 }

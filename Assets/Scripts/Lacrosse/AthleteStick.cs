@@ -155,6 +155,8 @@ namespace Crosse
             float studyRoll, studyRate;
             if (StudyPose(speed, out studyC, out studyD, out studyRoll, out studyRate)) { c = studyC; d = studyD; roll = studyRoll; rate = studyRate; }
 
+            if (PoseCarryShoot(dt, speed)) { ApplyStick(); return; }
+
             float ease = 1f - Mathf.Exp(-rate * dt);
             stickC = Vector3.Lerp(stickC, c, ease);
             stickD = Vector3.Slerp(stickD, d.normalized, ease);
@@ -170,8 +172,17 @@ namespace Crosse
             Vector3 dir = new Vector3(stickD.x * handT, stickD.y, stickD.z).normalized;
             Quaternion rot = Quaternion.AngleAxis(stickRoll * m, dir) * Quaternion.FromToRotation(RigShaft, dir);
             Vector3 rigCentre = new Vector3(RigCentre.x * stickRig.localScale.x, RigCentre.y, RigCentre.z);
+            Vector3 at = centre - rot * rigCentre;
+            if (level > 0f)
+            {
+                // the authored poses are level; the body they hang on leans and bobs
+                Quaternion up = Quaternion.Inverse(facingRoot.rotation), yaw = LevelYaw();
+                Vector3 levelAt = up * (Ground + yaw * at - facingRoot.position);
+                at = Vector3.Lerp(at, levelAt, level);
+                rot = Quaternion.Slerp(rot, up * yaw * rot, level);
+            }
             stickRig.localRotation = rot;
-            stickRig.localPosition = centre - rot * rigCentre;
+            stickRig.localPosition = at;
         }
 
         /// <summary>Remember where the stick is (the goalie poses it his own way), so the next pose blends from there.</summary>

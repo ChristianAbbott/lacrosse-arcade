@@ -90,7 +90,7 @@ namespace Crosse
                 // cradling: the ball works side to side in the pocket while running
                 Vector3 off = Vector3.zero;
                 float sp = holder.velocity.magnitude;
-                if (sp > 2f)
+                if (sp > 2f && !holder.PocketSettled) // the authored carries keep it seated
                 {
                     float k = Mathf.Clamp01(sp / 6f);
                     off = holder.facingRoot.right * (Mathf.Sin(Time.time * 16f) * 0.06f * k) + Vector3.up * (Mathf.Sin(Time.time * 32f) * 0.02f * k);

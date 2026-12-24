@@ -14,6 +14,7 @@ namespace Crosse
             public Vector3 pocket, shaft, face, top, guide, topElbow, guideElbow;
             public Vector3 topWrist, guideWrist, topPalm, guidePalm;
             public bool freeGuide, rightHanded;
+            public bool handBack; // the free hand is on its way back to the shaft for a shot
         }
 
         [Serializable] sealed class Clip

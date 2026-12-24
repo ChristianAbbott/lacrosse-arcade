@@ -23,6 +23,7 @@ namespace Crosse
         ToonPlayerModel toon; // current look; null = Base Player v1.1
         GameObject helmetPrefab;
         FieldPlayerLocomotion.Data locomotion;
+        CarryShootV41.Library carryShoot; // null = the earlier stick studies
         float nextScan;
 
         // A scene-local match may be reconstructed by Bootstrap on every scene reload.
@@ -42,6 +43,8 @@ namespace Crosse
             model = toon != null ? toon.Prefab : Resources.Load<GameObject>(ModelPath);
             helmetPrefab = Resources.Load<GameObject>(FieldPlayerHelmetPreview.ResourcePath);
             locomotion = FieldPlayerLocomotion.Load();
+            carryShoot = CarryShootV41.Load();
+            if (carryShoot == null) Debug.Log("V4.1 carries and shots unavailable; using the earlier stick motions.");
             if (model == null) Debug.Log("Base player art preview: model unavailable; keeping original players.");
         }
 
@@ -85,7 +88,7 @@ namespace Crosse
                     athlete.stickRig == null || visuals.ContainsKey(athlete) || rejected.Contains(athlete))
                     continue;
                 Visual visual = null;
-                try { visual = Visual.TryCreate(athlete, model, helmetPrefab, locomotion, toon); }
+                try { visual = Visual.TryCreate(athlete, model, helmetPrefab, locomotion, toon, carryShoot); }
                 catch (System.Exception e) { Debug.LogWarning("Player art failed on " + athlete.name + ": " + e.Message); }
                 if (visual == null)
                 {
@@ -336,10 +339,11 @@ namespace Crosse
             readonly FieldPlayerLocomotion motion;
             readonly GoaliePoseV1 saves;
             readonly FieldStickV3 reference;
+            readonly CarryShootV41 carryShoot;
             Transform fitted;
 
             Visual(Athlete a, GameObject instance, List<Renderer> old,
-                Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet, ToonPlayerModel.Look toonLook, FieldPlayerLocomotion authoredMotion, GoaliePoseV1 goalieMotion)
+                Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet, ToonPlayerModel.Look toonLook, FieldPlayerLocomotion authoredMotion, GoaliePoseV1 goalieMotion, CarryShootV41.Library v41 = null)
             {
                 athlete = a;
                 Model = instance;
@@ -351,7 +355,10 @@ namespace Crosse
                 motion = authoredMotion;
                 saves = goalieMotion;
                 if (!a.isGoalie && look != null && look.closedL != null)
+                {
                     reference = instance.AddComponent<FieldStickV3>();
+                    if (v41 != null && motion != null) (carryShoot = instance.AddComponent<CarryShootV41>()).library = v41;
+                }
             }
 
             static Transform Node(Dictionary<string, Transform> nodes, string name)
@@ -374,7 +381,7 @@ namespace Crosse
                 }
             }
 
-            public static Visual TryCreate(Athlete a, GameObject prefab, GameObject helmetPrefab, FieldPlayerLocomotion.Data locomotion, ToonPlayerModel toon)
+            public static Visual TryCreate(Athlete a, GameObject prefab, GameObject helmetPrefab, FieldPlayerLocomotion.Data locomotion, ToonPlayerModel toon, CarryShootV41.Library v41)
             {
                 Transform facing = a.facingRoot;
                 Transform proxyArmL = facing.Find("ArmL");
@@ -467,7 +474,7 @@ namespace Crosse
                     }
                     foreach (var r in old) r.enabled = false;
                     instance.SetActive(true);
-                    return new Visual(a, instance, old, la, ra, ll, rl, null, look, motion, goalieMotion);
+                    return new Visual(a, instance, old, la, ra, ll, rl, null, look, motion, goalieMotion, v41);
                 }
                 foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
                 {
@@ -512,7 +519,7 @@ namespace Crosse
                 Transform chest = motion != null ? motion.Spine : saves?.Spine;
                 Vector3 before = chest != null ? chest.position : Vector3.zero;
                 Quaternion beforeTurn = chest != null ? chest.rotation : Quaternion.identity;
-                motion?.Apply(athlete);
+                motion?.Apply(athlete, carryShoot);
                 saves?.Apply(athlete);
                 Vector3 after = chest != null ? chest.position : before;
                 Quaternion turn = chest != null ? chest.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;
@@ -525,13 +532,13 @@ namespace Crosse
                 FieldStickV3.Sample sample = default;
                 bool authored = ready && reference.ReadThisFrame(right, out sample);
                 // A stale carry request must never free a hand during a shot.
-                if (authored && sample.freeGuide && (!athlete.HasBall || athlete.charging ||
+                if (authored && sample.freeGuide && !sample.handBack && (!athlete.HasBall || athlete.charging ||
                     athlete.shotPhase != Athlete.ShotPhase.None)) authored = false;
                 bool one = authored && sample.freeGuide;
                 look?.SetHands(ready && (!one || !right), ready && (!one || right));
                 Vector3 shaft = ready ? fitted.up : Vector3.up;
                 Quaternion yaw = Quaternion.identity;
-                Vector3 origin = athlete.transform.position;
+                Vector3 origin = athlete.Ground;
                 if (authored)
                 {
                     Vector3 forward = Vector3.ProjectOnPlane(athlete.facingRoot.forward, Vector3.up);
