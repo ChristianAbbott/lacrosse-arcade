@@ -2,13 +2,16 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
-## 2026-12-24 · V4.1 cradles and shots (@@TEST@@)
+## 2026-12-24 · V4.1 cradles and shots (tested in Unity: 26 practice shots and a full 5v5 game)
 - Cradles from the approved V4.1 Blender file: regular when standing or slow, high at medium speed (2.2 to 5.2 m/s), regular at a full run, one hand only while the sprint button is down. The moving cradles keep time with the feet, and the ball stays still in the pocket.
 - Shots from V4.1: one with the feet set, one on the run, blended by speed. The body now winds up and turns with the stick, and the ball leaves the pocket on frame 52. Charge time, aim window, shot power and the quick stick are unchanged; a quick stick plays the last part of the motion.
 - You are no longer planted while you aim. You keep running the way you were going and the left stick places the shot. Let go of the left stick to stop and shoot planted.
 - A shot on the run misses by a little more than a planted one, by the existing rule for shooting while moving.
 - Overhand shots leave from the stick head, about 0.8 m farther forward and 0.4 m lower than before. With a defender right in front of you the ball leaves from as far along that reach as there is room for.
 - Passes, dodges, checks, protecting, sidearm and between-the-legs keep their own motions.
+- With a defender on you the stick head starts where the ball left and swings back onto the motion. Changing hands no longer skips the cradle half a cycle.
+- Tested in a separate copy: every V4.1 shot left on frame 52, no grip drift, no ball drift while carrying, no compile errors or warnings. The one Console error comes from the Unity editor's own search window code.
+- Known: the older protect and dodge poses put the bottom forearm into the body, so it can still show for a moment as he comes out of them.
 - New files: AthleteCarryShoot.cs, CarryShootV41.cs, CarryShootV41.json, ExportCarryShootV41.py.
 
 ## 2026-12-24 · Sprint and stamina (not yet run in Unity)
