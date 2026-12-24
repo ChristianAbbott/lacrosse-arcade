@@ -2,6 +2,10 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Bounce shots beatable again, softer dust (2026-12-24, not yet run in Unity)
+- The goalie drops his stick for a bounce shot 0.22 to 0.26 s after release (was a fixed 0.2), picked per shot, so corner bounce shots go in more often.
+- The plant dust is flatter and see-through, and its three compile warnings are fixed.
+
 ## Smoother movement (2026-12-23, not yet run in Unity)
 - Players cut faster and keep more speed doing it: a half turn at full speed takes about 0.4 s (was about 0.5 s) and a 90 degree cut slows you less.
 - The body leans into turns and drive-offs, the upper body dips as a foot plants on a hard cut, and a little dust kicks up. Visual only.
@@ -10,7 +14,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 - New file: FootDust.cs. No art files changed. A longer sprint stride is still to do (art).
 
 ## Goalie drops his stick for bounce shots (2026-12-23, not yet run in Unity)
-- On a bounce shot the goalie's stick starts down to the grass 0.2 s after the release, in front of his feet, before he has read which way the ball comes up. It used to wait for the full read, so on most bounce shots the ball was past him with the stick still upright. His body and ChatGPT's bounce clip start with the stick. He reads the side as late as before.
+- On a bounce shot the goalie's stick starts down to the grass a moment after the release, in front of his feet, before he has read which way the ball comes up. It used to wait for the full read, so on most bounce shots the ball was past him with the stick still upright. His body and ChatGPT's bounce clip start with the stick. He reads the side as late as before.
 - Bounce shots are easier to save than they were, most of all medium-speed ones. Hard ones into a corner still usually beat him.
 
 ## Hits that land, and the goalie's stick (2026-12-23, not yet run in Unity)

@@ -749,7 +749,7 @@ namespace Crosse
                     // a keeper needs a moment to read the shot, and never reads it perfectly. Bounce shots take longer to read.
                     float bounceExtra = (b.bounceShot ? BounceReadExtra : 0f) + b.readDelay;
                     goalieReactAt = Time.time + Random.Range(0.2f, 0.42f) + bounceExtra;
-                    goalieDropAt = Time.time + BounceDropDelay + b.readDelay;
+                    goalieDropAt = Time.time + Random.Range(BounceDropSoonest, BounceDropLatest) + b.readDelay;
                     float sk = 1f - match.botSkill;
                     goalieNoise = Random.Range(-1f, 1f) * (0.35f + sk * 0.7f);
                     goalieNoiseStickX = Random.Range(-1f, 1f) * (0.2f + sk * 0.45f);

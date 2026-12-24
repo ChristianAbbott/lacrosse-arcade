@@ -24,7 +24,7 @@ namespace Crosse
         const float FootingCost = 0.5f;         // foot acceleration lost when pushing back off a full lunge
         const float GuardReturn = 4f, StickReach = 11f; // stick speed back to the guard, and to a shot (m/s)
 
-        const float BounceDropDelay = 0.2f;     // seconds after a bounce shot is let go before the stick starts down to the grass
+        const float BounceDropSoonest = 0.22f, BounceDropLatest = 0.26f; // seconds after a bounce shot is let go before the stick starts down to the grass, picked per shot
         const float BounceReadExtra = 0.12f;    // extra seconds before he reads which side it comes up on
 
         const float SaveTurn = 45f;             // how far he may turn from square toward a save (degrees)
