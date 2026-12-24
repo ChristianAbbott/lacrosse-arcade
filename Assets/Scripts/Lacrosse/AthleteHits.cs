@@ -6,7 +6,7 @@ namespace Crosse
     public partial class Athlete
     {
         // ---- tuning
-        const float SoftestKnockdown = 14f, HardestHit = 24f;  // impact, m/s (see GetChecked): a full-speed check is 16, head-on over 20
+        const float SoftestKnockdown = 9.5f, HardestHit = 19f; // impact, m/s (see GetChecked): a sprinting check is 10, head-on 16 or more
         const float SoftKnockChance = 0.12f, HardKnockChance = 0.8f; // how often those two put a man down
         const float LooseBallRange = 5f;                       // a man without the ball can be hit this close to a loose ball, metres
         const float ShortSlide = 9.5f, LongSlide = 12.5f;      // how fast a flattened player slides off: about 2.3 to 3.9 m

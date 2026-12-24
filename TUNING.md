@@ -53,7 +53,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Stick check strength (normal, from stance) | `AthleteAi.cs` | `stance ? 0.52f : 0.40f` | 0.40, 0.52 (the hit angle, your build and bot skill also change the odds) |
 | Time between stick checks | `AthleteAi.cs` | `checkReadyAt = Time.time +` | 1 s |
 | Dropped-stick chance on a check (normal, from stance) | `AthleteActions.cs` | `by.stance ? 0.35f : 0.22f` | 22%, 35% |
-| How hard a hit must be to knock someone down (softest, hardest) | `AthleteHits.cs` | `SoftestKnockdown =` | 14, 24 (a full-speed check is 16, head-on is over 20) |
+| How hard a hit must be to knock someone down (softest, hardest) | `AthleteHits.cs` | `SoftestKnockdown =` | 9.5, 19 (a sprinting check is 10, head-on 16 or more) |
 | How often it does (at those two; half as often into his shielded side) | `AthleteHits.cs` | `SoftKnockChance =` | 12%, 80% |
 | How close to a loose ball a man without it can be hit | `AthleteHits.cs` | `LooseBallRange =` | 5 m |
 | How far a flattened player slides (softest, hardest hit) | `AthleteHits.cs` | `ShortSlide =` | 9.5, 12.5 (about 2.3 and 3.9 m) |
