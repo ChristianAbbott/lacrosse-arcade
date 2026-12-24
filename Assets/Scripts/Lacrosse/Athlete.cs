@@ -961,6 +961,7 @@ namespace Crosse
             Sfx.Play(Sfx.Whoosh, Mathf.Clamp01(speed / 30f));
             b.Release(dirH * speed + Vector3.up * bestVy, this, Ball.ThrowKind.Shot);
             b.bounceShot = true;
+            if (!isGoalie) SimStats.Shot(team, b.shotFromArc);
             match.Flash("BOUNCE SHOT", 0.7f);
         }
 
@@ -1538,7 +1539,7 @@ namespace Crosse
                 float score = Mathf.Cos(ang * Mathf.Deg2Rad) * 1.2f + clear * 0.6f + (edge < 2f ? -1f : 0f);
                 if (score > bestScore) { bestScore = score; best = dir; }
             }
-            laneDir = Vector3.Lerp(laneDir, best, 0.15f);
+            laneDir = Vector3.Lerp(laneDir, best, 1f - Mathf.Exp(-9.75f * Time.deltaTime)); // same turn rate at any frame rate or sim speed
             return laneDir.sqrMagnitude > 0.001f ? laneDir.normalized : best;
         }
 
@@ -1777,7 +1778,11 @@ namespace Crosse
                         Vector3 spot = hp + gd * gap;
                         // force: take away the inside shoulder so the only lane is toward the sideline
                         if (role.mode == TeamDefense.Mode.Force) spot += Vector3.right * (-role.forceX) * 1.1f;
-                        if (role.sliding) spot = hp + gd * 1.5f + new Vector3(-gd.z, 0f, gd.x) * (Pos.x >= hp.x ? 1.3f : -1.3f); // the slider comes from the side, not on top of his teammate
+                        if (role.sliding) // the slider comes from the side he is already on, not on top of his teammate
+                        {
+                            Vector3 lat = new Vector3(-gd.z, 0f, gd.x); // flips with the end being defended, so pick the sign against it
+                            spot = hp + gd * 1.5f + lat * (Vector3.Dot(Pos - hp, lat) >= 0f ? 1.3f : -1.3f);
+                        }
                         move = Arrive(Pos, spot);
                         if (toH.sqrMagnitude > 0.01f)
                             facing = Vector3.RotateTowards(facing, toH.normalized, Mathf.Lerp(160f, 330f, match.botSkill) * Mathf.Deg2Rad * Time.deltaTime, 0f); // reads him, but not instantly

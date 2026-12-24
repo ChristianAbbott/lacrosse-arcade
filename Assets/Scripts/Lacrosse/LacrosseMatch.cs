@@ -276,6 +276,12 @@ namespace Crosse
             pos.z = Mathf.Clamp(pos.z, -HalfLen + 1f, HalfLen - 1f);
             pos.y = 0f;
             Vector3 face = new Vector3(0f, 0f, -Mathf.Sign(spot.z));
+            // a restart on the midline (over and back) has no end line to step in from: stand behind the ball, facing the way you attack
+            if (Mathf.Abs(spot.z) < 0.5f)
+            {
+                face = a.AttackDir;
+                pos.z = spot.z - a.AttackDir.z;
+            }
             a.Teleport(pos, face);
         }
 
@@ -366,6 +372,7 @@ namespace Crosse
             if (serving >= (TeamSize >= 5 ? 2 : 1)) return false;
 
             by.EnterBox(secs);
+            SimStats.Penalty(by.team);
             if (!victim.isGoalie) victim.TakeFreeBall();
             ballAward = null;
             possTeam = victim.team;

@@ -456,7 +456,7 @@ namespace Crosse
                 Vector3 p1 = a.Pos + inward.normalized * 3.0f;
                 Vector3 hdir = G - holder.Pos; hdir.y = 0f;
                 hdir = hdir.sqrMagnitude > 0.01f ? hdir.normalized : fwd;
-                float sgn = a.Pos.x >= holder.Pos.x ? 1f : -1f;
+                float sgn = Vector3.Dot(a.Pos - holder.Pos, Vector3.Cross(Vector3.up, hdir)) >= 0f ? 1f : -1f; // break to my own side, at either end
                 Vector3 p2 = holder.Pos + Quaternion.AngleAxis(sgn * 55f, Vector3.up) * hdir * 7.5f;
                 pts = new[] { ClampField(p1, G), ClampField(p2, G) };
                 name = "V-CUT";

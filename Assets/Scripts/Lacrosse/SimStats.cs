@@ -13,7 +13,7 @@ namespace Crosse
     {
         public class Team
         {
-            public int passes, overAndBacks, clearsTried, clearsOk, goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions;
+            public int passes, overAndBacks, clearsTried, clearsOk, goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions, shotEnds, penalties;
             public float possTime;
             public int endGoal, endSaved, endIron, endWide, endShort; // where each shot ended up
             public int playVCut, playBackdoor, playClearOut, playShots; // playShots: shots taken within 6 s of a play starting
@@ -25,6 +25,7 @@ namespace Crosse
         static float[] lastPlayAt = { -99f, -99f };
         static float possStart = -1f;
         static int possOf = -1;
+        static bool possShot; // the team with the ball has shot since it last held it
 
         public static string FilePath { get { return System.IO.Path.Combine(Application.persistentDataPath, "sim_stats.txt"); } }
 
@@ -41,6 +42,7 @@ namespace Crosse
             lastPlayAt = new[] { -99f, -99f };
             possStart = -1f;
             possOf = -1;
+            possShot = false;
             liveShot = -1;
         }
 
@@ -68,6 +70,7 @@ namespace Crosse
         {
             if (possOf >= 0) t[possOf].possTime += Time.time - possStart;
             possOf = -1;
+            possShot = false;
         }
 
         public static void Shot(int team, bool fromArc)
@@ -75,6 +78,7 @@ namespace Crosse
             if (!On) return;
             ShotEnded();
             liveShot = team;
+            if (team == possOf) possShot = true;
             liveIron = liveWide = false;
             t[team].shots++;
             if (fromArc) t[team].shotsOnArc++;
@@ -84,6 +88,7 @@ namespace Crosse
         public static void Goal(int team, bool two) { if (!On) return; if (liveShot == team) { t[team].endGoal++; liveShot = -1; } t[team].goals += two ? 2 : 1; if (two) t[team].twoPointers++; }
         public static void Pass(int team) { if (On) t[team].passes++; }
         public static void OverAndBack(int team) { if (On) t[team].overAndBacks++; }
+        public static void Penalty(int team) { if (On) t[team].penalties++; }
 
         static int clearTeam = -1;
         /// <summary>A goalie threw the ball: a clear attempt. It succeeds if a teammate (not the goalie) ends up holding it.</summary>
@@ -112,16 +117,22 @@ namespace Crosse
             else if (k == OffenseBrain.Kind.ClearOut) t[team].playClearOut++;
         }
 
-        /// <summary>Call every frame with the ball holder's team (or -1). Counts possessions, lengths and turnovers.</summary>
+        /// <summary>
+        /// Call every frame with the ball holder's team (or -1). Counts possessions, lengths and turnovers.
+        /// Losing the ball after a shot (a save or a missed shot the other team picks up) is not a turnover.
+        /// </summary>
         public static void Possession(int holderTeam)
         {
-            if (!On || holderTeam < 0 || holderTeam == possOf) return;
+            if (!On || holderTeam < 0) return;
+            if (holderTeam == possOf) { possShot = false; return; } // still (or again) ours: an earlier shot no longer matters
             if (possOf >= 0)
             {
-                t[possOf].turnovers++;
+                if (possShot) t[possOf].shotEnds++;
+                else t[possOf].turnovers++;
                 t[possOf].possTime += Time.time - possStart;
             }
             possOf = holderTeam;
+            possShot = false;
             possStart = Time.time;
             t[holderTeam].possessions++;
         }
@@ -143,7 +154,7 @@ namespace Crosse
         static void Add(Team a, Team b)
         {
             a.passes += b.passes; a.overAndBacks += b.overAndBacks; a.clearsTried += b.clearsTried; a.clearsOk += b.clearsOk; a.goals += b.goals; a.twoPointers += b.twoPointers; a.shots += b.shots; a.shotsOnArc += b.shotsOnArc; a.saves += b.saves;
-            a.turnovers += b.turnovers; a.shotClockViolations += b.shotClockViolations; a.possessions += b.possessions; a.possTime += b.possTime;
+            a.turnovers += b.turnovers; a.shotClockViolations += b.shotClockViolations; a.possessions += b.possessions; a.shotEnds += b.shotEnds; a.penalties += b.penalties; a.possTime += b.possTime;
             a.playVCut += b.playVCut; a.playBackdoor += b.playBackdoor; a.playClearOut += b.playClearOut; a.playShots += b.playShots;
             a.endGoal += b.endGoal; a.endSaved += b.endSaved; a.endIron += b.endIron; a.endWide += b.endWide; a.endShort += b.endShort;
         }
@@ -179,7 +190,9 @@ namespace Crosse
             Row(sb, "possessions", F(x[0].possessions, div), F(x[1].possessions, div));
             Row(sb, "  avg possession (s)", Avg(x[0].possTime, x[0].possessions), Avg(x[1].possTime, x[1].possessions));
             Row(sb, "passes per possession", Avg(x[0].passes, x[0].possessions), Avg(x[1].passes, x[1].possessions));
-            Row(sb, "turnovers (lost the ball)", F(x[0].turnovers, div), F(x[1].turnovers, div));
+            Row(sb, "turnovers (lost without a shot)", F(x[0].turnovers, div), F(x[1].turnovers, div));
+            Row(sb, "lost after a shot (save or miss)", F(x[0].shotEnds, div), F(x[1].shotEnds, div));
+            Row(sb, "penalties (committed)", F(x[0].penalties, div), F(x[1].penalties, div));
             Row(sb, "clears: completed / tried", x[0].clearsOk + "/" + x[0].clearsTried, x[1].clearsOk + "/" + x[1].clearsTried);
             Row(sb, "over-and-back violations", F(x[0].overAndBacks, div), F(x[1].overAndBacks, div));
             Row(sb, "shot clock violations", F(x[0].shotClockViolations, div), F(x[1].shotClockViolations, div));

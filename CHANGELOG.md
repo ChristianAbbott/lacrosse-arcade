@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Fair bot games, stage 1 (not yet run in Unity)
+- Fixed: Orange's sliding defender came in on the wrong side (between the carrier and the cage), and Orange's V-cut broke to the wrong side.
+- Fixed: after over and back, the awarded player was always placed as if attacking Orange's way.
+- Bot lane-picking now turns at the same rate at any frame rate or sim speed.
+- Stats: a save or miss the other team picks up is no longer a turnover (own row). Bounce shots count as shots. Penalties are counted.
+
 ## Safe cleanup and tuning guide (2026-12-23, not yet run in Unity)
 - Fixed: closing the game during a match made the next launch skip the main menu. "Skip the menu" now applies to one load only.
 - Removed unused code and a build-list entry for a scene that is not in the project.
