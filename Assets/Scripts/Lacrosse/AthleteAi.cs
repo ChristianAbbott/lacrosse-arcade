@@ -693,6 +693,7 @@ namespace Crosse
             if (HasBall)
             {
                 float held = Time.time - pickupTime;
+                goalieStickActive = false; // caught: bring the stick back in
 
                 // find open space inside the crease: slide away from any attackers hanging around the edge
                 Vector3 away = Vector3.zero;
@@ -777,6 +778,8 @@ namespace Crosse
                         loc.z = Mathf.Clamp(loc.z, 0.35f, 1.3f);
                         goalieStickTarget = facingRoot.TransformPoint(loc);
                         goalieStickActive = true;
+                        if (driveThrow != b.throwId) StartDrive(b.throwId);
+                        if (b.lastKind == Ball.ThrowKind.Shot && b.lastThrower != null && b.lastThrower.team != team) CommitToSave(b, cross, tc);
                     }
                 }
             }
@@ -792,9 +795,16 @@ namespace Crosse
             if (Vector3.Dot(dir, inward) < 0.3f) dir = (dir + inward).normalized;
 
             // always square to the ball, with the stick up. No hand switching: the stick stays on his dominant side.
-            Vector3 toBall = (incoming ? aimPt : bp) - Pos;
+            // Going for a shot he opens his chest toward the save, but never turns his shoulder to the shooter.
+            Vector3 toBall = bp - Pos;
             toBall.y = 0f;
-            facing = toBall.sqrMagnitude > 0.01f ? toBall.normalized : dir;
+            if (!goalieStickActive) facing = toBall.sqrMagnitude > 0.01f ? toBall.normalized : dir;
+            else
+            {
+                Vector3 toSave = aimPt - Pos;
+                toSave.y = 0f;
+                facing = Vector3.RotateTowards(inward, toSave, SaveTurn * Mathf.Deg2Rad, 0f).normalized;
+            }
 
             // positioning: on the line between the ball and the middle of the goal, stepping out a bit as the ball gets closer
             // to cut down the angle (never too far out, never flat on the line). From a sharp angle he plays the pipe: stand

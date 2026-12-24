@@ -2,6 +2,14 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Goalie saves: body motion and recovery (2026-12-23, not yet run in Unity)
+- Installed ChatGPT's Goalie Save Library V1: low, five-hole, bounce and low-to-high body motion. `PlayerPrefs LacrosseGoalieSavesV1 = 0` turns the clips off and keeps the old pose.
+- New `AthleteGoalie.cs`: a save commits the goalie's body, down and sideways. Until he has recovered he is slower to go back up or back across for a new shot. A small save recovers faster than a full lunge; a catch fastest, a miss slowest; after full recovery there is no penalty.
+- The same shot never counts against itself, however it bounces. `Ball.throwId` tells a rebound shot from a skip.
+- The goalie stays within 45 degrees of square during a save (he used to turn sideways). Off-side catch reach is 1.1 (was 0.85) so first-shot save rates stay about where they were.
+- After a catch or a whistle he brings the stick back in instead of freezing at full stretch.
+- Handoff for ChatGPT: there is no clip for a high save from the ready stance, or for a hip-high save; those still use the old pose. Rise plays only when a high shot follows a low save.
+
 ## Fair bot games, stage 1 (not yet run in Unity)
 - Fixed: Orange's sliding defender came in on the wrong side (between the carrier and the cage), and Orange's V-cut broke to the wrong side.
 - Fixed: after over and back, the awarded player was always placed as if attacking Orange's way.

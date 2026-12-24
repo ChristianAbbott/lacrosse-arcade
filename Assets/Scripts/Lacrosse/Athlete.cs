@@ -236,6 +236,7 @@ namespace Crosse
             var disc = Mats.Prim(PrimitiveType.Cylinder, root.transform, "ScreenDisc", new Vector3(0f, 0.04f, 0f), new Vector3(2.2f, 0.01f, 2.2f), new Color(0.3f, 0.9f, 1f), false);
             disc.SetActive(false);
             a.screenDisc = disc;
+            if (goalie) a.saveArt = root.AddComponent<GoalieSaveV1>(); // body motion only; does nothing if the art is missing or switched off
             return a;
         }
 
@@ -271,6 +272,7 @@ namespace Crosse
             checkStartAt = -9f;
             checkResolved = true;
             pressuredUntil = 0f;
+            if (isGoalie) ResetSave();
             faceFrom = dragFrom = jumpFrom = spinFrom = -9f;
             release = ShotRelease.Overhand;
         }
@@ -334,6 +336,7 @@ namespace Crosse
             if (match.phase != LacrosseMatch.Phase.Playing)
             {
                 velocity = Vector3.zero;
+                if (isGoalie) { goalieStickActive = false; TickSave(dt); } // gets back up while everyone waits
                 ApplyFacing(dt);
                 return;
             }
@@ -358,6 +361,7 @@ namespace Crosse
             if (screenDisc != null && screenDisc.activeSelf != IsScreen) screenDisc.SetActive(IsScreen);
             EnforceCrease();
             TryPickup();
+            if (isGoalie) TickSave(dt);
             TryRetrieveStick();
             StanceCheck(dt);
             ResolveStickCheck();
@@ -432,7 +436,7 @@ namespace Crosse
                 // the goalie's stick reaches out to the ball's line: move the pocket toward the save target
                 Vector3 pocketLocal = facingRoot.InverseTransformPoint(pocket.position);
                 Vector3 wantOff = goalieStickActive ? facingRoot.InverseTransformPoint(goalieStickTarget) - (pocketLocal - gOff) : Vector3.zero;
-                gOff = Vector3.MoveTowards(gOff, wantOff, (goalieStickActive ? 11f : 4f) * dt);
+                ReachStick(wantOff, dt);
                 // (gOff is applied to the guard-pose target below)
             }
             if (isGoalie)
@@ -535,7 +539,7 @@ namespace Crosse
                 if (HasBall) speed *= Protecting ? 0.8f : 0.9f; // shuffling with the ball is slower than carrying it
                 accel = 50f;
             }
-            else if (isGoalie) accel = 45f;
+            else if (isGoalie) accel = 45f * GoalieFooting(desired);
             if (sticksUp) speed *= 0.8f;
             if (screening) speed *= 0.25f; // planted: a screen is a wall, not a runner
             speed *= runMul * (stance ? stanceMul : 1f);

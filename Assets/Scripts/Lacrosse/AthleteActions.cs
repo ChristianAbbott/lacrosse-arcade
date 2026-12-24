@@ -288,7 +288,7 @@ namespace Crosse
                 float sp = b.Velocity.magnitude;
                 float r = sp > 18f ? 0.42f : (sp > 10f ? 0.6f : 1.0f);
                 float dsd = Vector3.Dot(b.transform.position - Pos, facingRoot.right) * (rightHanded ? 1f : -1f);
-                r *= dsd > 0f ? 1.2f : 0.85f; // easier to catch on the stick side than across the body
+                r *= dsd > 0f ? 1.2f : 1.1f; // easier to catch on the stick side than across the body
                 Vector3 flat = b.transform.position - Pos;
                 float horiz = new Vector2(flat.x, flat.z).magnitude;
                 got = (b.transform.position - pocket.position).magnitude < r ||

@@ -29,6 +29,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Season` | Saved five-game season and title game |
 | `Drill` | Tutorial and skills course, run on top of practice mode |
 | `FaceOff` | The face-off after each goal and at the start |
+| `AthleteGoalie.cs` | The rest of `Athlete`: what a save costs the goalie (commitment, recovery, stick and foot drive) and the calls to the save art |
 | `AthleteStick.cs` | The rest of `Athlete`: stick poses, split and roll dodges, goalie save body language, penalty box |
 | `HudMarkers` | "YOU" marker and off-screen arrows |
 | `StickMarker` | Pulsing ring around a dropped stick |
@@ -39,6 +40,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 - Athletes: field players are indices `0..TeamSize-1`; goalie is index `TeamSize` (`isGoalie`). Team 0 is human blue.
 - Shot flow: right stick -> wind-up/charge -> release -> aim window (`shotTarget` u,v) -> `FireShot` (error, power, range) -> `Throw` (release delay) -> `ThrowNow`. Bounce shots go through `ThrowBounce`.
 - Goalie save: `GoalieForecast` simulates the ball to the goalie plane; stick goes to the predicted point with noise and delay; catch radius depends on side.
+- Goalie recovery: `CommitToSave` once per `Ball.throwId`, `TickSave` records how far the body went and how it ended (catch, deflection, miss), `StartDrive` turns what is left into slower stick acceleration for the next throw. It drives `GoalieSaveV1` (art), which never feeds back into play.
 - Screens: `Athlete.screening / IsScreen / Screened`; bots use `AiScreenWork`.
 - Practice: `PlayerPrefs LacrossePractice`.
 
