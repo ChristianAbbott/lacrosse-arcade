@@ -77,6 +77,7 @@ namespace Crosse
         void OnDisable() => Cancel();
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed class GoaliePoseV1
     {
         const int N = 10, Last = 64;

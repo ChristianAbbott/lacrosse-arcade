@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Four compile warnings cleared (2026-12-24, not yet run in Unity)
+- HudMarkers and the goalie save poses are marked to keep their stored data. One line each, including one in an art file (GoalieSaveV1.cs), no change in play.
+
 ## Bounce shots beatable again, softer dust (2026-12-24, not yet run in Unity)
 - The goalie drops his stick for a bounce shot 0.22 to 0.26 s after release (was a fixed 0.2), picked per shot, so corner bounce shots go in more often.
 - The plant dust is flatter and see-through, and its three compile warnings are fixed.

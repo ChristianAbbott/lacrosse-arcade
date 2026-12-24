@@ -3,6 +3,7 @@ using UnityEngine;
 namespace Crosse
 {
     /// <summary>Finding things on screen: a marker over your player, and arrows at the edge when you or the ball are off screen.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class HudMarkers
     {
         static Texture2D tri;
