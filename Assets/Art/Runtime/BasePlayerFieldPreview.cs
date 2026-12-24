@@ -198,7 +198,9 @@ namespace Crosse
                 bone.SetPositionAndRotation(after + turn * (bone.position - before), turn * bone.rotation);
             }
 
-            public void Pose(bool holdingStick, Vector3 chestBefore, Vector3 chestAfter, Quaternion chestTurn)
+            public void Pose(bool holdingStick, Vector3 chestBefore, Vector3 chestAfter, Quaternion chestTurn,
+                Transform closed, Vector3 contact, Vector3 shaft, Vector3 palm, Vector3 elbowHint,
+                bool free, Vector3 freeWrist)
             {
                 upper.Reset();
                 fore.Reset();
@@ -227,7 +229,8 @@ namespace Crosse
 
                 // Match the existing solved glove position (including its existing reach clamp).
                 // Model's compact arms need a little elastic reach for the old, large stick pose.
-                Vector3 d = legacyGlove.position - shoulder;
+                bool attached = closed != null;
+                Vector3 d = (attached || free ? contact : legacyGlove.position) - shoulder;
                 float distance = d.magnitude;
                 if (distance < .015f) return;
                 Vector3 direction = d / distance;
@@ -241,7 +244,8 @@ namespace Crosse
                 float sinA = Mathf.Sqrt(Mathf.Max(0f, 1f - cosA * cosA));
 
                 // Reuse the legacy IK elbow as the pole. If collinear, use the outward/down direction.
-                Vector3 pole = legacyElbow.position - shoulder;
+                Vector3 pole = elbowHint.sqrMagnitude > .00001f
+                    ? elbowHint - shoulder : legacyElbow.position - shoulder;
                 Vector3 perp = pole - direction * Vector3.Dot(pole, direction);
                 if (perp.sqrMagnitude < .0001f)
                 {
@@ -250,9 +254,27 @@ namespace Crosse
                 }
                 if (perp.sqrMagnitude < .0001f) return;
                 Vector3 elbow = shoulder + direction * (a * cosA) + perp.normalized * (a * sinA);
+                // The live fitted shaft takes precedence over the reach proxy. The visual
+                // forearm can stretch, but never displaces a grip, stick, pocket or collider.
+                if (attached || free) target = contact;
                 Quaternion lowerTurn = Quaternion.FromToRotation(lowerRest, target - elbow);
                 // Keep the glove rigid while putting its authored grip marker on the target.
                 Vector3 wrist = target - lowerTurn * handRest;
+                if (attached)
+                {
+                    Vector3 across = Vector3.ProjectOnPlane(palm.sqrMagnitude > .001f ? palm : contact - elbow, shaft);
+                    if (across.sqrMagnitude < .0001f) across = Vector3.ProjectOnPlane(facing.forward, shaft);
+                    if (across.sqrMagnitude < .0001f) across = Vector3.ProjectOnPlane(facing.right, shaft);
+                    Quaternion frame = Quaternion.LookRotation(shaft, Vector3.Cross(shaft, across));
+                    closed.SetPositionAndRotation(contact, frame);
+                    wrist = contact + frame * new Vector3(-.141f, .015f * side, -.012f);
+                }
+                else if (free)
+                {
+                    elbow = elbowHint;
+                    wrist = freeWrist;
+                }
+                if (attached || free) lowerTurn = Quaternion.FromToRotation(handRest, target - wrist);
 
                 u.rotation = Quaternion.FromToRotation(upperRest, elbow - shoulder) * u0;
                 upper.ScaleLength(upperAxis, (elbow - shoulder).magnitude / l1);
@@ -313,6 +335,8 @@ namespace Crosse
             readonly ToonPlayerModel.Look look;
             readonly FieldPlayerLocomotion motion;
             readonly GoaliePoseV1 saves;
+            readonly FieldStickV3 reference;
+            Transform fitted;
 
             Visual(Athlete a, GameObject instance, List<Renderer> old,
                 Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet, ToonPlayerModel.Look toonLook, FieldPlayerLocomotion authoredMotion, GoaliePoseV1 goalieMotion)
@@ -326,6 +350,8 @@ namespace Crosse
                 look = toonLook;
                 motion = authoredMotion;
                 saves = goalieMotion;
+                if (!a.isGoalie && look != null && look.closedL != null)
+                    reference = instance.AddComponent<FieldStickV3>();
             }
 
             static Transform Node(Dictionary<string, Transform> nodes, string name)
@@ -433,7 +459,7 @@ namespace Crosse
                 if (toon != null)
                 {
                     foreach (var anim in instance.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
-                    var look = toon.Dress(instance, nodes, a.isGoalie ? Color.Lerp(team, Color.black, .28f) : team, a.team == 0, a.isGoalie);
+                    var look = toon.Dress(instance, nodes, a.isGoalie ? Color.Lerp(team, Color.black, .28f) : team, a.team == 0, a.isGoalie, true, sourceRIsRight);
                     if (look == null)
                     {
                         UnityEngine.Object.Destroy(instance);
@@ -490,8 +516,57 @@ namespace Crosse
                 saves?.Apply(athlete);
                 Vector3 after = chest != null ? chest.position : before;
                 Quaternion turn = chest != null ? chest.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;
-                leftArm.Pose(athlete.hasStick, before, after, turn);
-                rightArm.Pose(athlete.hasStick, before, after, turn);
+                // Resolve after StickFitPreview has attached the loaded mesh. Keep the
+                // proxy solution for the goalie, older models and a dropped stick.
+                if (reference != null && fitted == null && athlete.stickRig != null)
+                    fitted = athlete.stickRig.Find("Approved stick V4");
+                bool ready = reference != null && fitted != null && athlete.hasStick && fitted.gameObject.activeInHierarchy;
+                bool right = ready && athlete.stickRig.localScale.x > 0f;
+                FieldStickV3.Sample sample = default;
+                bool authored = ready && reference.ReadThisFrame(right, out sample);
+                // A stale carry request must never free a hand during a shot.
+                if (authored && sample.freeGuide && (!athlete.HasBall || athlete.charging ||
+                    athlete.shotPhase != Athlete.ShotPhase.None)) authored = false;
+                bool one = authored && sample.freeGuide;
+                look?.SetHands(ready && (!one || !right), ready && (!one || right));
+                Vector3 shaft = ready ? fitted.up : Vector3.up;
+                Quaternion yaw = Quaternion.identity;
+                Vector3 origin = athlete.transform.position;
+                if (authored)
+                {
+                    Vector3 forward = Vector3.ProjectOnPlane(athlete.facingRoot.forward, Vector3.up);
+                    if (forward.sqrMagnitude > .001f) yaw = Quaternion.LookRotation(forward);
+                }
+                ApplyArm(leftArm, false);
+                ApplyArm(rightArm, true);
+
+                void ApplyArm(Arm arm, bool physicalRight)
+                {
+                    bool top = physicalRight == right;
+                    bool free = one && !top;
+                    Vector3 palm = Vector3.zero, elbow = Vector3.zero, wrist = Vector3.zero;
+                    Vector3 contact = Vector3.zero;
+                    Transform closed = null;
+                    if (ready)
+                    {
+                        if (authored)
+                        {
+                            palm = yaw * (top ? sample.topPalm : sample.guidePalm);
+                            elbow = origin + yaw * (top ? sample.topElbow : sample.guideElbow);
+                            wrist = origin + yaw * (top ? sample.topWrist : sample.guideWrist);
+                        }
+                        if (free) contact = origin + yaw * sample.guide;
+                        else
+                        {
+                            closed = physicalRight ? look.closedR : look.closedL;
+                            // V6 mesh centreline is 15 mm forward of the pocket's local Y axis.
+                            float depth = authored ? Vector3.Dot(sample.pocket -
+                                (top ? sample.top : sample.guide), sample.shaft) : top ? .60f : 1.05f;
+                            contact = fitted.TransformPoint(0f, -Mathf.Clamp(depth, .33f, 1.05f), .015f);
+                        }
+                    }
+                    arm.Pose(athlete.hasStick, before, after, turn, closed, contact, shaft, palm, elbow, free, wrist);
+                }
             }
 
             public void Restore()

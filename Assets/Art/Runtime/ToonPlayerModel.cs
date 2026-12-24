@@ -6,8 +6,8 @@ namespace Crosse
 {
     /// <summary>
     /// The cartoon player and helmet (LaxPlayer_v3 / LaxHelmet_v3). Blender keeps them as many small editable
-    /// parts; this merges them once at load into three skinned meshes shared by every player: body, bare head
-    /// (face and ears) and helmeted head (helmet, face nudged up between the cage bars). Art only: no
+    /// parts; this builds shared body and head meshes plus optional field gloves. The bare head
+    /// shows face and ears. The helmeted head nudges the face between the cage bars. Art only, no
     /// colliders, gameplay or animation. If anything is missing Load returns null and the older model is used.
     /// </summary>
     internal sealed class ToonPlayerModel
@@ -24,6 +24,17 @@ namespace Crosse
         internal sealed class Look
         {
             internal GameObject bare, helmeted;
+            internal GameObject openL, openR;
+            internal Transform closedL, closedR;
+
+            internal void SetHands(bool leftClosed, bool rightClosed)
+            {
+                if (closedL == null || closedR == null) return;
+                if (openL.activeSelf == leftClosed) openL.SetActive(!leftClosed);
+                if (openR.activeSelf == rightClosed) openR.SetActive(!rightClosed);
+                if (closedL.gameObject.activeSelf != leftClosed) closedL.gameObject.SetActive(leftClosed);
+                if (closedR.gameObject.activeSelf != rightClosed) closedR.gameObject.SetActive(rightClosed);
+            }
             internal void ShowHelmet(bool show)
             {
                 if (bare != null && bare.activeSelf == show) bare.SetActive(!show);
@@ -34,6 +45,7 @@ namespace Crosse
         internal GameObject Prefab { get; private set; }
         Shader shader;
         Mesh body, bareHead, helmetHead, goalieBody; // goalieBody = body plus the chest protector
+        Mesh fieldBody, openSourceL, openSourceR, closedGrip;
         internal bool HasGoalie => goalieBody != null;
         readonly List<string> boneNames = new List<string>();
         readonly Dictionary<string, int> boneIndex = new Dictionary<string, int>();
@@ -304,6 +316,9 @@ namespace Crosse
             if (!boneIndex.TryGetValue("Head", out int headBone)) return Fail("no head bone");
 
             Merge goalieMerge = new Merge(height);
+            // Preserve the original full body for the menu, goalies and optional asset fallback.
+            Merge field = new Merge(height), left = new Merge(height), right = new Merge(height);
+            bool hasL = false, hasR = false;
             Merge bodyMerge = new Merge(height), bareMerge = new Merge(height), helmetMerge = new Merge(height);
             foreach (var r in parts)
             {
@@ -337,6 +352,13 @@ namespace Crosse
                 else if (IsEar(r.name)) bareMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
                 else
                 {
+                    bool glove = r.name.StartsWith("Glove", StringComparison.Ordinal);
+                    bool sourceL = glove && r.name.EndsWith("L", StringComparison.Ordinal);
+                    bool sourceR = glove && r.name.EndsWith("R", StringComparison.Ordinal);
+                    hasL |= sourceL;
+                    hasR |= sourceR;
+                    var fieldPart = sourceL ? left : sourceR ? right : field;
+                    fieldPart.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
                     bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
                     goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
                 }
@@ -365,6 +387,13 @@ namespace Crosse
             bool goalie = AddProtector(goalieMerge);
             var bind = bindposes.ToArray();
             if (goalie) goalieBody = goalieMerge.ToMesh("Toon goalie body", bind);
+            if (hasL && hasR) closedGrip = MakeGrip();
+            if (closedGrip != null)
+            {
+                fieldBody = field.ToMesh("Field body without mitts", bind);
+                openSourceL = left.ToMesh("Open glove L", bind);
+                openSourceR = right.ToMesh("Open glove R", bind);
+            }
             body = bodyMerge.ToMesh("Toon player body", bind);
             bareHead = bareMerge.ToMesh("Toon player bare head", bind);
             helmetHead = helmetMerge.ToMesh("Toon player helmet", bind);
@@ -402,6 +431,29 @@ namespace Crosse
             return added > 0;
         }
 
+        Mesh MakeGrip()
+        {
+            int[] palette = { rowNames.IndexOf("B_GloveDark"), rowNames.IndexOf("B_GloveMid"),
+                              rowNames.IndexOf("B_GloveLight") };
+            if (Array.IndexOf(palette, -1) >= 0) return null;
+            var mesh = ApprovedArtMesh.Load("ClosedGripV3");
+            if (mesh == null) return null;
+            var normals = mesh.normals;
+            var indices = mesh.colors32;
+            var hull = new Vector4[normals.Length];
+            var uv = new List<Vector4>(normals.Length);
+            for (int i = 0; i < normals.Length; i++)
+            {
+                Vector3 n = normals[i];
+                hull[i] = new Vector4(n.x, n.y, n.z, 1f);
+                uv.Add(new Vector4(palette[Mathf.Min((int)indices[i].r, 2)], .55f, .25f, 1f));
+            }
+            mesh.tangents = hull;
+            mesh.SetUVs(0, uv);
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+
         static bool Fail(string why)
         {
             Debug.LogWarning("Toon player model: " + why + "; using the earlier player model.");
@@ -414,6 +466,10 @@ namespace Crosse
             foreach (var m in materials.Values)
                 if (m != null) { UnityEngine.Object.Destroy(m.GetTexture("_Palette")); UnityEngine.Object.Destroy(m); }
             materials.Clear();
+            UnityEngine.Object.Destroy(fieldBody);
+            UnityEngine.Object.Destroy(openSourceL);
+            UnityEngine.Object.Destroy(openSourceR);
+            UnityEngine.Object.Destroy(closedGrip);
             UnityEngine.Object.Destroy(body);
             UnityEngine.Object.Destroy(goalieBody);
             UnityEngine.Object.Destroy(bareHead);
@@ -423,7 +479,7 @@ namespace Crosse
         // ------------------------------------------------------------------ dressing one player
 
         /// <summary>Replaces the imported parts on one spawned copy of the prefab with the merged meshes.</summary>
-        internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, Color team, bool custom, bool goalie = false)
+        internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, Color team, bool custom, bool goalie = false, bool fieldMatch = false, bool sourceRIsRight = true)
         {
             var bones = new Transform[boneNames.Count];
             for (int i = 0; i < bones.Length; i++)
@@ -434,8 +490,21 @@ namespace Crosse
                 UnityEngine.Object.Destroy(r.gameObject);
             }
             Material mat = MaterialFor(team, custom);
-            Make("Body", goalie && goalieBody != null ? goalieBody : body);
+            bool hands = fieldMatch && !goalie && closedGrip != null;
+            Make("Body", hands ? fieldBody : goalie && goalieBody != null ? goalieBody : body);
             var look = new Look { bare = Make("Bare head", bareHead), helmeted = Make("Helmet", helmetHead) };
+            if (hands)
+            {
+                look.openL = Make("Left glove", sourceRIsRight ? openSourceL : openSourceR);
+                look.openR = Make("Right glove", sourceRIsRight ? openSourceR : openSourceL);
+                look.closedL = ApprovedArtMesh.Place("Closed left", instance.transform, closedGrip, mat).transform;
+                look.closedR = ApprovedArtMesh.Place("Closed right", instance.transform, closedGrip, mat).transform;
+                // Geometry is baked in game metres. The FBX root carries the import scale.
+                float size = 1f / Mathf.Max(.000001f, Mathf.Abs(instance.transform.lossyScale.x));
+                look.closedL.localScale = new Vector3(size, -size, size);
+                look.closedR.localScale = Vector3.one * size;
+                look.SetHands(false, false);
+            }
             look.ShowHelmet(true);
             return look;
 
