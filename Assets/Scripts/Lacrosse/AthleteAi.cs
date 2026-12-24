@@ -220,6 +220,12 @@ namespace Crosse
         /// In a race for the ball or a man they empty the tank, so they get gassed and can be beaten.</summary>
         void BotSprint(Vector3 desired)
         {
+            if (Time.time < digUntil)
+            {
+                // dug in: he runs until the tank is empty, whatever happens, and cannot square up while he does
+                if (winded || Gassed || desired.sqrMagnitude < 0.25f) digUntil = 0f;
+                else { wantSprint = true; stance = false; return; }
+            }
             if (desired.sqrMagnitude < 0.8f) return;
             Ball b = match.ball;
             Athlete h = b.holder;
@@ -238,7 +244,20 @@ namespace Crosse
             // out of a race, a good bot keeps something in the tank
             float keep = allOut ? 0f : Mathf.Lerp(0.02f, 0.3f, match.botSkill);
             float toStart = allOut ? 0.1f : keep + 0.35f;
+            if (allOut && h != null && !winded && DigsIn(h)) { digAt = Time.time; digUntil = Time.time + 6f; }
             if (run && (Sprinting ? stamina > 0f && stamina >= keep : stamina > toStart)) wantSprint = true;
+        }
+
+        /// <summary>Every so often the closest man on the carrier sells out to run him down. One per team, so it stays a moment to spot.</summary>
+        bool DigsIn(Athlete carrier)
+        {
+            float mine = Vector3.Distance(carrier.Pos, Pos);
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.team != team || o.isGoalie || o.Out) continue;
+                if (Time.time - o.digAt < DigEvery || Vector3.Distance(carrier.Pos, o.Pos) < mine) return false;
+            }
+            return Time.time - digAt >= DigEvery;
         }
 
         Vector3 AiControl()

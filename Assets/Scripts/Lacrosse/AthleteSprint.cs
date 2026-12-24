@@ -17,6 +17,9 @@ namespace Crosse
         const float TiredSecs = 3f, TiredSpeed = 0.6f;
         const float SprintAgainAt = 0.3f;     // after being gassed he needs this much back before he can sprint
 
+        const float DigEvery = 20f;           // how often a team's bot sells out on the carrier
+        float digUntil, digAt = -100f;
+
         public float stamina = 1f;
         float sprintBuild, tiredUntil, refillAt;
         bool wantSprint, winded;             // winded = ran dry and has not got SprintAgainAt back yet
@@ -65,6 +68,7 @@ namespace Crosse
         void ResetSprint()
         {
             stamina = 1f;
+            digUntil = 0f;
             sprintBuild = tiredUntil = 0f;
             wantSprint = winded = false;
             ShowTired();
