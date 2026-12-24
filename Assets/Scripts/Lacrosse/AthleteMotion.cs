@@ -35,10 +35,25 @@ namespace Crosse
         {
             if (kind == Ball.ThrowKind.Shot && (release == ShotRelease.Sidearm || release == ShotRelease.BetweenLegs)) return;
             studyReleaseAt = Time.time;
-            float up, side, ahead;
-            ReleaseSpot(kind == Ball.ThrowKind.Shot ? release : ShotRelease.Overhand, out up, out side, out ahead);
-            studyReleaseSpot = new Vector3(side, up, ahead);
+            SnapStickToBall();
             studyReleaseMove = kind == Ball.ThrowKind.Shot && !shotQuick && isControlled ? FieldStickV3.Move.Full : FieldStickV3.Move.Quick;
+        }
+
+        /// <summary>The ball has just been put at its release spot: put the stick head there in this same frame, not the next.</summary>
+        void SnapStickToBall()
+        {
+            if (isGoalie) return;
+            Vector3 at = facingRoot.InverseTransformPoint(match.ball.transform.position);
+            at.x *= handT >= 0f ? 1f : -1f;          // the stick's own right-hand terms
+            studyReleaseSpot = at;
+            Vector3 c, d;
+            float roll, rate;
+            if (!StudyPose(0f, out c, out d, out roll, out rate)) return;
+            stickC = at - d * RigPocket.magnitude;
+            stickD = d;
+            stickRoll = roll;
+            ApplyStick();
+            PresentStudy();
         }
 
         /// <summary>Pick the motion for this frame. False = none fits, keep the game's own pose.</summary>
