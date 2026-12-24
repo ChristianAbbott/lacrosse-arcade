@@ -21,7 +21,9 @@ namespace Crosse
         float lastPullAt;
         float prevRsY;
 
-        float dashWantedUntil;
+        const float TapSecs = 0.2f;   // let go within this and it was a tap
+        float dashWantedUntil, tapFrom = -1f;
+        bool sprintHeld;
 
         Vector3 HumanControl(float dt)
         {
@@ -200,14 +202,29 @@ namespace Crosse
 
             if (shotPhase == ShotPhase.Aiming && !Airborne) dir = Vector3.zero; // planted while the shot is released
 
-            if (shotPhase != ShotPhase.None) dashWantedUntil = 0f;
-            else if (Controls.DashPressed()) dashWantedUntil = Time.time + MoveBuffer; // pressed a moment early: it still counts
+            // the sprint button: hold it to sprint, tap it for a move (a dodge to the side or back with the ball, a body check without)
+            if (shotPhase != ShotPhase.None) { dashWantedUntil = 0f; tapFrom = -1f; }
+            else
+            {
+                if (Controls.DashPressed()) tapFrom = Time.time;
+                if (Controls.DashHeld())
+                {
+                    if (tapFrom >= 0f && Time.time - tapFrom > TapSecs) { tapFrom = -1f; sprintHeld = true; }
+                }
+                else
+                {
+                    if (tapFrom >= 0f) dashWantedUntil = Time.time + MoveBuffer; // let go quickly: a move, even if pressed a moment early
+                    tapFrom = -1f;
+                    sprintHeld = false;
+                }
+                if (sprintHeld) wantSprint = true;
+            }
             if (shotPhase == ShotPhase.None && !Airborne && Time.time < dashWantedUntil && Time.time >= dashReadyAt)
             {
                 dashWantedUntil = 0f;
                 Vector3 go = dir.sqrMagnitude > 0.05f ? dir.normalized : facing;
-                if (HasBall) StartCarrierMove(go);
-                else StartDash(go);
+                if (!HasBall) StartDash(go);
+                else if (Vector3.Angle(heading, go) > 35f) StartCarrierMove(go); // straight ahead is what sprinting is for
             }
 
             return dir;

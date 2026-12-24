@@ -11,8 +11,7 @@ namespace Crosse
     public partial class Athlete
     {
         // ---- tuning (see TUNING.md)
-        const float SprintOn = 6.0f, SprintOff = 5.4f;   // carrying: one-hand cradle above this speed, back to two hands below this
-        const float FeedSpeed = 1.2f;                    // with the ball and about standing still: the feeding position
+        const float StillBelow = 1.2f, FastAbove = 5.2f; // carrying: regular cradle below and above these, the high cradle between
         const float FullWindFirst = 16f, FullWindTop = 40f, FullAimTop = 47f; // source frames of the charged wind-up
         const float QuickWindTop = 19f;                  // and of the quick one
         const float FullFollow = 0.6f, QuickFollow = 0.45f; // seconds of follow-through after the ball is gone
@@ -23,7 +22,6 @@ namespace Crosse
         FieldStickV3.Move studyMove;
         float studyFrame, aimSince = -1f;
         bool studyOn;            // the stick is showing a study this frame
-        bool sprintCarry;
         float studyReleaseAt = -9f;
         FieldStickV3.Move studyReleaseMove;
         Vector3 studyReleaseSpot;   // where the ball left from, in the stick's right-hand body terms
@@ -101,8 +99,9 @@ namespace Crosse
 
             if (!HasBall || stance || sticksUp || DragShowing || FaceDodging || Spinning || Time.time < pressuredUntil) return false;
             if (Time.time - pickupTime < 0.18f) return false; // the give with the catch
-            sprintCarry = sprintCarry ? speed > SprintOff : speed > SprintOn;
-            studyMove = sprintCarry ? FieldStickV3.Move.Sprint : speed < FeedSpeed ? FieldStickV3.Move.Feed : FieldStickV3.Move.Cradle;
+            // one hand only while the sprint button is down; at a middling pace the game's own high cradle
+            if (!Sprinting && speed > StillBelow && speed < FastAbove) return false;
+            studyMove = Sprinting ? FieldStickV3.Move.Sprint : FieldStickV3.Move.Cradle;
             studyFrame = (Time.time + index * 0.11f) * 60f; // the carries loop
             rate = 16f;
             return true;

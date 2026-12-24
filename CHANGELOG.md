@@ -2,6 +2,14 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-24 · Sprint and stamina (not yet run in Unity)
+- Hold Cross (Space / Shift) to sprint: a little faster at once, up to 32% faster after 2 s. A full tank lasts 4.5 s and fills in 7 s.
+- Run it dry and you are gassed for 3 s: 60% speed, no sprint, a purple light blinking over your head and feet. Sprint again from 30%.
+- A quick tap still dodges to the side or back with the ball, and body checks without it. A straight-ahead tap no longer bursts.
+- Bots sprint and tire too. A stamina bar shows under your player.
+- Cradle by pace: regular when still or running fast, high at a middling pace, one-handed while sprinting.
+- New file: AthleteSprint.cs.
+
 ## 2026-12-24 · New art connected to play (not yet run in Unity)
 - Carrying uses the approved motion studies: two-hand cradle, one-hand cradle above 6 m/s, the feeding position when about standing still.
 - Shots and passes: charged and quick shots wind up, release on the same frame the ball leaves and follow through; passes set in the feed position. Sidearm, between-the-legs, checks, dodges, protect and sticks up keep their own poses. Ball release and timing are unchanged.

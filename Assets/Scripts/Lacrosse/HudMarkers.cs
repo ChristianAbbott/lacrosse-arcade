@@ -14,9 +14,24 @@ namespace Crosse
             float size = Mathf.Max(14f, Screen.height / 40f);
             Color yours = new Color(1f, 0.92f, 0.2f);
             Mark(cam, me.Pos + Vector3.up * 2.75f, yours, size, "YOU", label, true);
+            if (me.stamina < 0.999f) Stamina(cam, me, size);
             // your stick is on the ground and out of view: an arrow to go and get it
             if (!me.hasStick && me.DroppedStickPos.HasValue) Mark(cam, me.DroppedStickPos.Value, yours, size, "STICK", label, false);
             if (ball.holder != me) Mark(cam, ball.transform.position, Color.white, size, "BALL", label, false);
+        }
+
+        // your tank, under your feet; it goes away when full
+        static void Stamina(Camera cam, Athlete me, float size)
+        {
+            Vector3 sp = cam.WorldToScreenPoint(me.Pos + Vector3.down * 0.25f);
+            if (sp.z <= 0f) return;
+            float w = size * 3.5f, hgt = size * 0.35f;
+            var back = new Rect(sp.x - w * 0.5f, Screen.height - sp.y, w, hgt);
+            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.DrawTexture(back, Texture2D.whiteTexture);
+            GUI.color = me.Gassed || me.stamina < 0.3f ? new Color(0.75f, 0.25f, 1f) : new Color(0.55f, 1f, 0.35f);
+            GUI.DrawTexture(new Rect(back.x + 1f, back.y + 1f, (w - 2f) * me.stamina, hgt - 2f), Texture2D.whiteTexture);
+            GUI.color = Color.white;
         }
 
         static void Mark(Camera cam, Vector3 world, Color color, float size, string name, GUIStyle label, bool showOnScreen)

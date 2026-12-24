@@ -77,7 +77,8 @@ You switch only when you choose to (Circle without the ball, Q / Tab), unless "A
 More angles (sideline, top-down) were considered and can be added later.
 
 ## Dodges, face-offs, penalties (2026-12-23, not yet played)
-- Carrier move on Cross: ahead = burst, sideways = split (stick swaps to that side), back = roll (stick checks miss during the spin).
+- **Sprint:** hold Cross. Speed builds over 2 s and drains stamina; run dry and you are slow and marked for 3 s.
+- Carrier move on a quick tap of Cross: sideways = split (stick swaps to that side), back = roll (stick checks miss during the spin).
 - Face-off: one player per team, and you take it with the player you control. Pressing before the whistle gives the other team the ball. After it:
   1. **Clamp:** a marker sweeps over a bar and back. One press each (Cross / Space); closest to the middle wins.
   2. **Scrum, only if the clamp is close:** both mash the same button for 1.5 s; most taps wins.

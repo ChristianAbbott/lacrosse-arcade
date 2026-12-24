@@ -223,6 +223,15 @@ namespace Crosse
             return m != null && m.rightButton.wasPressedThisFrame;
         }
 
+        /// <summary>The same button, still down: hold to sprint.</summary>
+        public static bool DashHeld()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.buttonSouth.isPressed) return true;
+            var k = Keyboard.current;
+            return k != null && (k.spaceKey.isPressed || k.leftShiftKey.isPressed);
+        }
+
         public static bool DashPressed()
         {
             var g = Gamepad.current;

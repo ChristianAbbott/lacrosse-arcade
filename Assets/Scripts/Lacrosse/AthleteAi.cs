@@ -216,6 +216,29 @@ namespace Crosse
 
         // ---- field-player AI ------------------------------------------------------------------------------------
 
+        /// <summary>Bots use the same button: to win a loose ball, to stay with a runner and to take open grass.</summary>
+        void BotSprint(Vector3 desired)
+        {
+            // a good bot eases off before the tank is empty; a weak one runs himself into the ground
+            float keep = Mathf.Lerp(0.02f, 0.3f, match.botSkill);
+            if (stamina < (Sprinting ? keep : keep + 0.35f) || desired.sqrMagnitude < 0.8f) return;
+            Ball b = match.ball;
+            Athlete h = b.holder;
+            bool run;
+            if (h == null) run = match.ChaserFor(team) == this && Vector3.Distance(b.transform.position, Pos) > 3f;
+            else if (h == this)
+            {
+                Vector3 goal = match.GoalPos(1 - team) - Pos;
+                goal.y = 0f;
+                run = goal.magnitude > 9f && Vector3.Dot(desired.normalized, goal.normalized) > 0.6f;
+                foreach (var o in match.athletes)
+                    if (o.team != team && !o.isGoalie && !o.Out && Vector3.Distance(o.Pos, Pos + desired.normalized * 3f) < 2.5f) run = false;
+            }
+            else if (h.team != team) run = Vector3.Distance(h.Pos, Pos) < 9f && Vector3.Distance(h.Pos, Pos) > 2.5f && h.Sprinting;
+            else run = false;
+            if (run) wantSprint = true;
+        }
+
         Vector3 AiControl()
         {
             Ball b = match.ball;

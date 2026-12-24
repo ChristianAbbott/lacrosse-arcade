@@ -262,6 +262,7 @@ namespace Crosse
             fallT = 0f;
             knockdownUntil = 0f;
             dazeUntil = 0f;
+            ResetSprint();
             RestoreStick();
             CancelHit();
             charge = 0f;
@@ -355,6 +356,8 @@ namespace Crosse
                 if (!HasBall || Stunned) pendingThrow = false;
                 else if (Time.time >= pendingAt) { pendingThrow = false; ThrowNow(pDir, pSpeed, pDist, pHeight, pKind); }
             }
+            if (!isControlled && !isGoalie && !Stunned) BotSprint(desired);
+            UpdateSprint(desired, dt);
             Locomote(desired, dt);
             if (screening && !wasScreening) screenSince = Time.time;
             wasScreening = screening;
@@ -368,6 +371,7 @@ namespace Crosse
             BlockBalls();
             CheckStrip();
             ApplyFacing(dt);
+            ShowTired();
         }
 
         // ---------------------------------------------------------------- stick hand
@@ -527,7 +531,7 @@ namespace Crosse
             else if (isGoalie) accel = 45f * GoalieFooting(desired);
             if (sticksUp) speed *= 0.8f;
             if (screening) speed *= 0.25f; // planted: a screen is a wall, not a runner
-            speed *= runMul * (stance ? stanceMul : 1f);
+            speed *= runMul * (stance ? stanceMul : 1f) * SprintMul;
             Vector3 screenPush = Vector3.zero;
             if (!isGoalie)
             {
