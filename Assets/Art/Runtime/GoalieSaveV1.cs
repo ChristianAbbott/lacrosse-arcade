@@ -9,7 +9,7 @@ namespace Crosse
     [DisallowMultipleComponent]
     public sealed class GoalieSaveV1 : MonoBehaviour
     {
-        public enum Save { Low, FiveHole, Bounce, Rise }
+        public enum Save { Low, FiveHole, Bounce, Rise, HighStick, HighOff, HipStick, HipOff }
         public enum Result { Catch, Deflection, Miss }
         public const string Preference = "LacrosseGoalieSavesV1";
         internal Save kind;
@@ -40,9 +40,12 @@ namespace Crosse
         }
         // Presentation diagnostics only. A bad skip belongs to the original shot.
         public float LowLoad => !Playing ? 0f : Mathf.Max(carriedLow * Carry,
-            kind == Save.Rise ? 0f : kind == Save.Bounce ?
+            IsHigh(kind) ? 0f :
+            (kind == Save.HipStick || kind == Save.HipOff) ? .45f * depth * Load(.30f) :
+            kind == Save.Bounce ?
             depth * Smooth(Age / (.75f * duration)) * (1f - Smooth((Age / duration - .75f) / .25f)) :
             depth * Load(kind == Save.FiveHole ? .42f : .35f));
+        static bool IsHigh(Save k) => k == Save.Rise || k == Save.HighStick || k == Save.HighOff;
         public float LateralLoad => !Playing ? 0f : Mathf.Lerp(
             side * depth * Load(.51f) * (kind == Save.FiveHole ? 0f : kind == Save.Rise ? .25f : 1f),
             carriedStep, Carry);
@@ -51,13 +54,13 @@ namespace Crosse
         // -1 means goalie's physical left, +1 right. For five-hole, choose closing leg.
         public void Begin(Save save, int direction, float secondsToContact, float commitment = 1f)
         {
-            if (!Available || (uint)save > 3 || float.IsNaN(secondsToContact) ||
+            if (!Available || (uint)save > (uint)Save.HipOff || float.IsNaN(secondsToContact) ||
                 float.IsInfinity(secondsToContact) || float.IsNaN(commitment)) return;
             float low = LowLoad, step = LateralLoad;
             side = direction < 0 ? -1 : 1;
             float opposite = Mathf.Max(0f, -side * step);
             carriedLow = low; carriedStep = step;
-            float effort = Mathf.Clamp01((save == Save.Rise ? low : 0f) + .45f * opposite);
+            float effort = Mathf.Clamp01((IsHigh(save) ? low : 0f) + .45f * opposite);
             start = Time.time; kind = save;
             duration = Mathf.Max(.02f, secondsToContact);
             // Use the existing flight window. Never delay the game event or change its result.
@@ -85,12 +88,20 @@ namespace Crosse
             "Thigh_L", "Shin_L", "Foot_L", "Thigh_R", "Shin_R", "Foot_R" };
         [Serializable] sealed class Library { public int version; public string[] bones; public Clip[] clips; }
         [Serializable] sealed class Clip { public int contact; public float[] values; }
-        static Library library;
+        static Library library, highHip;
 
         static bool Load()
         {
             if (library != null) return true;
-            var asset = Resources.Load<TextAsset>("Art/GoalieSavesV1");
+            if (!Read("Art/GoalieSavesV1", out library)) return false;
+            Read("Art/HighHip", out highHip);
+            return true;
+        }
+
+        static bool Read(string path, out Library data)
+        {
+            data = null;
+            var asset = Resources.Load<TextAsset>(path);
             if (asset == null) return false;
             Library d;
             try { d = JsonUtility.FromJson<Library>(asset.text); }
@@ -104,7 +115,7 @@ namespace Crosse
                     c.values == null || c.values.Length != (Last + 1) * N * 7) return false;
                 foreach (float x in c.values) if (float.IsNaN(x) || float.IsInfinity(x)) return false;
             }
-            library = d;
+            data = d;
             return true;
         }
         readonly Transform[] bones = new Transform[N];
@@ -154,7 +165,9 @@ namespace Crosse
             }
             Quaternion yaw = Quaternion.LookRotation(forward), inv = Quaternion.Inverse(yaw);
             Vector3 origin = a.transform.position;
-            var c = library.clips[(int)s.kind];
+            int index = (int)s.kind;
+            if (index >= 4 && highHip == null) { applied = false; serial = -1; return; }
+            var c = index < 4 ? library.clips[index] : highHip.clips[index - 4];
             float hit = s.SinceHit;
             float frame = hit < 0 ? c.contact * Mathf.Clamp01((s.Age - s.delay) / (s.duration - s.delay))
                 : c.contact + 50f * s.Tail(hit);
@@ -163,7 +176,10 @@ namespace Crosse
             float t = frame - k;
             float mix = Mathf.SmoothStep(0, 1, (s.Age - s.delay) / s.blend);
             float weight = s.depth * Mathf.SmoothStep(0, 1, (Last - frame) / 13f);
-            bool mirror = (s.side > 0) != flipped;
+            // Right-handed source moves to physical right (+X) on off-stick saves.
+            bool sourcePositive = s.kind == GoalieSaveV1.Save.HighOff || s.kind == GoalieSaveV1.Save.HipOff;
+            bool reflect = (s.side > 0) != sourcePositive;
+            bool mirror = reflect != flipped;
             for (int i = 0; i < N; i++)
             {
                 legacy[i] = inv * (bones[i].position - origin);
@@ -181,7 +197,7 @@ namespace Crosse
                 var v = c.values;
                 Vector3 p = Vector3.Lerp(P(v,j), P(v,j+N*7), t);
                 Quaternion q = Quaternion.Slerp(Q(v,j), Q(v,j+N*7), t);
-                if (s.side > 0) { p.x = -p.x; q.y = -q.y; q.z = -q.z; }
+                if (reflect) { p.x = -p.x; q.y = -q.y; q.z = -q.z; }
                 var target = Vector3.Lerp(legacy[i], bind[i] + p*height, weight);
                 var targetQ = Quaternion.Slerp(legacyQ[i], q*bindQ[i], weight);
                 current[i] = Vector3.Lerp(from[i], target, mix);
