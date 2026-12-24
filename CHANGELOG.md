@@ -7,6 +7,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Shots and passes: charged and quick shots wind up, release on the same frame the ball leaves and follow through; passes set in the feed position. Sidearm, between-the-legs, checks, dodges, protect and sticks up keep their own poses. Ball release and timing are unchanged.
 - Goalie: new high and hip saves from set, stick side and off side. Low, five-hole, bounce and low-to-high saves as before; the high ones now start at 1.45 m and hip saves cover 0.75 to 1.45 m.
 - The closed gloves stay on the hands when a body is bent by a hit or leans into a cut; a thrown body shows its open gloves.
+- The free hand leaves and returns to the stick over 0.18 s, and the stick head is where the ball leaves from at the moment of a pass or shot.
 - New file: AthleteMotion.cs.
 
 ## Bots run a real offense, stage 2 (tested in a headless copy of the game, not yet in Unity)

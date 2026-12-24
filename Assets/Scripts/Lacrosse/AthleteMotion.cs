@@ -16,6 +16,8 @@ namespace Crosse
         const float FullWindFirst = 16f, FullWindTop = 40f, FullAimTop = 47f; // source frames of the charged wind-up
         const float QuickWindTop = 19f;                  // and of the quick one
         const float FullFollow = 0.6f, QuickFollow = 0.45f; // seconds of follow-through after the ball is gone
+        const float ReleaseBlend = 0.14f;                // the pocket starts from where the ball left and eases back onto the study
+        const float GuideSecs = 0.18f;                   // the free hand leaving the stick, or coming back to it
 
         FieldStickV3 study;
         FieldStickV3.Move studyMove;
@@ -24,12 +26,18 @@ namespace Crosse
         bool sprintCarry;
         float studyReleaseAt = -9f;
         FieldStickV3.Move studyReleaseMove;
+        Vector3 studyReleaseSpot;   // where the ball left from, in the stick's right-hand body terms
+        float guideOut;             // 0 = both hands on the stick, 1 = bottom hand free
+        int guideFrame = -1;
 
         /// <summary>A throw just left the stick: follow it through with the matching motion. Call before the shot's release type is cleared.</summary>
         void NoteRelease(Ball.ThrowKind kind)
         {
             if (kind == Ball.ThrowKind.Shot && (release == ShotRelease.Sidearm || release == ShotRelease.BetweenLegs)) return;
             studyReleaseAt = Time.time;
+            float up, side, ahead;
+            ReleaseSpot(kind == Ball.ThrowKind.Shot ? release : ShotRelease.Overhand, out up, out side, out ahead);
+            studyReleaseSpot = new Vector3(side, up, ahead);
             studyReleaseMove = kind == Ball.ThrowKind.Shot && !shotQuick && isControlled ? FieldStickV3.Move.Full : FieldStickV3.Move.Quick;
         }
 
@@ -96,7 +104,15 @@ namespace Crosse
             FieldStickV3.Sample s;
             if (study == null || !study.TrySample(studyMove, studyFrame, true, out s)) return false;
             d = s.shaft;
-            c = s.pocket - d * RigPocket.magnitude;
+            Vector3 pocketAt = s.pocket;
+            float since = Time.time - studyReleaseAt;
+            if (since < ReleaseBlend && pickupTime < studyReleaseAt && shotPhase == ShotPhase.None && !pendingThrow)
+            {
+                // the ball left from here: put the pocket there at that moment, then ease back onto the study
+                pocketAt = Vector3.Lerp(studyReleaseSpot, pocketAt, since / ReleaseBlend);
+                if (since <= 0f) rate = 1000f;
+            }
+            c = pocketAt - d * RigPocket.magnitude;
             Vector3 face = Quaternion.FromToRotation(RigShaft, d) * RigFace;
             roll = Vector3.SignedAngle(face, Vector3.ProjectOnPlane(s.face, d), d);
             if (Mathf.Abs(roll) > 90f) roll -= 180f * Mathf.Sign(roll); // either side of the head will do
@@ -110,10 +126,37 @@ namespace Crosse
         /// <summary>Tell the art which hands go where. Every frame, or it falls back to its plain two-hand grip.</summary>
         void PresentStudy()
         {
-            if (!studyOn || study == null) return;
+            // the free hand travels off the stick and back instead of jumping
+            bool mayFree = HasBall && !charging && shotPhase == ShotPhase.None;
+            if (guideFrame != Time.frameCount)
+            {
+                guideFrame = Time.frameCount;
+                bool wantFree = studyOn && studyMove == FieldStickV3.Move.Sprint;
+                guideOut = mayFree ? Mathf.MoveTowards(guideOut, wantFree ? 1f : 0f, Time.deltaTime / GuideSecs) : 0f;
+            }
+            bool free = guideOut > 0f && mayFree;
+            if (study == null || (!studyOn && !free)) return;
+
             bool right = stickRig.localScale.x > 0f;
             FieldStickV3.Sample s;
-            if (study.TrySample(studyMove, studyFrame, right, out s)) study.Present(s);
+            if (!free) { if (study.TrySample(studyMove, studyFrame, right, out s)) study.Present(s); return; }
+            if (!study.TrySample(FieldStickV3.Move.Sprint, (Time.time + index * 0.11f) * 60f, right, out s)) return;
+
+            float k = Mathf.SmoothStep(0f, 1f, guideOut);
+            Vector3 forward = facingRoot.forward;
+            forward.y = 0f;
+            if (k < 1f && forward.sqrMagnitude > 0.001f)
+            {
+                Vector3 shaft = (stickRig.rotation * RigShaft).normalized;
+                Vector3 grip = Quaternion.Inverse(Quaternion.LookRotation(forward)) * (pocket.position - shaft * GuideGripDepth - transform.position);
+                Vector3 wrist = s.guideWrist - s.guide;
+                s.guide = Vector3.Lerp(grip, s.guide, k);
+                s.guideWrist = Vector3.Lerp(grip + wrist, s.guideWrist, k);
+                s.guideElbow = Vector3.Lerp((grip + s.guideElbow) * 0.5f, s.guideElbow, k);
+            }
+            study.Present(s);
         }
+
+        const float GuideGripDepth = 1.05f;   // pocket to the bottom hand, as the art holds it
     }
 }
