@@ -218,7 +218,6 @@ namespace Crosse
             PlayerPrefs.SetInt(Drill.Pref, drill);
             PlayerPrefs.SetInt(LacrosseMatch.SimPref, !practice && watchBots ? 1 : 0);
             PlayerPrefs.SetInt(LacrosseMatch.SizePref, size);
-            PlayerPrefs.SetInt(Bootstrap.MenuPref, 0);
             LoadingScreen.StartMatch();
             enabled = false;
             Destroy(gameObject);

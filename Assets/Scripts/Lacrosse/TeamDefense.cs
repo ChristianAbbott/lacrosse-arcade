@@ -32,7 +32,6 @@ namespace Crosse
         ///   Soft : sit off, stay goal-side, keep him in front and make him pass or take a long shot. No gambling.
         /// </summary>
         public enum Mode { Press, Force, Soft }
-        public Mode CurrentMode { get { return curMode; } }
         public string ModeLabel
         {
             get { return curMode == Mode.Press ? "PRESSING" : (curMode == Mode.Force ? "FORCING TO THE SIDELINE" : "PLAYING SOFT"); }

@@ -20,7 +20,6 @@ namespace Crosse
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Controls
     {
-        static float lastAimTime = -99f;
         static float lastMouseMove = -99f;
 
         /// <summary>True for DualShock / DualSense / other PlayStation pads (labels in the on-screen hints).</summary>
@@ -31,8 +30,6 @@ namespace Crosse
             string n = ((g.displayName ?? "") + " " + (g.layout ?? "")).ToLowerInvariant();
             return n.Contains("dualsense") || n.Contains("dualshock") || n.Contains("playstation") || n.Contains("wireless controller");
         }
-
-        public static bool RecentlyAimed { get { return Time.time - lastAimTime < 2f; } }
 
         public static Vector2 Move()
         {
@@ -73,7 +70,6 @@ namespace Crosse
                     if (d.sqrMagnitude > 0.25f)
                     {
                         dir = d.normalized;
-                        lastAimTime = Time.time;
                         return true;
                     }
                 }
@@ -81,13 +77,9 @@ namespace Crosse
             return false;
         }
 
-        // Shoot input is polled once per frame with hysteresis. A "press" only counts after the button/trigger has
-        // been seen released at least once, so a trigger that rests "down" (or was already held) never starts a shot.
+        // Shoot input is polled once per frame with hysteresis.
         static int shootFrame = -1;
         static bool shootHeld;
-        static bool shootPressedEdge;
-        static bool shootSawUp;
-
 
         static float ShootAxis()
         {
@@ -153,8 +145,7 @@ namespace Crosse
             shootFrame = Time.frameCount;
             float v = ShootAxis();
             bool now = shootHeld ? v > 0.3f : v > 0.55f;
-            shootPressedEdge = now && !shootHeld;
-            if (shootPressedEdge) holdStart = Time.time;
+            if (now && !shootHeld) holdStart = Time.time;
             shootHeld = now;
         }
 
@@ -170,7 +161,6 @@ namespace Crosse
             return "RS=(" + rs.x.ToString("F2") + "," + rs.y.ToString("F2") + ")";
         }
 
-        public static bool ShootPressed() { PollShoot(); return shootPressedEdge; }
         public static bool ShootHeld() { PollShoot(); return shootHeld; }
 
         public static string DebugText()

@@ -3,7 +3,7 @@
 Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (namespace `Crosse`); editor tools in `Editor/`.
 
 ## Startup
-`Bootstrap` (`BeforeSceneLoad TuneInput` sets `maxEventBytesPerUpdate = 0`; `AfterSceneLoad Init`) runs in the scene named `Lacrosse`. If `PlayerPrefs "LacrosseShowMenu"` is 1 (default) it shows `MainMenu`; otherwise it calls `LoadingScreen.StartMatch`, which creates `LacrosseMatch`. Esc/Share reloads the scene with `MenuPref = 1`.
+`Bootstrap` (`BeforeSceneLoad TuneInput` sets `maxEventBytesPerUpdate = 0`; `AfterSceneLoad Init`) runs in the scene named `Lacrosse`. If `PlayerPrefs "LacrosseShowMenu"` is 1 (default) it shows `MainMenu`; otherwise it calls `LoadingScreen.StartMatch`, which creates `LacrosseMatch`. `MenuPref = 0` skips the menu for one load only (the team size key and the practice menu item set it); `Bootstrap` sets it back to 1. Quitting from the pause menu reloads the scene with `MenuPref = 1`.
 
 ## Systems
 | Script | Job |
@@ -22,7 +22,16 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `LoadingScreen` | The only place that creates a `LacrosseMatch`. Covers the screen, holds the match with `match.Loading`, waits for the art drivers (`ScanNow`, `CountReady`), fades, then calls `match.BeginPlay`. Also covers restarts (`LoadingScreen.Restart`). Optional parts in `Resources/Art/Loading`: `Background`, `Logo`, `BarTrack`, `BarFill` (images) and `Tips` (text); a missing image falls back to plain colours or text |
 | `Controls` | All input in one place: sticks, buttons, keyboard/mouse, menu and team-size actions |
 | `Mats`, `Sfx` | Cached materials; generated sound effects |
-| `MainMenu` | IMGUI menu: Play Now (3v3-6v6), Practice, Quit |
+| `MainMenu` | IMGUI main menu: Play Now (3v3-6v6, Watch Bots), Season, Team & Player, Practice, Tutorial, Controls, Settings, Quit |
+| `GameMenu` | Pause menu and results screen during a match |
+| `MenuUi` | Input, drawing and text shared by both menus |
+| `GameSettings` (also `TeamSetup`) | Saved settings; team, player, build and gear colour choices |
+| `Season` | Saved five-game season and title game |
+| `Drill` | Tutorial and skills course, run on top of practice mode |
+| `FaceOff` | The face-off after each goal and at the start |
+| `AthleteStick.cs` | The rest of `Athlete`: stick poses, split and roll dodges, goalie save body language, penalty box |
+| `HudMarkers` | "YOU" marker and off-screen arrows |
+| `StickMarker` | Pulsing ring around a dropped stick |
 | `Editor/LacrosseMenu` | Menu items to open and play; `Editor/InputFocusFix` keeps input focus in the Game view |
 
 ## Key data

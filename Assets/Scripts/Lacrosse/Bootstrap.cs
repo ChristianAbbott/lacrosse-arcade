@@ -10,7 +10,7 @@ namespace Crosse
     public static class Bootstrap
     {
         public const string SceneName = "Lacrosse";
-        public const string MenuPref = "LacrosseShowMenu"; // 1 = start at the main menu (default)
+        public const string MenuPref = "LacrosseShowMenu"; // 1 = start at the main menu (default); 0 = skip it for the next load only
 
         // Runs before the first scene loads, so the input event limit is lifted before a busy controller can overflow it.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -36,8 +36,11 @@ namespace Crosse
         static void Init()
         {
             if (SceneManager.GetActiveScene().name != SceneName) return;
-            if (Object.FindAnyObjectByType<LacrosseMatch>() != null || Object.FindAnyObjectByType<MainMenu>() != null) return;
+            if (Object.FindAnyObjectByType<LacrosseMatch>() != null || Object.FindAnyObjectByType<MainMenu>() != null
+                || Object.FindAnyObjectByType<LoadingScreen>() != null) return; // a match is already on its way
             if (PlayerPrefs.GetInt(MenuPref, 1) == 1) { new GameObject("MainMenu").AddComponent<MainMenu>(); return; }
+            // "Skip the menu" is used once, so closing the game mid-match still opens the main menu next time.
+            PlayerPrefs.SetInt(MenuPref, 1);
             LoadingScreen.StartMatch();
         }
     }

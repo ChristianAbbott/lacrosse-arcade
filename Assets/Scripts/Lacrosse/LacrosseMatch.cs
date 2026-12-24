@@ -620,6 +620,7 @@ namespace Crosse
             {
                 int ns = TeamSize >= 6 ? 3 : TeamSize + 1;
                 PlayerPrefs.SetInt(SizePref, ns);
+                PlayerPrefs.SetInt(Bootstrap.MenuPref, 0); // reload straight into the match, not the menu
                 UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
                 return;
             }

@@ -97,8 +97,6 @@ namespace Crosse
         public static readonly Color Line = new Color(0.95f, 0.95f, 0.92f);
         public static readonly Color Crease = new Color(0.16f, 0.45f, 0.38f);
         public static readonly Color GoalPipe = new Color(1f, 0.45f, 0.1f);
-        public static readonly Color Board =new Color(0.12f, 0.16f, 0.28f);
-        public static readonly Color Net = new Color(0.85f, 0.87f, 0.9f);
         public static Color Blue { get { return TeamSetup.Home; } }     // team 0: your colour
         public static Color Orange { get { return TeamSetup.Away; } }   // team 1: the rival colour
         public static readonly Color Skin = new Color(0.95f, 0.78f, 0.62f);

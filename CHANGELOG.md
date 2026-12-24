@@ -2,6 +2,11 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Safe cleanup and tuning guide (2026-12-23, not yet run in Unity)
+- Fixed: closing the game during a match made the next launch skip the main menu. "Skip the menu" now applies to one load only.
+- Removed unused code and a build-list entry for a scene that is not in the project.
+- New `TUNING.md`: where to change how the game feels. `ARCHITECTURE.md` now lists all the gameplay scripts.
+
 ## 2026-12-23 (loading screen; tested in Unity in every mode, 0 errors)
 - New loading screen over every match start (Play Now, Season, Practice, Tutorial, Watch Bots, team size change), restart and rematch. The bar follows real progress: field, each player and each stick as they are dressed. Tips rotate and match the device in use. It fades into play.
 - Fixed the flash of the original players and field: the art drivers only looked for a new match every 0.3 s, so the primitives were drawn first. They now dress a new match at once, behind the loading screen. The originals stay as the fallback if art is missing, fails, or takes over 12 s.

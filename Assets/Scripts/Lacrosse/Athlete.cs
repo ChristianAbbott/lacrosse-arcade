@@ -907,27 +907,6 @@ namespace Crosse
             else Throw(dirH, speed, td, th, Ball.ThrowKind.Shot);
         }
 
-        /// <summary>True if aiming along d reaches the enemy goal plane; dist is the horizontal distance to it.</summary>
-        public bool TryGoalPlaneDistance(Vector3 d, out float dist)
-        {
-            float goalZ = match.GoalPos(1 - team).z;
-            if (Mathf.Abs(d.z) > 0.1f && (goalZ - Pos.z) * d.z > 0f)
-            {
-                dist = Mathf.Clamp((goalZ - Pos.z) / d.z, 5f, 45f);
-                return true;
-            }
-            dist = 22f;
-            return false;
-        }
-
-        float DistanceToGoalPlane(Vector3 d)
-        {
-            float goalZ = match.GoalPos(1 - team).z;
-            if (Mathf.Abs(d.z) > 0.1f && (goalZ - Pos.z) * d.z > 0f)
-                return Mathf.Clamp((goalZ - Pos.z) / d.z, 5f, 45f);
-            return 22f;
-        }
-
         // ---------------------------------------------------------------- actions
 
         // ---- throw: the ball leaves the stick a beat after the stick starts moving, so you see the cock-back and the whip ----
