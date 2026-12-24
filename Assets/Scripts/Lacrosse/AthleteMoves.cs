@@ -107,6 +107,10 @@ namespace Crosse
 
         // ---------------------------------------------------------------- stick moves (L1 + right stick)
 
+        const float MoveBuffer = 0.25f; // a move asked for this long before it is ready fires as soon as it is
+        Vector2 queuedFlick;
+        float queuedUntil;
+
         /// <summary>Reads the L1 moves. Returns true while L1 owns the right stick (so it neither shoots nor turns the camera).</summary>
         bool StickMoves(Vector2 rs)
         {
@@ -121,10 +125,22 @@ namespace Crosse
             if (Controls.TrickPressed()) { TrickShot(); return true; }
 
             Vector2 flick = mag > 0.75f && gestureReady ? rs : Controls.KeyFlick();
-            if (flick.sqrMagnitude < 0.5f) return true;
-            gestureReady = false;
-            gestureFrom = Vector2.zero;
-            if (Time.time < dashReadyAt) return true;
+            if (flick.sqrMagnitude < 0.5f)
+            {
+                if (Time.time > queuedUntil || Time.time < dashReadyAt) return true;
+                flick = queuedFlick; // the move asked for a moment ago, now that he can
+            }
+            else
+            {
+                gestureReady = false;
+                gestureFrom = Vector2.zero;
+                if (Time.time < dashReadyAt)
+                {
+                    if (dashReadyAt - Time.time <= MoveBuffer) { queuedFlick = flick; queuedUntil = dashReadyAt + 0.1f; }
+                    return true;
+                }
+            }
+            queuedUntil = 0f;
 
             float a = Vector2.Angle(Vector2.up, flick); // 0 = forward, 180 = straight back
             float side = flick.x >= 0f ? 1f : -1f;

@@ -31,6 +31,10 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Time to fill the wind-up | `AthleteControl.cs` | `dt / 0.9f` | 0.9 s |
 | Base shot miss distance | `AthleteControl.cs` | `float err = 0.10f` | 0.10 m, plus penalties on the lines below it |
 | How floaty the ball is (lower is flatter) | `Ball.cs` | `gravityScale =` | 0.45 |
+| Turn rate standing and at full speed | `Athlete.cs` | `TurnRateStill =` | 650, 360 degrees a second |
+| Speed kept while turning, and acceleration lined up and cutting | `Athlete.cs` | `TurnSpeedKept =`, `RunAccel =` | 0.55; 32, 50 |
+| Lean into a cut and the dip on the plant | `Tumble.cs` | `LeanPerAccel =`, `PlantDip =` | 0.3, up to 16 degrees; 14 degrees |
+| How early a dodge or dash can be pressed | `AthleteMoves.cs` | `MoveBuffer =` | 0.25 s |
 | Bounce shot height and speed kept | `Ball.cs` | `BounceUp =` | 0.72, 0.88 |
 | How soon the goalie drops his stick for a bounce shot | `AthleteGoalie.cs` | `BounceDropDelay =` | 0.2 s |
 | Extra time before he reads which side it comes up on | `AthleteGoalie.cs` | `BounceReadExtra =` | 0.12 s |

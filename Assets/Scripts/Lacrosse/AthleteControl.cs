@@ -21,6 +21,8 @@ namespace Crosse
         float lastPullAt;
         float prevRsY;
 
+        float dashWantedUntil;
+
         Vector3 HumanControl(float dt)
         {
             Vector2 m = Controls.Move();
@@ -57,7 +59,7 @@ namespace Crosse
                         f.y = 0f;
                         if (f.sqrMagnitude > 0.01f)
                         {
-                            float rate = f.magnitude < 4.5f ? 200f : 110f; // degrees per second: quicker when he is close
+                            float rate = f.magnitude < 4.5f ? 300f : 170f; // degrees per second: quicker when he is close
                             stanceFace = Vector3.RotateTowards(cur, f.normalized, rate * Mathf.Deg2Rad * dt, 0f);
                         }
                     }
@@ -198,8 +200,11 @@ namespace Crosse
 
             if (shotPhase == ShotPhase.Aiming && !Airborne) dir = Vector3.zero; // planted while the shot is released
 
-            if (shotPhase == ShotPhase.None && !Airborne && Controls.DashPressed() && Time.time >= dashReadyAt)
+            if (shotPhase != ShotPhase.None) dashWantedUntil = 0f;
+            else if (Controls.DashPressed()) dashWantedUntil = Time.time + MoveBuffer; // pressed a moment early: it still counts
+            if (shotPhase == ShotPhase.None && !Airborne && Time.time < dashWantedUntil && Time.time >= dashReadyAt)
             {
+                dashWantedUntil = 0f;
                 Vector3 go = dir.sqrMagnitude > 0.05f ? dir.normalized : facing;
                 if (HasBall) StartCarrierMove(go);
                 else StartDash(go);

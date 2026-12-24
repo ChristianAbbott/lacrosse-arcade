@@ -499,12 +499,17 @@ namespace Crosse
             else if (side < -0.3f && !rightHanded) SwitchHand();
         }
 
+        // ---- movement tuning (see TUNING.md)
+        const float TurnRateStill = 650f, TurnRateRunning = 360f; // degrees per second: a half turn at full speed takes about 0.4 s
+        const float TurnSpeedKept = 0.55f;                        // share of speed he still drives for while facing the wrong way
+        const float RunAccel = 32f, CutAccel = 50f;               // m/s per second: lined up, and in a hard cut
+
         void Locomote(Vector3 desired, float dt)
         {
             float speed = HasBall ? 6.6f : (isGoalie ? 6.2f : 7.8f);
             if (charging) speed *= 1f - 0.35f * charge;
             if (Time.time < dazeUntil) speed *= 0.55f; // dazed after a big hit
-            float accel = 30f;
+            float accel = RunAccel;
             bool omni = stance || isGoalie; // the stance (and the goalie) can shuffle in any direction
             if (stance)
             {
@@ -548,16 +553,17 @@ namespace Crosse
             if (!omni)
             {
                 // Run the way you're facing: the body turns toward the stick direction at a limited rate (slower the
-                // faster you run), and you only get full speed once you're lined up. No changing direction on a dime.
+                // faster you run), and you lose some speed until you're lined up. Quick, but never instant.
                 float mag = Mathf.Clamp01(desired.magnitude);
                 if (mag > 0.1f && !Dashing && !Stunned)
                 {
                     Vector3 dn = desired.normalized;
                     float spd = new Vector3(velocity.x, 0f, velocity.z).magnitude;
-                    float turnRate = Mathf.Lerp(520f, 210f, Mathf.Clamp01(spd / 7f)); // degrees per second
+                    float turnRate = Mathf.Lerp(TurnRateStill, TurnRateRunning, Mathf.Clamp01(spd / 7f)); // degrees per second
                     heading = Vector3.RotateTowards(heading, dn, turnRate * Mathf.Deg2Rad * dt, 0f);
                     float align = Mathf.Clamp01(Vector3.Dot(heading, dn));
-                    target = heading * speed * mag * Mathf.Lerp(0.2f, 1f, align);
+                    target = heading * speed * mag * Mathf.Lerp(TurnSpeedKept, 1f, align);
+                    accel = Mathf.Lerp(CutAccel, RunAccel, align); // the feet bite harder the sharper he is cutting
                 }
                 else target = Vector3.zero;
             }

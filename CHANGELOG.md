@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## Smoother movement (2026-12-23, not yet run in Unity)
+- Players cut faster and keep more speed doing it: a half turn at full speed takes about 0.4 s (was about 0.5 s) and a 90 degree cut slows you less.
+- The body leans into turns and drive-offs, the upper body dips as a foot plants on a hard cut, and a little dust kicks up. Visual only.
+- Defenders in the stance turn faster to match (you 300 and 170 degrees a second, bots 240 to 480).
+- A dodge or dash pressed up to a quarter second before it is ready now fires as soon as it is.
+- New file: FootDust.cs. No art files changed. A longer sprint stride is still to do (art).
+
 ## Goalie drops his stick for bounce shots (2026-12-23, not yet run in Unity)
 - On a bounce shot the goalie's stick starts down to the grass 0.2 s after the release, in front of his feet, before he has read which way the ball comes up. It used to wait for the full read, so on most bounce shots the ball was past him with the stick still upright. His body and ChatGPT's bounce clip start with the stick. He reads the side as late as before.
 - Bounce shots are easier to save than they were, most of all medium-speed ones. Hard ones into a corner still usually beat him.

@@ -458,7 +458,7 @@ namespace Crosse
                         }
                         move = Arrive(Pos, spot);
                         if (toH.sqrMagnitude > 0.01f)
-                            facing = Vector3.RotateTowards(facing, toH.normalized, Mathf.Lerp(160f, 330f, match.botSkill) * Mathf.Deg2Rad * Time.deltaTime, 0f); // reads him, but not instantly
+                            facing = Vector3.RotateTowards(facing, toH.normalized, Mathf.Lerp(240f, 480f, match.botSkill) * Mathf.Deg2Rad * Time.deltaTime, 0f); // reads him, but not instantly
 
                         // stick checks when close (skilled bots time them better), and an occasional body lunge when he pulls away
                         if (Time.time >= nextDecisionAt)

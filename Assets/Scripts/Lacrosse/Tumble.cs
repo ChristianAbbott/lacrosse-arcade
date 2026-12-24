@@ -128,7 +128,7 @@ namespace Crosse
         public bool HasModel { get { return model != null; } }
 
         /// <summary>Find the model now, so a stumble can bend it.</summary>
-        public void Ready() { Bind(); }
+        public bool Ready() { return Bind(); }
 
         const float HeadLag = 0.05f, HeadWhip = 0.6f; // the head is left behind by a hit, then snaps after the chest
 
@@ -150,6 +150,65 @@ namespace Crosse
         {
             t.SetPositionAndRotation(about + turn * (t.position - about), turn * t.rotation);
         }
+
+        // ---------------------------------------------------------------- the cut: lean into it, dip on the plant
+
+        const float LeanPerAccel = 0.3f, MaxLean = 16f;    // degrees of lean per m/s2 of turning or driving off, and the most
+        const float LeanEase = 0.07f;                      // seconds for the lean to follow
+        const float PlantAccel = 28f, PlantSpeed = 3.5f;   // a sideways push this hard at this speed is a planted foot
+        const float PlantSecs = 0.22f, PlantDip = 14f;     // how long he dips into it, and how far he folds
+        const float PlantAgain = 0.35f;                    // no second plant sooner than this
+
+        Vector3 lastVelocity, push;
+        float plantAt = -10f;
+
+        /// <summary>Visual only: the whole body tips into the change of direction, and dips as the foot plants.</summary>
+        void Cut()
+        {
+            float dt = Time.deltaTime;
+            if (dt < 0.0001f) return;
+            Vector3 v = player.velocity; v.y = 0f;
+            Vector3 accel = Vector3.ClampMagnitude((v - lastVelocity) / dt, 80f);
+            lastVelocity = v;
+            push = Vector3.Lerp(push, accel, 1f - Mathf.Exp(-dt / LeanEase));
+
+            Vector3 side = v.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, v.normalized) : Vector3.zero;
+            if (v.magnitude > PlantSpeed && Mathf.Abs(Vector3.Dot(accel, side)) > PlantAccel && Time.time - plantAt > PlantAgain)
+            {
+                plantAt = Time.time;
+                FootDust.Puff(player.Pos - push.normalized * 0.35f); // where the outside foot bites
+            }
+
+            float lean = Mathf.Min(MaxLean, push.magnitude * LeanPerAccel);
+            float t = (Time.time - plantAt) / PlantSecs;
+            float dip = t >= 0f && t < 1f ? PlantDip * Mathf.Sin(t * Mathf.PI) : 0f;
+            if (lean < 0.5f && dip < 0.5f) return;
+
+            Vector3 pocketWas = player.pocket.position;
+            if (lean >= 0.5f) Tip(player.Pos, Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, push.normalized)), true);
+            if (dip >= 0.5f) Tip(spine.position, Quaternion.AngleAxis(dip, player.facingRoot.right), false);
+            if (player.HasBall) player.match.ball.transform.position += player.pocket.position - pocketWas;
+        }
+
+        /// <summary>Turn the whole body (or only from the waist up) about a point, stick and all. A bone that hangs from another one listed is left to it.</summary>
+        void Tip(Vector3 about, Quaternion turn, bool legsToo)
+        {
+            tipped.Clear();
+            if (legsToo) { tipped.Add(pelvis); tipped.Add(legL.upper); tipped.Add(legR.upper); }
+            tipped.Add(spine);
+            foreach (var arm in new[] { armL, armR }) { tipped.Add(arm.upper); tipped.Add(arm.lower); tipped.Add(arm.end); }
+            tipped.Add(player.stickRig);
+            moving.Clear();
+            foreach (var b in tipped)
+            {
+                bool carried = false;
+                for (var up = b.parent; up != null && !carried; up = up.parent) carried = tipped.Contains(up);
+                if (!carried) moving.Add(b);
+            }
+            foreach (var b in moving) Carry(b, about, turn);
+        }
+
+        readonly List<Transform> tipped = new List<Transform>(), moving = new List<Transform>();
 
         /// <summary>He is standing again by the time he can move.</summary>
         public void UpBy(float time) { upAt = time + UpAfter; }
@@ -179,6 +238,7 @@ namespace Crosse
             if (!Active)
             {
                 if (model != null && player.Reeling && !player.isGoalie) Bend();
+                else if (Ready() && !player.isGoalie && !player.Stunned && !player.Out) Cut();
                 return;
             }
             if (model == null || !model.gameObject.activeInHierarchy) { Active = false; return; }
