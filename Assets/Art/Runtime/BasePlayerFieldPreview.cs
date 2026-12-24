@@ -84,7 +84,9 @@ namespace Crosse
                 if (athlete == null || (athlete.isGoalie && !GoalieLook(toon)) || athlete.facingRoot == null ||
                     athlete.stickRig == null || visuals.ContainsKey(athlete) || rejected.Contains(athlete))
                     continue;
-                var visual = Visual.TryCreate(athlete, model, helmetPrefab, locomotion, toon);
+                Visual visual = null;
+                try { visual = Visual.TryCreate(athlete, model, helmetPrefab, locomotion, toon); }
+                catch (System.Exception e) { Debug.LogWarning("Player art failed on " + athlete.name + ": " + e.Message); }
                 if (visual == null)
                 {
                     rejected.Add(athlete);
@@ -93,6 +95,21 @@ namespace Crosse
                 }
                 visuals.Add(athlete, visual);
                 visual.Pose(showHelmet);
+                if (match.Loading) { nextScan = 0f; return; } // one player a frame, so the loading bar moves
+            }
+        }
+
+        /// <summary>A match was just built: dress it this frame instead of at the next 0.3 s scan.</summary>
+        internal void ScanNow() { nextScan = 0f; }
+
+        /// <summary>Loading progress: players dressed, or settled on the original look.</summary>
+        internal void CountReady(LacrosseMatch match, ref int done, ref int total)
+        {
+            bool off = model == null || PlayerPrefs.GetInt("LacrosseAuthoredPlayerPreview", 1) == 0;
+            foreach (var a in match.athletes)
+            {
+                total++;
+                if (off || a == null || (a.isGoalie && !GoalieLook(toon)) || visuals.ContainsKey(a) || (match == lastMatch && rejected.Contains(a))) done++;
             }
         }
 

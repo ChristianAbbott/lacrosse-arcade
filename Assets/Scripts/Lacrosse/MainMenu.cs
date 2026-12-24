@@ -219,7 +219,7 @@ namespace Crosse
             PlayerPrefs.SetInt(LacrosseMatch.SimPref, !practice && watchBots ? 1 : 0);
             PlayerPrefs.SetInt(LacrosseMatch.SizePref, size);
             PlayerPrefs.SetInt(Bootstrap.MenuPref, 0);
-            new GameObject("LacrosseMatch").AddComponent<LacrosseMatch>();
+            LoadingScreen.StartMatch();
             enabled = false;
             Destroy(gameObject);
         }

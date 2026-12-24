@@ -2,6 +2,9 @@
 
 Status: **Approved field player, fitted helmet V1, stick V6 and Woodland Field V2; combined runtime preview; V6 run/sprint and fluid transition test branch pending Unity review.** The original code-built visuals remain the fallback.
 
+## Loading screen (2026-12-23)
+Woodland lacrosse field background, bold white and lime-green branding, dark translucent bottom panel, lime-green progress bar. Drop finished art into `Assets/Art/Resources/Art/Loading`: `Background.png` (16:9, currently a placeholder), `Logo.png` (transparent), `BarTrack.png`, `BarFill.png`. No code change needed.
+
 ## Current look (code-built)
 - Players: helmet with cage, shoulder pads, shorts, socks, cleats, gloves. Blue team (human) and orange team.
 - Goalie: bigger, wider stick head; guard pose from goalie references.

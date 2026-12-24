@@ -305,6 +305,14 @@ namespace Crosse
         {
             if (match.Paused) return;
             float dt = Time.deltaTime;
+            if (match.Loading) // settle into the ready pose behind the loading screen
+            {
+                velocity = Vector3.zero;
+                AnimateHand(dt);
+                AnimateLimbs(dt);
+                ApplyFacing(dt);
+                return;
+            }
             if (Out)
             {
                 // serving time: stand in the box. The clock only runs while the ball is live.

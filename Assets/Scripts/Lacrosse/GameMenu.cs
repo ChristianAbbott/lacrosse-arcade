@@ -106,7 +106,7 @@ namespace Crosse
             if (page == Page.Settings) { if (row == "BACK") Go(Page.Pause); else ChangeSetting(i, 1); return; }
             if (row == "BACK") Go(Page.Pause);
             else if (row == "RESUME") Close();
-            else if (row == "RESTART" || row == "REMATCH") { Close(); overAt = -1f; match.RestartGame(); }
+            else if (row == "RESTART" || row == "REMATCH") { Close(); overAt = -1f; LoadingScreen.Restart(match); }
             else if (row == "SETTINGS") Go(Page.Settings);
             else if (row == "CONTROLS") Go(Page.Controls);
             else

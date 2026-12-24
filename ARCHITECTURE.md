@@ -3,7 +3,7 @@
 Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (namespace `Crosse`); editor tools in `Editor/`.
 
 ## Startup
-`Bootstrap` (`BeforeSceneLoad TuneInput` sets `maxEventBytesPerUpdate = 0`; `AfterSceneLoad Init`) runs in the scene named `Lacrosse`. If `PlayerPrefs "LacrosseShowMenu"` is 1 (default) it shows `MainMenu`; otherwise it creates `LacrosseMatch`. Esc/Share reloads the scene with `MenuPref = 1`.
+`Bootstrap` (`BeforeSceneLoad TuneInput` sets `maxEventBytesPerUpdate = 0`; `AfterSceneLoad Init`) runs in the scene named `Lacrosse`. If `PlayerPrefs "LacrosseShowMenu"` is 1 (default) it shows `MainMenu`; otherwise it calls `LoadingScreen.StartMatch`, which creates `LacrosseMatch`. Esc/Share reloads the scene with `MenuPref = 1`.
 
 ## Systems
 | Script | Job |
@@ -19,6 +19,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Goal` | Goal geometry and scoring trigger. Public consts `GoalHalfW`, `GoalHeight` |
 | `AimGuide` | Billboard ring in the goal plane showing the shot target |
 | `CameraRig` | Two views (`PlayerPrefs LacrosseCamMode`: 0 broadcast, 1 behind player). `ToWorld(stick)` converts stick input to world movement for the current view; `Athlete.HumanControl` uses it |
+| `LoadingScreen` | The only place that creates a `LacrosseMatch`. Covers the screen, holds the match with `match.Loading`, waits for the art drivers (`ScanNow`, `CountReady`), fades, then calls `match.BeginPlay`. Also covers restarts (`LoadingScreen.Restart`). Optional parts in `Resources/Art/Loading`: `Background`, `Logo`, `BarTrack`, `BarFill` (images) and `Tips` (text); a missing image falls back to plain colours or text |
 | `Controls` | All input in one place: sticks, buttons, keyboard/mouse, menu and team-size actions |
 | `Mats`, `Sfx` | Cached materials; generated sound effects |
 | `MainMenu` | IMGUI menu: Play Now (3v3-6v6), Practice, Quit |

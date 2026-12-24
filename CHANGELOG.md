@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-23 (loading screen; compile-checked outside Unity, not yet run in Unity)
+- New loading screen over every match start (Play Now, Season, Practice, Tutorial, Watch Bots, team size change), restart and rematch. The bar follows real progress: field, each player and each stick as they are dressed. Tips rotate and match the device in use. It fades into play.
+- Fixed the flash of the original players and field: the art drivers only looked for a new match every 0.3 s, so the primitives were drawn first. They now dress a new match at once, behind the loading screen. The originals stay as the fallback if art is missing, fails, or takes over 12 s.
+- Input, clocks and the face-off wait until the loading screen is gone.
+- Background, logo, bar and tips can each be replaced in `Assets/Art/Resources/Art/Loading`. The current background is a placeholder. New file: LoadingScreen.cs.
+
 ## 2026-12-23 (field stick art V6)
 - Owner-approved narrower channeled mesh pocket and three arched woven shooting strings now replace the baked field stick in the existing `StickFitV4.bytes` resource for matches and the gear preview. Same head/shaft bounds and pocket anchor; no gameplay code, goalie stick or ball changes. Blender and binary-format validation complete; live Unity import, appearance and performance review pending. Future cosmetic row selection and rear profile refinement remain planned.
 

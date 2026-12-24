@@ -67,6 +67,29 @@ namespace Crosse
                 foreach (var h in head.GetComponentsInChildren<Renderer>(true)) Hide(h);
             }
         }
+        /// <summary>A match was just built: dress it this frame instead of at the next 0.3 s scan.</summary>
+        internal void ScanNow() { scan = 0f; }
+
+        /// <summary>Loading progress: sticks fitted, plus the ball. Sticks that keep the original look count as done.</summary>
+        internal void CountReady(LacrosseMatch match, ref int done, ref int total)
+        {
+            bool off = stick == null || material == null || PlayerPrefs.GetInt("LacrosseStickPreview", 1) == 0;
+            total++;
+            if (off || match.ball == null || ballOwner == match.ball.gameObject) done++;
+            foreach (var a in match.athletes)
+            {
+                total++;
+                if (off || models.ContainsKey(a) || !CanFit(a)) done++;
+            }
+        }
+        bool CanFit(Athlete a)
+        {
+            if (a == null || a.stickRig == null || a.pocket == null) return false;
+            if (a.isGoalie && (goalieStick == null || PlayerPrefs.GetInt("LacrosseGoaliePreview", 1) == 0)) return false;
+            var shaft = a.stickRig.Find("StickShaft");
+            return shaft != null && shaft.GetComponent<Renderer>() != null && a.stickRig.Find("Head") != null;
+        }
+
         /// <summary>The stick with the STICK HEAD and STICK SHAFT colours painted on (the mesh itself if both are standard).</summary>
         internal static Mesh Painted(Mesh source)
         {

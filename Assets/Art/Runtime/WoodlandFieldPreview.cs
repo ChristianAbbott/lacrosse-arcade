@@ -63,6 +63,14 @@ namespace Crosse
             Shader.SetGlobalVectorArray("_WoodlandFeet",feet);
             Shader.SetGlobalInt("_WoodlandFootCount",count);
         }
+        /// <summary>A match was just built: dress it this frame instead of at the next 0.3 s scan.</summary>
+        internal void ScanNow() { nextScan=0; }
+        /// <summary>Loading progress: the field counts as several players' worth of work.</summary>
+        internal void CountReady(LacrosseMatch match, ref int done, ref int total)
+        {
+            total+=4;
+            if(failed || PlayerPrefs.GetInt("LacrosseWoodlandPreview",1)==0 || (visuals!=null && active==match)) done+=4;
+        }
         Material Mat(Color c, float turf=0, float grass=0)
         {
             var m=new Material(surface); m.SetColor("_Tint",c);m.SetFloat("_Turf",turf);m.SetFloat("_Grass",grass);

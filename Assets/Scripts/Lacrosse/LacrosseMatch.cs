@@ -54,6 +54,15 @@ namespace Crosse
         FaceOff faceOff;
         bool recorded; // this game's result has been added to the season
 
+        /// <summary>Set while the loading screen covers the field: no input, no clocks, no face-off.</summary>
+        [System.NonSerialized] public bool Loading;
+        /// <summary>The loading screen is gone: line up again so every timer starts now.</summary>
+        public void BeginPlay()
+        {
+            Loading = false;
+            if (Practice) PracticeReset(); else ResetKickoff();
+        }
+
         public bool Paused { get { return menu != null && menu.Blocking; } }
         public bool SimFinished { get { return Sim && simDone; } }
         public void RestartGame()
@@ -605,6 +614,7 @@ namespace Crosse
 
         void Update()
         {
+            if (Loading) return;
             if (menu.Tick()) return;
             if (Controls.TeamSizePressed() && !Season.InGame)
             {

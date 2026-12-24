@@ -1,0 +1,14 @@
+# One tip per line. Lines starting with # are skipped.
+# A tip with different buttons per device: PlayStation || Xbox || keyboard and mouse
+Pull the right stick back to wind up, then push forward to shoot. || Pull the right stick back to wind up, then push forward to shoot. || Hold left click to wind up, then let go to shoot.
+After you shoot, use the left stick to pick your spot in the goal. || After you shoot, use the left stick to pick your spot in the goal. || After you shoot, use W A S D to pick your spot in the goal.
+Hold L1 during a shot to bounce it. Goalies take longer to read it. || Hold LB during a shot to bounce it. Goalies take longer to read it. || Hold V during a shot to bounce it. Goalies take longer to read it.
+Hold L2 on defense to stay square to the ball carrier. || Hold LT on defense to stay square to the ball carrier. || Hold Ctrl on defense to stay square to the ball carrier.
+Get open, then press Square to call for the ball. || Get open, then press X to call for the ball. || Get open, then press X to call for the ball.
+Circle during a wind-up is a fake. Make the defender bite. || B during a wind-up is a fake. Make the defender bite. || G during a wind-up is a fake. Make the defender bite.
+Shots from outside the arch are worth two.
+Move the ball. Shots are easier when the defense has to slide.
+Don't carry or pass the ball back over midfield. The other team gets it.
+A shot that hits the goalie or the pipe resets the shot clock.
+Lost your stick? Run over it to pick it up. You can't catch until you do.
+Checking from behind can put you in the penalty box.

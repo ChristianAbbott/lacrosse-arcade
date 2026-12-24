@@ -38,7 +38,7 @@ namespace Crosse
             if (SceneManager.GetActiveScene().name != SceneName) return;
             if (Object.FindAnyObjectByType<LacrosseMatch>() != null || Object.FindAnyObjectByType<MainMenu>() != null) return;
             if (PlayerPrefs.GetInt(MenuPref, 1) == 1) { new GameObject("MainMenu").AddComponent<MainMenu>(); return; }
-            new GameObject("LacrosseMatch").AddComponent<LacrosseMatch>();
+            LoadingScreen.StartMatch();
         }
     }
 }

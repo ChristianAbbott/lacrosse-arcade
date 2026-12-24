@@ -72,7 +72,7 @@ namespace Crosse
         {
             if (match == null || match.ball == null) return;
             if (match.controlled == null) { if (!LacrosseMatch.Sim) return; Broadcast(); return; } // bot-vs-bot: nobody to follow, so follow the ball
-            LookAround();
+            if (match.Loading) { focusVel = Vector3.zero; turnSpeed = turnAccel = 0f; } else LookAround();
             if (mode == ModeBehind) BehindPlayer(); else Broadcast();
             if (Time.time < shakeUntil && Time.timeScale > 0f)
                 transform.position += Random.insideUnitSphere * shakeMag * ((shakeUntil - Time.time) / 0.4f);
@@ -100,7 +100,7 @@ namespace Crosse
             f.z = Mathf.Clamp(f.z, -24f, 24f);
             f.y = 0f;
 
-            focus = Vector3.SmoothDamp(focus, f, ref focusVel, 0.25f);
+            focus = match.Loading ? f : Vector3.SmoothDamp(focus, f, ref focusVel, 0.25f); // already in place when the loading screen lifts
             transform.position = focus - fwd * 14f + Vector3.up * 17f;
             transform.LookAt(focus + Vector3.up * 0.5f);
         }
@@ -108,7 +108,7 @@ namespace Crosse
         void BehindPlayer()
         {
             Vector3 pp = match.controlled.Pos; pp.y = 0f;
-            focus = Vector3.SmoothDamp(focus, pp, ref focusVel, 0.10f);
+            focus = match.Loading ? pp : Vector3.SmoothDamp(focus, pp, ref focusVel, 0.10f);
             Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
             // no clamping to the field edges: clamping one axis would twist the view near the lines
             transform.position = focus - fwd * 8.5f + Vector3.up * 5.4f;
