@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Crosse
 {
-    /// <summary>Art-only baked poses from the approved Blender Run, Sprint and Shuffle actions (V6 default).
+    /// <summary>Art-only baked poses from the approved Blender forward cycles and the V6 ready and shuffle poses.
     /// Uses the actual athlete velocity; never writes to gameplay transforms or state.</summary>
     internal sealed class FieldPlayerLocomotion
     {
@@ -53,15 +53,35 @@ namespace Crosse
 
         public static Data Load()
         {
-            // Keep explicit V1/V2 selections for comparison; otherwise prefer V6.
-            int preferred = PlayerPrefs.GetInt(VersionPreference, 6);
+            // V7 replaces only forward cycles. V6 stays intact for comparison and rollback.
+            int preferred = PlayerPrefs.GetInt(VersionPreference, 7);
             if (preferred == 1) return LoadVersion(1);
             if (preferred != 2)
             {
                 var v6 = LoadVersion(6);
-                if (v6 != null) return v6;
+                if (v6 != null)
+                {
+                    if (preferred != 6) LoadForward(v6);
+                    return v6;
+                }
             }
             return LoadVersion(2) ?? LoadVersion(1);
+        }
+
+        static void LoadForward(Data d)
+        {
+            var file = Resources.Load<TextAsset>("Art/ForwardV7");
+            if (file == null) return;
+            Data forward;
+            try { forward = JsonUtility.FromJson<Data>(file.text); }
+            catch (ArgumentException) { return; }
+            if (forward == null || forward.version != 7 || forward.bones == null ||
+                forward.bones.Length != Names.Length || forward.run == null || !forward.run.Valid() ||
+                forward.sprint == null || !forward.sprint.Valid()) return;
+            for (int i = 0; i < Names.Length; i++) if (forward.bones[i] != Names[i]) return;
+            d.run = forward.run;
+            d.sprint = forward.sprint;
+            d.version = 7;
         }
 
         static Data LoadVersion(int version)
@@ -193,8 +213,8 @@ namespace Crosse
             // In the defensive stance, do not leak the forward-leaning run into the shuffle.
             float runEligible = (1f - stanceMix) * Ramp(.02f, .65f, forwardFraction);
             float forwardBurst = (1f - stanceMix) * Ramp(.25f, .75f, forwardFraction);
-            float sprintTarget = data.sprint != null
-                ? forwardBurst * Ramp(7.8f, 13.5f, speed) : 0f;
+            float forwardMix = data.version == 7 ? Ramp(5.35f, 7.65f, speed) : Ramp(7.8f, 13.5f, speed);
+            float sprintTarget = data.sprint != null ? forwardBurst * forwardMix : 0f;
             sprintMix = Ease(sprintMix, sprintTarget, dt, sprintTarget > sprintMix ? .065f : .10f);
             // Non-forward dashes/backpedals retain the procedural fallback; blend into it
             // rather than hard-switching on a button press.
@@ -222,7 +242,18 @@ namespace Crosse
             // in mid-air. The phase remains shared across all movement clips.
             float cadence = Mathf.Max(speed / nominal, .22f * weight);
             if (weight > .001f)
-                phase = Mathf.Repeat(phase + dt / duration * Mathf.Clamp(cadence, 0f, maxRate), 1f);
+            {
+                float advance = dt / duration * Mathf.Clamp(cadence, 0f, maxRate);
+                if (data.version == 7)
+                {
+                    // The baked contact rolls back by these metres per cycle. Filter
+                    // the pose blend, never the distance covered by a planted foot.
+                    float stride = Mathf.Lerp(5.35f * data.run.duration, 7.8f * data.sprint.duration, sprintMix);
+                    float distance = Mathf.Max(0f, Vector3.Dot(travel, yaw * Vector3.forward));
+                    advance = Mathf.Lerp(distance / stride, advance, shuffleMix);
+                }
+                phase = Mathf.Repeat(phase + advance, 1f);
+            }
             // Forward/backward footwork still uses the procedural legs. Remove the legacy
             // rigid facingRoot tilt from their visual pose, without changing its gameplay transform.
             float nonLateralMotion = Ramp(.35f, 2.0f, speed) * (1f - Ramp(.2f, .8f, lateral));
