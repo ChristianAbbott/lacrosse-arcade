@@ -271,6 +271,8 @@ namespace Crosse
             checkStartAt = -9f;
             checkResolved = true;
             pressuredUntil = 0f;
+            faceFrom = dragFrom = jumpFrom = spinFrom = -9f;
+            release = ShotRelease.Overhand;
         }
 
         // ---------------------------------------------------------------- update
@@ -332,7 +334,7 @@ namespace Crosse
             sticksUp = false;
             screening = false;
             Vector3 desired;
-            if (Stunned) { desired = Vector3.zero; charge = 0f; charging = false; shotPhase = ShotPhase.None; }
+            if (Stunned) { desired = Vector3.zero; charge = 0f; charging = false; shotPhase = ShotPhase.None; release = ShotRelease.Overhand; }
             else if (isGoalie) desired = AiGoalie();
             else if (isControlled) desired = HumanControl(dt);
             else desired = AiControl();
@@ -522,7 +524,7 @@ namespace Crosse
                 speed = fd < -0.3f ? 5.0f : (fd < 0.3f ? 5.9f : 7.8f);
                 Athlete bh = match.ball.holder;
                 if (bh == null || bh.team == team) speed = Mathf.Min(speed, 6f); // on offense it is a controlled shuffle, not a run
-                if (HasBall) speed *= 0.9f; // shuffling with the ball is slower than carrying it
+                if (HasBall) speed *= Protecting ? 0.8f : 0.9f; // shuffling with the ball is slower than carrying it
                 accel = 50f;
             }
             else if (isGoalie) accel = 45f;
@@ -575,6 +577,8 @@ namespace Crosse
                 target = dashDir * ds;
                 accel = 220f;
             }
+            if (ToeDragging && !Dashing) target *= 0.6f;
+            if (Airborne) { target = velocity; accel = 0f; } // in the air you go where you were going
             if (Stunned) { target = Vector3.zero; accel = 20f; }
 
             velocity = Vector3.MoveTowards(velocity, target, accel * dt);
@@ -623,7 +627,7 @@ namespace Crosse
             if (drawSet) lean = Quaternion.AngleAxis(34f, Vector3.right);
             facingRoot.rotation = fall * yawRot * spin * reach * twist * lean;
             float drop = drawSet ? 0.28f : 0.3f * Mathf.Max(0f, saveLow) - 0.1f * Mathf.Max(0f, -saveLow);
-            facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) - 0.08f * stanceT - 0.08f * goalieCrouch - drop, 0f); // bounce while running, sink in the stance
+            facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance
         }
     }
 }

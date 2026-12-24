@@ -10,7 +10,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 |---|---|
 | `LacrosseMatch` | Match flow: face-offs, score, shot clock, out of bounds (`PlaceAwardee`, `nextOutCheck`), goal guard, HUD, practice mode, team size and field dimensions |
 | `FieldBuilder` | Builds field, lines, goals, stands, crowd, ad boards, pylons, apron, fog from primitives |
-| `Athlete` | One player or goalie: movement, stance, stick, checks, shooting state machine, throw animation, screens, goalie model and logic, bot AI |
+| `Athlete` | One player or goalie: movement, stance, stick, checks, shooting state machine, throw animation, screens, goalie model and logic, bot AI. Split over `Athlete.cs` (setup, update, movement), `AthleteControl.cs` (human input, shooting), `AthleteMoves.cs` (stick moves, shot types, protection), `AthleteActions.cs` (dodges, checks, passes), `AthleteAi.cs` (bots, goalie), `AthleteStick.cs` (stick poses) |
 | `OffenseBrain` | One per team. Gives each off-ball bot a spot around the cage (`SlotDefs`, scaled to field width and team size) and launches one cut at a time (V-cut, backdoor, clear-out) by reading the defense roles from `TeamDefense`. `Get(athlete, holder)` returns a `Job` (spot, sprint); `CutterOpen(passer)` returns an open cutter to pass to |
 | `SimStats.cs` | Static counters for the bot-vs-bot sim (`LacrosseMatch.Sim`). Other systems report events with one line; per-game and run tables go to the Console and `sim_stats.txt`. |
 | `BallMarker.cs` | Ground blob shadow under the loose ball and a height ring while it is above stick height (grows with height, gone at stick height). |

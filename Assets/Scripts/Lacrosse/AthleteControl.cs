@@ -34,12 +34,12 @@ namespace Crosse
             else if (dir.sqrMagnitude > 0.09f) facing = dir.normalized;
             else facing = heading;
 
-            if (Controls.HandSwitchPressed()) SwitchHand();
+            if (Controls.HandSwitchPressed() && !(HasBall && Controls.ModifierHeld())) SwitchHand(); // with L1 held, R3 is the trick shot
 
             // shuffle (hold L2 / Ctrl): two hands on the stick, side-step and back-pedal while keeping your eyes on the man you're guarding.
             // On offense you can shuffle too, with or without the ball: you face the nearest defender and your stick stays up.
             Vector3 passDir = facing; // where passes go (the left stick / aim), even while the body is turned to a defender
-            stance = Controls.DefenseHeld() && hasStick;
+            stance = Controls.DefenseHeld() && hasStick && !Airborne && (!HasBall || shotPhase == ShotPhase.None);
             if (stance)
             {
                 Athlete bh = match.ball.holder;
@@ -86,6 +86,8 @@ namespace Crosse
                 }
             }
             stancePrev = stance;
+            if (!Protecting) protectSince = -1f;
+            else if (protectSince < 0f) protectSince = Time.time;
 
             bool teamHasBall = match.ball.holder != null && match.ball.holder.team == team && !HasBall;
             screening = Controls.UpHeld() && teamHasBall && hasStick;           // L1 / V while your team has the ball = set a screen
@@ -100,6 +102,7 @@ namespace Crosse
             if (!btnHeld) holdUsed = false;
             if (rs.magnitude < 0.3f) lastNeutralAt = Time.time;
             if (padPull) lastPullAt = Time.time;
+            bool stickBusy = HasBall && StickMoves(rs);
 
             if (!HasBall)
             {
@@ -117,24 +120,34 @@ namespace Crosse
             }
             else
             {
-                if (shotPhase != ShotPhase.None && Controls.CancelPressed()) CancelShot(true); // Circle / G = fake
+                if (shotPhase != ShotPhase.None && Controls.CancelPressed() && !Airborne) CancelShot(true); // Circle / G = fake
 
                 if (shotPhase == ShotPhase.None)
                 {
                     bool startBtn = btnHeld && !holdUsed && Controls.HoldTime() < 0.5f;
-                    if (padPull || startBtn)
+                    bool stickFree = !stickBusy && !stickLock;
+                    if (stance)
+                    {
+                        // protecting the stick: no shooting until you let go
+                        if (!stickBusy && padPull && prevRsY >= -0.45f || startBtn) match.Flash("LET GO OF PROTECT TO SHOOT", 0.7f);
+                        if (startBtn) holdUsed = true;
+                        if (padPull) stickLock = true;
+                    }
+                    else if (padPull && stickFree || startBtn)
                     {
                         shotPhase = ShotPhase.Winding;
-                        windByStick = padPull;
+                        windByStick = !startBtn;
+                        release = ShotRelease.Overhand;
                         shotBounce = false;
                         if (startBtn) holdUsed = true;
                         charging = true;
                         charge = 0f;
                         shotTarget = new Vector2(0f, 0.5f);
                     }
-                    else if (rs.y > 0.75f && prevRsY <= 0.75f && Time.time - lastNeutralAt < 0.3f && Mathf.Abs(rs.x) < 0.7f)
+                    else if (stickFree && rs.y > 0.75f && prevRsY <= 0.75f && Time.time - lastNeutralAt < 0.3f && Mathf.Abs(rs.x) < 0.7f)
                     {
                         shotBounce = false;
+                        release = ShotRelease.Overhand;
                         BeginAim(0.15f, true, m); // a quick flick forward with no wind-up = quick stick
                     }
                 }
@@ -145,8 +158,20 @@ namespace Crosse
                     charge = Mathf.Min(1f, charge + dt / 0.9f * Mathf.Max(0.35f, pull));
                     UpdateShotTarget(m, dt); // the target follows the left stick while you wind up, so you can line it up early
 
-                    bool release = windByStick ? padPush : !btnHeld;
-                    if (release) BeginAim(charge, charge < 0.2f, m);
+                    ReadRelease(rs, padPull);
+                    if (release != ShotRelease.Jump && Controls.DashPressed()) JumpShot(); // Cross / Space in the wind-up
+
+                    bool letGo = windByStick ? padPush : !btnHeld;
+                    if (release == ShotRelease.Jump)
+                    {
+                        // it has to go before he lands
+                        if (letGo || Time.time - jumpFrom >= JumpShootBy)
+                        {
+                            BeginAim(charge, charge < 0.2f, m);
+                            aimEndAt = Mathf.Min(aimEndAt, jumpFrom + JumpRelease);
+                        }
+                    }
+                    else if (letGo) BeginAim(charge, charge < 0.2f, m);
                     else if (windByStick && Time.time - lastPullAt > 0.4f && rs.magnitude < 0.25f) CancelShot(false); // let it drop back to centre = abort
                 }
                 else // Aiming: a short window where the left stick places the shot anywhere in the goal
@@ -157,13 +182,13 @@ namespace Crosse
 
                 if (shotPhase != ShotPhase.None)
                 {
-                    shotBounce |= Controls.ModifierHeld();
+                    if (release != ShotRelease.BetweenLegs) shotBounce |= Controls.ModifierHeld();
                     Vector3 toGoal = match.GoalPos(1 - team) - Pos;
                     toGoal.y = 0f;
                     if (toGoal.sqrMagnitude > 0.01f) facing = toGoal.normalized;
                 }
 
-                if (Controls.PassPressed())
+                if (Controls.PassPressed() && !Airborne)
                 {
                     CancelShot(false);
                     PassBest(stance ? passDir : facing);
@@ -171,9 +196,9 @@ namespace Crosse
             }
             prevRsY = rs.y;
 
-            if (shotPhase == ShotPhase.Aiming) dir = Vector3.zero; // planted while the shot is released
+            if (shotPhase == ShotPhase.Aiming && !Airborne) dir = Vector3.zero; // planted while the shot is released
 
-            if (shotPhase == ShotPhase.None && Controls.DashPressed() && Time.time >= dashReadyAt)
+            if (shotPhase == ShotPhase.None && !Airborne && Controls.DashPressed() && Time.time >= dashReadyAt)
             {
                 Vector3 go = dir.sqrMagnitude > 0.05f ? dir.normalized : facing;
                 if (HasBall) StartCarrierMove(go);
@@ -211,7 +236,20 @@ namespace Crosse
             shotPhase = ShotPhase.None;
             charging = false;
             charge = 0f;
-            if (fake && wasShooting) FakeBait();
+            release = ShotRelease.Overhand;
+            readDelay = 0f;
+            if (fake && wasShooting)
+            {
+                FakeBait();
+                stickLock = true;
+                if (Time.time < nextFakeChainAt) return; // no fake-dodge-fake-dodge without a breather
+                nextFakeChainAt = Time.time + 2.5f;
+                // straight into a dodge: it is ready at once, and the stick does not have to come back to the middle first
+                fakeChainUntil = Time.time + FakeChain;
+                dashReadyAt = Mathf.Min(dashReadyAt, Time.time);
+                gestureReady = false;
+                gestureFrom = Controls.SkillStick();
+            }
         }
 
         void FakeBait()
@@ -239,7 +277,8 @@ namespace Crosse
             if (charge > 0.92f) err += 0.08f;                               // cranked it
             err += dist * 0.010f;                                           // farther = harder
             if (Mathf.Abs(shotTarget.x) > 0.85f || shotTarget.y > 0.85f || shotTarget.y < 0.1f) err += 0.10f; // picking a corner is risky
-            return err * shotErrMul;
+            err += ReleaseError(dist);
+            return Mathf.Max(0.05f, err) * shotErrMul;
         }
 
         void FireShot()
@@ -264,7 +303,7 @@ namespace Crosse
             if (dirH.sqrMagnitude < 0.01f) dirH = AttackDir;
             dirH.Normalize();
 
-            float speed = (quick ? 19f : Mathf.Lerp(15f, 31f, c)) * shotPowerMul;
+            float speed = (quick ? 19f : Mathf.Lerp(15f, 31f, c)) * shotPowerMul * (release == ShotRelease.Sidearm ? 0.94f : 1f);
             float maxRange = quick ? 13f : Mathf.Lerp(10f, 44f, c);
             float th = tw.y;
             if (td > maxRange)
@@ -274,7 +313,11 @@ namespace Crosse
                 match.Flash("TOO FAR - WIND UP FOR DISTANCE", 1.2f);
             }
             Debug.Log("[Lacrosse] Shot: charge=" + c.ToString("F2") + " quick=" + quick + " target=(" + tgt.x.ToString("F2") + "," + tgt.y.ToString("F2") + ") err=" + err.ToString("F2") + " m");
-            if ((shotBounce || Controls.ModifierHeld()) && td > 5f && td <= maxRange) ThrowBounce(dirH, speed, td, tw.y);
+            if (release != ShotRelease.BetweenLegs && !quick && Controls.ModifierHeld()) shotBounce = true;
+            readDelay = ReadDelay(th);
+            if (release == ShotRelease.Sidearm) match.Flash("SIDEARM", 0.6f);
+            else if (release == ShotRelease.BetweenLegs) match.Flash("BETWEEN THE LEGS!", 0.9f);
+            if (shotBounce && td > 5f && td <= maxRange) ThrowBounce(dirH, speed, td, tw.y);
             else Throw(dirH, speed, td, th, Ball.ThrowKind.Shot);
         }
 

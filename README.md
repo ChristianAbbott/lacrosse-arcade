@@ -32,7 +32,7 @@ Menu **Lacrosse -> Practice Field - Open And Play** skips the menu.
 - `Bootstrap.cs`: starts the menu or match when the scene is named `Lacrosse`; input settings.
 - `MainMenu.cs`: main menu, mode select.
 - `LacrosseMatch.cs`: game flow: face-offs, score (first to 7, sudden death), shot clock, out of bounds, HUD, practice mode.
-- `Athlete.cs`: players and goalies: movement, stick, checks, throwing, shooting, bot AI, goalie logic.
+- `Athlete.cs`: players and goalies: setup and movement. `AthleteControl.cs` human input and shooting, `AthleteMoves.cs` stick moves and shot types, `AthleteActions.cs` dodges, checks and passes, `AthleteAi.cs` bots and goalies, `AthleteStick.cs` stick poses.
 - `TeamDefense.cs`: bot team defense: man assignment, slides and rotation, press / force / soft modes, screen switches.
 - `Ball.cs`, `Goal.cs`, `FieldBuilder.cs`, `CameraRig.cs`, `AimGuide.cs`, `Controls.cs`, `Mats.cs`, `Sfx.cs`.
 - `Editor/`: Lacrosse menu and input-focus fix.

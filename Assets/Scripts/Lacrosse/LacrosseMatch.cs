@@ -951,24 +951,31 @@ namespace Crosse
 
             // bottom bar: stick hand + controls for whichever device is in use
             bool pad = UnityEngine.InputSystem.Gamepad.current != null;
+            bool carrying = controlled != null && controlled.HasBall; // the hints show what the buttons do right now
             string line1, line2;
             if (pad)
             {
                 if (Controls.IsPlayStation())
                 {
-                    line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    R2 / Square: Pass    L1 while shooting: Bounce shot    Circle: Fake";
-                    line2 = "L2: Shuffle   R1: Check   L1: Sticks up / screen   Circle: Switch   Cross: Dash   L3/R3: Hand   Options: Pause";
+                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    Cross in the wind-up: Jump shot    L1 in the wind-up: Bounce    Circle: Fake    R2: Pass"
+                        : "L Stick: Move    R1: Check    L2: Shuffle / stance    L1: Sticks up / screen";
+                    line2 = carrying ? "L1 + R Stick: Face / split / roll / toe drag    L1 + R3: Between the legs    L2: Protect    Cross: Dash    R3: Hand    Options: Pause"
+                        : "Circle: Switch    R2 / Square: Call for the ball    Cross: Dash    L3/R3: Hand    Options: Pause";
                 }
                 else
                 {
-                    line1 = "L Stick: Move / aim pass    R Stick: pull back to wind up, push forward to shoot (flick = quick)    RT / X: Pass    LB while shooting: Bounce shot    B: Fake";
-                    line2 = "LT: Shuffle   RB: Check   LB: Sticks up / screen   B: Switch   A: Dash   L3/R3: Hand   Start: Pause";
+                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    A in the wind-up: Jump shot    LB in the wind-up: Bounce    B: Fake    RT: Pass"
+                        : "L Stick: Move    RB: Check    LT: Shuffle / stance    LB: Sticks up / screen";
+                    line2 = carrying ? "LB + R Stick: Face / split / roll / toe drag    LB + R3: Between the legs    LT: Protect    A: Dash    R3: Hand    Start: Pause"
+                        : "B: Switch    RT / X: Call for the ball    A: Dash    L3/R3: Hand    Start: Pause";
                 }
             }
             else
             {
-                line1 = "WASD: Move    Mouse: aim pass    Left click: hold to wind up, release to shoot (tap = quick)    Right click: Pass    G: Fake";
-                line2 = "Ctrl: Shuffle   F: Check   V: Sticks up / screen / bounce   Space: Dash   Q: Switch   E: Hand   Esc: Pause";
+                line1 = carrying ? "Left click: hold and release to shoot (tap = quick, Z = sidearm)    Space in the wind-up: Jump shot    V: Bounce    G: Fake    Right click: Pass"
+                    : "WASD: Move    F: Check    Ctrl: Shuffle / stance    V: Sticks up / screen";
+                line2 = carrying ? "V + Arrows: Face / split / roll / toe drag    V + E: Between the legs    Ctrl: Protect    Space: Dash    E: Hand    Esc: Pause"
+                    : "Q: Switch    X / Right click: Call for the ball    Space: Dash    E: Hand    Esc: Pause";
             }
 
             line2 += pad ? "   R Stick: Look" : "   Arrows: Look";

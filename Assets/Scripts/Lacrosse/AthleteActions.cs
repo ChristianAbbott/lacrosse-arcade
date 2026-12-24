@@ -35,7 +35,7 @@ namespace Crosse
             dirH.Normalize();
             Ball b = match.ball;
             float td = Mathf.Max(5f, targetDist);
-            MoveToReleasePoint(ref dirH, ref td);
+            MoveToReleasePoint(ref dirH, ref td, true);
             float y0 = b.transform.position.y;
             float g = 9.81f * b.gravityScale;
             float best = 1e9f, bestVy = 0f;
@@ -59,19 +59,33 @@ namespace Crosse
             Sfx.Play(Sfx.Whoosh, Mathf.Clamp01(speed / 30f));
             b.Release(dirH * speed + Vector3.up * bestVy, this, Ball.ThrowKind.Shot);
             b.bounceShot = true;
+            MarkShot(b);
             match.Flash("BOUNCE SHOT", 0.7f);
         }
 
         // field players let go up over the stick-side shoulder, in front of the body (the stick is still coming through)
-        void MoveToReleasePoint(ref Vector3 dirH, ref float targetDist)
+        void MoveToReleasePoint(ref Vector3 dirH, ref float targetDist, bool shot)
         {
             Ball b = match.ball;
             if (isGoalie || b.holder != this) return;
-            Vector3 from = Pos + Vector3.up * 1.9f + StickSide * 0.4f + dirH * 0.45f;
+            float up, side, ahead;
+            ReleaseSpot(shot ? release : ShotRelease.Overhand, out up, out side, out ahead);
+            Vector3 from = Pos + Vector3.up * up + StickSide * side + dirH * ahead;
             Vector3 aimAt = Pos + dirH * targetDist;
             Vector3 line = new Vector3(aimAt.x - from.x, 0f, aimAt.z - from.z);
             if (targetDist > 1.5f && line.sqrMagnitude > 0.25f) { targetDist = line.magnitude; dirH = line / targetDist; }
             b.MoveTo(from);
+        }
+
+        float readDelay;
+
+        // what the keeper and a raised stick need to know about a shot; the next one starts plain again
+        void MarkShot(Ball b)
+        {
+            b.release = release;
+            b.readDelay = readDelay;
+            readDelay = 0f;
+            release = ShotRelease.Overhand;
         }
 
         void ThrowNow(Vector3 dirH, float speed, float targetDist, float targetHeight, Ball.ThrowKind kind)
@@ -82,7 +96,7 @@ namespace Crosse
             dirH.Normalize();
 
             Ball b = match.ball;
-            MoveToReleasePoint(ref dirH, ref targetDist);
+            MoveToReleasePoint(ref dirH, ref targetDist, kind == Ball.ThrowKind.Shot);
             float startY = b.transform.position.y;
             float t = Mathf.Max(0.15f, targetDist / speed);
             float g = 9.81f * b.gravityScale;
@@ -98,6 +112,7 @@ namespace Crosse
                 if (match.offense != null) match.offense[team].OnPass(passTarget); // his cut is over: he catches now
             }
             passTarget = null;
+            if (kind == Ball.ThrowKind.Shot) MarkShot(b);
             if (kind == Ball.ThrowKind.Shot && !isGoalie) SimStats.Shot(team, b.shotFromArc);
             if (kind == Ball.ThrowKind.Pass && isGoalie) SimStats.ClearThrown(team);
         }
@@ -183,7 +198,7 @@ namespace Crosse
                 float across = Mathf.Abs(dir.x * tn.z - dir.z * tn.x); // 1 = straight across him
                 if (into > 0.8f) continue;                       // straight into a set defender is still a body block
                 if (across < 0.35f && into < 0f) continue;       // running directly away from him beats nobody
-                o.beatenUntil = Time.time + 0.6f;
+                o.beatenUntil = Mathf.Max(o.beatenUntil, Time.time + (Time.time < fakeChainUntil ? 0.9f : 0.6f)); // off a fake he is slower to recover
                 o.velocity *= 0.6f;
             }
         }
@@ -366,7 +381,7 @@ namespace Crosse
             }
 
             // Shielding: a check that comes from the side opposite the stick hits the carrier's body, not the stick.
-            if (toChecker.sqrMagnitude > 0.01f && Vector3.Dot(toChecker.normalized, StickSide) < -0.3f)
+            if (toChecker.sqrMagnitude > 0.01f && Vector3.Dot(toChecker.normalized, ExposedSide) < (stickCheck && Protecting ? ProtectCover : -0.3f))
             {
                 by.stunUntil = Time.time + 0.35f; // the checker bounces off
                 by.velocity = Vector3.zero;
@@ -381,10 +396,10 @@ namespace Crosse
             // How hard was the hit? Closing speed of the checker, plus me running into him (head-on is the worst).
             float impact = stickCheck ? 0f : Vector3.Dot(by.velocity, away) + Mathf.Max(0f, Vector3.Dot(velocity, -away));
             // knockdowns are rare: only the hardest, mostly head-on hits, and even those aren't certain
-            bool knockdown = (impact > 21.5f && Random.value < 0.6f) || (impact > 16f && Random.value < 0.12f);
+            bool knockdown = (Airborne && !stickCheck) || (impact > 21.5f && Random.value < 0.6f) || (impact > 16f && Random.value < 0.12f);
 
             // Players have good stick skills: most checks don't pop the ball out, and stick-side hits are the dangerous ones.
-            if (!knockdown && Random.value > StripChance(by, baseChance))
+            if (!knockdown && Random.value > StripChance(by, baseChance) + (Airborne ? 0.25f : 0f)) // nothing to brace with in the air
             {
                 if (!stickCheck) by.stunUntil = Time.time + 0.45f;   // a body check that fails: the checker bounces off
                 by.velocity = by.velocity * 0.2f;

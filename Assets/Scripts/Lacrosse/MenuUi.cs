@@ -139,25 +139,23 @@ namespace Crosse
         static readonly string[] PadControls = {
             "Move / aim passes: left stick",
             "Shoot: right stick back, then forward. Left stick places the shot",
-            "Turn camera: right stick left / right",
+            "Shot types: pull back to the stick side = sidearm, Cross in the wind-up = jump shot, L1 in the wind-up = bounce",
+            "Stick moves: hold L1, right stick forward = face, side = split, back corner = roll, back = toe drag, R3 = between the legs",
             "Pass: R2 or Square        Switch player (no ball): Circle        Call for the ball: Square or R2",
-            "Shuffle / defensive stance: hold L2",
-            "Stick check: R1 or Triangle",
-            "Sticks up / screen / bounce shot: L1",
+            "L2: protect the stick with the ball, shuffle / stance without it        Stick check: R1 or Triangle        Sticks up / screen: L1",
             "Dash: Cross (with the ball: push sideways = split dodge, back = roll dodge)",
             "Face-off: after the whistle, Cross to stop the marker (mash if close), left stick to aim        Fake: Circle        Switch hands: L3 / R3",
-            "Pause: Options or Share" };
+            "Turn camera: right stick left / right        Pause: Options or Share" };
         static readonly string[] KeyControls = {
             "Move: W A S D        Aim passes: mouse",
             "Shoot: hold left click and release (tap for a quick stick)",
-            "Turn camera: Left / Right arrows",
+            "Shot types: Z in the wind-up = sidearm, Space in the wind-up = jump shot, V in the wind-up = bounce",
+            "Stick moves: hold V, Up = face, Left / Right = split, Down + side = roll, Down = toe drag, E = between the legs",
             "Pass: right click        Switch player: Q or Tab        Call for the ball: X or right click",
-            "Shuffle / defensive stance: hold Ctrl or C",
-            "Stick check: F",
-            "Sticks up / screen / bounce shot: V",
+            "Ctrl or C: protect the stick with the ball, shuffle / stance without it        Stick check: F        Sticks up / screen: V",
             "Dash: Space (with the ball: push sideways = split dodge, back = roll dodge)",
             "Face-off: after the whistle, Space to stop the marker (mash if close), W A S D to aim        Fake: G        Switch hands: E",
-            "Pause: Esc or P" };
+            "Turn camera: Left / Right arrows        Pause: Esc or P" };
 
         public static string[] ControlLines { get { return Gamepad.current != null ? PadControls : KeyControls; } }
     }

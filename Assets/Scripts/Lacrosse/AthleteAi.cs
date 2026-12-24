@@ -59,7 +59,7 @@ namespace Crosse
             Vector3 toChecker = by.Pos - Pos;
             toChecker.y = 0f;
             float expo = toChecker.sqrMagnitude > 0.01f
-                ? Mathf.Clamp01((Vector3.Dot(toChecker.normalized, StickSide) + 1f) * 0.5f) // 0 = body side, 1 = stick side
+                ? Mathf.Clamp01((Vector3.Dot(toChecker.normalized, ExposedSide) + 1f) * 0.5f) // 0 = body side, 1 = stick side
                 : 0.5f;
             float c = (baseChance + 0.35f * expo) * by.checkMul;
             if (!isControlled) c *= Mathf.Lerp(1.25f, 0.7f, match.botSkill); // skilled bots protect the ball better
@@ -150,6 +150,7 @@ namespace Crosse
             float d = to.magnitude;
             if (d > 2.3f || d < 0.01f || Vector3.Dot(to / d, checkDir) < 0.25f) return;
 
+            if (h.ToeDragging) { MissedTheDrag(); return; }
             checkResolved = true;
             checkHit = true;
             // hacking at a man from behind is a gamble: it can be called a slash
@@ -168,6 +169,9 @@ namespace Crosse
             if (b.lastThrower != null && b.lastThrower.team == team) return;
             Vector3 bp = b.transform.position;
             if (bp.y < 0.9f || bp.y > 3.5f) return;
+            // a sidearm goes under a raised stick, and a jump shot goes over the man right in front of it
+            if (b.lastKind == Ball.ThrowKind.Shot && b.release == ShotRelease.Sidearm && bp.y < 1.5f) return;
+            if (b.lastKind == Ball.ThrowKind.Shot && b.release == ShotRelease.Jump && b.lastThrower != null && Vector3.Distance(b.lastThrower.Pos, Pos) < 3.5f) return;
             Vector3 flat = bp - Pos;
             flat.y = 0f;
             if (flat.magnitude > 1.5f) return;
@@ -445,6 +449,8 @@ namespace Crosse
                         Vector3 spot = hp + gd * gap;
                         // force: take away the inside shoulder so the only lane is toward the sideline
                         if (role.mode == TeamDefense.Mode.Force) spot += Vector3.right * (-role.forceX) * 1.1f;
+                        // the carrier has his body in the way: work round to the side his stick is on
+                        if (holder.ProtectingLong) spot = hp + (gd * 0.6f + holder.StickSide).normalized * 1.5f;
                         if (role.sliding) spot = hp + gd * 1.5f + new Vector3(-gd.z, 0f, gd.x) * (Pos.x >= hp.x ? 1.3f : -1.3f); // the slider comes from the side, not on top of his teammate
                         move = Arrive(Pos, spot);
                         if (toH.sqrMagnitude > 0.01f)
@@ -736,7 +742,7 @@ namespace Crosse
                 if (goalieReactAt <= 0f)
                 {
                     // a keeper needs a moment to read the shot, and never reads it perfectly. Bounce shots take longer to read.
-                    float bounceExtra = b.bounceShot ? 0.12f : 0f;
+                    float bounceExtra = (b.bounceShot ? 0.12f : 0f) + b.readDelay;
                     goalieReactAt = Time.time + Random.Range(0.2f, 0.42f) + bounceExtra;
                     float sk = 1f - match.botSkill;
                     goalieNoise = Random.Range(-1f, 1f) * (0.35f + sk * 0.7f);

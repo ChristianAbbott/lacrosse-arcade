@@ -11,6 +11,9 @@ namespace Crosse
     ///   L2 / Ctrl           : defensive stance (two hands, back-pedal and shuffle)
     ///   R1 / Triangle / F   : stick check
     ///   L1 / V / RMB        : sticks up (block high throws)
+    ///   L1 + right stick    : with the ball, stick moves (V + arrow keys): see AthleteMoves.cs
+    ///   L2 with the ball    : protect the stick
+    ///   Cross in a wind-up  : jump shot
     ///   Cross / Space       : dash
     ///   Circle              : switch player (without the ball); during a shot: cancel = fake (G)
     ///   Q / Tab             : switch player
@@ -111,6 +114,34 @@ namespace Crosse
             return k != null && k.vKey.isPressed;
         }
 
+        /// <summary>R3 (or E) with the modifier held: the between-the-legs shot.</summary>
+        public static bool TrickPressed()
+        {
+            var g = Gamepad.current;
+            if (g != null && g.rightStickButton.wasPressedThisFrame) return true;
+            var k = Keyboard.current;
+            return k != null && k.eKey.wasPressedThisFrame;
+        }
+
+        /// <summary>Keyboard stand-in for a flick of the right stick: an arrow key pressed this frame (zero if none).</summary>
+        public static Vector2 KeyFlick()
+        {
+            var k = Keyboard.current;
+            if (k == null) return Vector2.zero;
+            if (k.upArrowKey.wasPressedThisFrame) return Vector2.up;
+            if (k.downArrowKey.wasPressedThisFrame) return Vector2.down;
+            if (k.leftArrowKey.wasPressedThisFrame) return Vector2.left;
+            if (k.rightArrowKey.wasPressedThisFrame) return Vector2.right;
+            return Vector2.zero;
+        }
+
+        /// <summary>Keyboard only: hold Z while winding up for a sidearm (a pad pulls the right stick back to the stick side).</summary>
+        public static bool SidearmHeld()
+        {
+            var k = Keyboard.current;
+            return k != null && k.zKey.isPressed;
+        }
+
         /// <summary>
         /// Look-around: right stick left/right (-1..1), or the Left/Right arrow keys. The response starts gently (a small
         /// push turns slowly) and CameraRig eases in and out of the turn.
@@ -118,6 +149,7 @@ namespace Crosse
         /// </summary>
         public static float CameraTurn(bool hasBall)
         {
+            if (hasBall && ModifierHeld()) return 0f; // L1 with the ball: the right stick is handling the stick
             float v = 0f;
             var g = Gamepad.current;
             if (g != null)
