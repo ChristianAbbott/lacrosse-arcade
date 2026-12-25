@@ -35,6 +35,7 @@ namespace Crosse
 
             var b = go.AddComponent<Ball>();
             b.skin = skin.transform;
+            skin.AddComponent<BallSkinFollow>().ball = b;
             b.col = go.GetComponent<SphereCollider>();
             b.rb = go.AddComponent<Rigidbody>();
             b.rb.mass = 0.2f;
@@ -111,6 +112,11 @@ namespace Crosse
                 }
                 transform.position = holder.pocket.position + off;
             }
+        }
+
+        /// <summary>Run by BallSkinFollow after everything that moves a carried ball (a tumbling body does, late).</summary>
+        public void DrawSkin()
+        {
             if (skin == null) return;
             float left = holder != null ? 0f : Mathf.Clamp01(1f - (Time.time - flowAt) / FlowSecs);
             drawnAt = transform.position + flowOff * (left * left);
@@ -218,6 +224,18 @@ namespace Crosse
             MoveTo(position);
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
+        }
+    }
+
+    /// <summary>Draws the ball you see once everything else has had its say about where the ball is.</summary>
+    [DefaultExecutionOrder(2500)]
+    public class BallSkinFollow : MonoBehaviour
+    {
+        public Ball ball;
+
+        void LateUpdate()
+        {
+            if (ball != null) ball.DrawSkin();
         }
     }
 }
