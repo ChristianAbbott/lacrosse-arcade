@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Arcing pass, dead balls and cuts
+- The lob now arcs: about 4 to 4.5 m high instead of about 3 m. It is easier to get (R2 up to three quarters) and L1 + any pass button always lobs.
+- On a whistle the team without the ball hustles back and picks up its men goal-side, instead of standing still.
+- The bot with the ball passes to you when you stand open. A bot that finds you cuts on through, and off-ball bots take turns cutting in front of or behind the cage. A carrier with nothing on moves the ball after about 3 s.
+- Tested in Unity 6000.7 in a separate copy with bot games, forced lobs (8 of 10 caught by the target) and a forced out of bounds. Not yet played with a controller.
+
 ## 2026-12-25 · Ball, stick and sprint feel
 - The stick and the ball have a small cel shade that matches the players: three light steps, a hard glint and a dark outline. The strings have no outline. Your gear colours still apply.
 - The ball stretches with its speed, squashes on a catch, a bounce or a hit, and rides a little loose in the pocket (3 cm at most).
