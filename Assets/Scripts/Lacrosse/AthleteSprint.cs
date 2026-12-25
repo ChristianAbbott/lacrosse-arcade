@@ -42,6 +42,18 @@ namespace Crosse
             }
         }
 
+        const float PaceSpread = 0.05f, PaceDrift = 0.04f; // how different two bots' running speeds are, and how much one man's comes and goes
+        float paceSeed = -1f;
+
+        /// <summary>No two bots run back at the same speed. You, the goalies, the man with the ball, the shuffle and a sprint keep the full pace.</summary>
+        float BotPace()
+        {
+            if (paceSeed < 0f) paceSeed = Random.Range(1f, 900f);
+            if (isControlled || isGoalie || HasBall || stance || Sprinting) return 1f;
+            float own = Mathf.Repeat(paceSeed * 7.31f, 1f), drift = Mathf.PerlinNoise(paceSeed, Time.time * 0.35f);
+            return 1f - PaceSpread * own - PaceDrift * Mathf.Clamp01(drift);
+        }
+
         /// <summary>Every frame of live play, after this player has decided what he wants.</summary>
         void UpdateSprint(Vector3 desired, float dt)
         {

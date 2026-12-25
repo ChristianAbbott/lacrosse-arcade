@@ -8,6 +8,7 @@ namespace Crosse
     ///   1 BEHIND PLAYER  : low over-the-shoulder camera behind the player you control.
     /// A solo game always uses a third view, SOLO: the behind-player camera moved in close.
     /// In every view the right stick turns the camera, it stays where you leave it, and movement is relative to the view.
+    /// While you shuffle with the ball the view leans a little toward the cage, and leans back when you stop.
     /// </summary>
     public class CameraRig : MonoBehaviour
     {
@@ -26,12 +27,18 @@ namespace Crosse
         Vector3 focusVel;
         float yaw;               // camera heading, changed only by the player (0 = looking at the goal you attack)
         float turnSpeed, turnAccel; // eased look-around, degrees per second
+        // ---- the lean toward the cage while the carrier shuffles (see TUNING.md)
+        const float CageShare = 0.4f;                       // how much of the way round to the cage
+        const float CageLeanBehind = 16f, CageLeanWide = 7f; // and never more than this many degrees, in each view
+        const float CageSlide = 1.5f;                       // m: the high view also slides this far toward the cage
+        const float CageLeanSecs = 0.45f;                   // how slowly it comes and goes
+        float lean, leanVel, cageShown, cageShownVel;
         float shakeUntil;
         float shakeMag;
 
         /// <summary>Camera heading in degrees (0 = looking down +Z).</summary>
         public bool Behind { get { return mode != ModeBroadcast; } }
-        public float Yaw { get { return yaw; } }
+        public float Yaw { get { return yaw + lean; } }
 
         /// <summary>Turns a stick / WASD input (x = right, y = up the screen) into a world direction for the current view.</summary>
         public Vector3 ToWorld(Vector2 m)
@@ -76,7 +83,7 @@ namespace Crosse
         {
             if (match == null || match.ball == null || match.Replaying) return; // a replay has its own camera
             if (match.controlled == null) { if (!LacrosseMatch.Sim) return; Broadcast(); return; } // bot-vs-bot: nobody to follow, so follow the ball
-            if (match.Loading) { focusVel = Vector3.zero; turnSpeed = turnAccel = 0f; } else LookAround();
+            if (match.Loading) { focusVel = Vector3.zero; turnSpeed = turnAccel = lean = leanVel = cageShown = cageShownVel = 0f; } else { LookAround(); LeanToCage(); }
             if (mode == ModeSolo) Solo(); else if (mode == ModeBehind) BehindPlayer(8.5f, 5.4f, 7f, 1.0f); else Broadcast();
             if (Time.time < shakeUntil && Time.timeScale > 0f)
                 transform.position += Random.insideUnitSphere * shakeMag * ((shakeUntil - Time.time) / 0.4f);
@@ -96,11 +103,31 @@ namespace Crosse
             yaw = Mathf.Repeat(yaw + turnSpeed * Time.deltaTime, 360f);
         }
 
+        // A hint of where he will want to go, not a lock: the right stick still turns the view, and what it set comes back after.
+        void LeanToCage()
+        {
+            if (Time.deltaTime <= 0f) return;
+            Athlete p = match.controlled;
+            float want = 0f, show = 0f;
+            if (p.Protecting)
+            {
+                Vector3 to = match.GoalPos(1 - p.team) - p.Pos;
+                float off = Mathf.DeltaAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+                show = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(90f, 150f, Mathf.Abs(off))); // looking away from it: leave the view alone
+                show *= Mathf.InverseLerp(2f, 5f, new Vector2(to.x, to.z).magnitude);                // on top of it the way there swings about
+                float most = Behind ? CageLeanBehind : CageLeanWide;
+                want = Mathf.Clamp(off * CageShare, -most, most) * show;
+            }
+            lean = Mathf.SmoothDamp(lean, want, ref leanVel, CageLeanSecs);
+            cageShown = Mathf.SmoothDamp(cageShown, show, ref cageShownVel, CageLeanSecs);
+        }
+
         void Broadcast()
         {
-            Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            Vector3 fwd = Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward;
             Vector3 f = match.controlled != null ? Vector3.Lerp(match.controlled.Pos, match.ball.transform.position, 0.3f) : match.ball.transform.position;
             f += fwd * 3f;
+            if (match.controlled != null) f += Vector3.ClampMagnitude(match.GoalPos(1 - match.controlled.team) - match.controlled.Pos, CageSlide) * cageShown;
             f.x = Mathf.Clamp(f.x, -7f, 7f);
             f.z = Mathf.Clamp(f.z, -24f, 24f);
             f.y = 0f;
@@ -123,7 +150,7 @@ namespace Crosse
         {
             pp.y = 0f;
             focus = match.Loading ? pp : Vector3.SmoothDamp(focus, pp, ref focusVel, lag);
-            Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            Vector3 fwd = Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward;
             // no clamping to the field edges: clamping one axis would twist the view near the lines
             transform.position = focus - fwd * back + Vector3.up * up;
             transform.LookAt(focus + fwd * ahead + Vector3.up * lookUp);

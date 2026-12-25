@@ -96,12 +96,13 @@ namespace Crosse
         }
 
         const float FlowSecs = 0.12f; // how long the ball you see takes to catch up with a release
+        const float CatchFlowMost = 0.18f, CatchFlowLeast = 0.05f; // the same for a catch: a hard one is in the pocket sooner
         Transform skin;
         /// <summary>The ball you see (the real one has no renderer).</summary>
         public Transform Skin { get { return skin; } }
         BallFeel feel;                // its stretch, squash and wind trail
         Vector3 flowOff, drawnAt;     // drawnAt = where the ball you see was last frame
-        float flowAt = -9f;
+        float flowAt = -9f, flowFor = FlowSecs;
         bool shownAt;                 // the ball you see is held at a spot (under the sticks of a face-off)
         Vector3 showSpot;
 
@@ -129,9 +130,23 @@ namespace Crosse
         {
             if (skin == null) return;
             if (shownAt && holder == null) { drawnAt = showSpot; feel.Draw(this, drawnAt, true); return; }
-            float left = holder != null ? 0f : Mathf.Clamp01(1f - (Time.time - flowAt) / FlowSecs);
+            if (caughtNow) { caughtNow = false; FlowIn(); }
+            float left = Mathf.Clamp01(1f - (Time.time - flowAt) / flowFor);
             drawnAt = transform.position + flowOff * (left * left);
             feel.Draw(this, drawnAt, false);
+        }
+
+        bool caughtNow;
+        float caughtSpeed;
+
+        // A catch reaches farther than the pocket itself: the ball you see travels the rest of the way in instead of jumping.
+        void FlowIn()
+        {
+            flowOff = drawnAt - transform.position;
+            float far = flowOff.magnitude;
+            if (far > 3f) { flowAt = -9f; return; } // handed over by a whistle, not caught
+            flowFor = Mathf.Clamp(2f * far / Mathf.Max(caughtSpeed, 1f), CatchFlowLeast, CatchFlowMost);
+            flowAt = Time.time - Mathf.Min(Time.deltaTime, 0.5f * flowFor); // it was already moving this frame
         }
 
         void OnDestroy()
@@ -173,6 +188,8 @@ namespace Crosse
 
         public void Pickup(Athlete a)
         {
+            caughtNow = true;
+            caughtSpeed = rb.isKinematic ? 0f : rb.linearVelocity.magnitude;
             if (!rb.isKinematic) feel.Squash(rb.linearVelocity); // it gives as it lands in the pocket
             holder = a;
             shownAt = false;
@@ -217,9 +234,9 @@ namespace Crosse
         public void MoveTo(Vector3 position)
         {
             // moved out of a stick to its release spot: the one you see starts where it was in the pocket
-            if (holder != null || shownAt) { flowOff = drawnAt - position; flowAt = Time.time; } // the body's own pose can lag the pocket
+            if (holder != null || shownAt) { flowOff = drawnAt - position; flowAt = Time.time; flowFor = FlowSecs; } // the body's own pose can lag the pocket
             else flowAt = -9f;
-            shownAt = false;
+            shownAt = caughtNow = false;
             rb.interpolation = RigidbodyInterpolation.None;
             rb.position = position;
             transform.position = position;

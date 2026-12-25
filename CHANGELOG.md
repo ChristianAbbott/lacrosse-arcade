@@ -2,6 +2,16 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Smoother movement, cradle, camera and goalie
+- Shuffling backwards with the ball keeps the normal cradle going. It used to freeze, because the cradle kept time with a stride that stands still in a back-pedal.
+- While you shuffle with the ball the camera leans gently toward the cage: up to 16 degrees behind the player, 7 in the wide view. You face that way a little too in the behind-player view. The right stick still turns the camera, and the view you set comes back when you let go of L2. No lean when you are looking away from the cage.
+- Everyone runs his own way: stride, lean, shoulder swing, bounce and first foot differ from player to player and drift a little, and players without the ball glance at it as they run. Bots without the ball run up to 9% slower than full pace, each by a different amount; sprints, the shuffle and the ball carrier are not slowed.
+- Turning is a hair slower: 540 degrees a second standing (was 650) and 310 at full speed (was 360). The body itself never comes round faster than 420, except on shots, throws and dodges. Nobody winds right round when the other way is nearly as short, and a bot that starts running laps around his spot shortens his steps and turns onto it.
+- The goalie's stick gathers speed and slows into its spot, his lean and drop ease in and out, he turns more softly, and he glides between spots instead of stopping and starting. He reads shots a touch sooner (0.19 to 0.39 s, was 0.2 to 0.42) to make up for the softer stick.
+- A caught ball travels into the pocket instead of jumping there, for goalies and field players, and the goalie's stick goes to meet it. Looks only: what counts as a catch is unchanged.
+- Tested in Unity 6000.7 in a separate copy, before against after: bot games had about 28 full circles in 150 s (45 before), the fastest usual body turn is 420 degrees a second (about 1230 before) and players fall into step less. The biggest step the ball takes in one frame after a goalie catch is 0.29 m on average (0.72 before). Over 1200 test shots the goalie caught 910 and let in 225 (931 and 204 before), so he is a shade easier to beat. The cradle never stops in the shuffle, the camera lean works in the wide, behind-player and solo views, and solo with replays ran as before. The only Console error was the known one from the Unity editor's own search. Not yet played by hand.
+- New file: RunStyle.cs. The V7 running clips are unchanged.
+
 ## 2026-12-25 · Solo play and slow-mo replays
 - PLAY AS on the Play Now and Season screens: the team (as before) or one player. Solo locks you to your own player for the whole game with a closer camera behind him. Circle and passes never switch you. While you sit out a penalty the camera follows the ball and the bots take any face-off.
 - Goals and penalties are shown again in slow motion from the side while everyone waits, for 4 to 5 seconds. Clocks stand still. Cross skips it, and SLOW-MO REPLAYS in Settings turns them off.

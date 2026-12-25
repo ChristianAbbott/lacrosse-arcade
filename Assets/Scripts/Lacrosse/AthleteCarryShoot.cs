@@ -21,6 +21,7 @@ namespace Crosse
         const float LookAfterShot = 0.35f;               // the chest stays on the cage this long after the ball is gone
         const float BottomGrip = 0.287f, ClearOfBody = 0.3f; // m: middle of the shaft to the bottom hand; and how near his middle it may pass
         const float CrowdedSecs = 0.14f;                 // easing back after a shot let go with a defender in the way
+        const float ShuffleCradle = 1.75f;               // cradles a second in the shuffle, whichever way his feet are going
         const float SnapDelay = 0.07f;                   // the beat between a quick shot being fired and the ball leaving
 
         CarryShootV41 carryShoot;
@@ -34,6 +35,7 @@ namespace Crosse
         bool shotFollows, shotWasQuick;
         float v41ReleaseAt = -9f;
         Vector3 shotLook = Vector3.forward;
+        float cradleStep, feetStep;    // where the cradle is in its swing, and the feet it keeps time with
         float level;                   // 1 = the stick is posed in the level frame the clips were made in, 0 = on the leaning body
         Vector3 enterC, enterD = Vector3.up;
         float enterRoll, enterAt = -9f, enterSecs = 0.14f, leftV41At = -9f;
@@ -155,7 +157,7 @@ namespace Crosse
             mix.plant = shotIn <= dt * 8f ? set : Mathf.MoveTowards(mix.plant, set, dt / 0.15f);
             mix.shotFrame = shotFrame;
             mix.idleTime = idleClock;
-            mix.step = carryShoot.Step;
+            mix.step = CradleStep(dt, speed);
             mix.hand = handT;
 
             v41On = shooting || carrying;
@@ -167,6 +169,23 @@ namespace Crosse
             if (!was) EnterPose(dt, aimT0 >= 0f ? Mathf.Min(0.14f, Mathf.Max(0.02f, aimSecs * 0.7f)) : 0.14f);
             TakeV41Pose(EnteredPose);
             return true;
+        }
+
+        /// <summary>The cradle keeps time with the feet. The stride stands still in a back-pedal, so in the shuffle the stick
+        /// keeps its own time instead, and finds the feet again once he runs.</summary>
+        float CradleStep(float dt, float speed)
+        {
+            float feet = Mathf.Repeat(carryShoot.Step - feetStep, 1f);
+            feetStep = carryShoot.Step;
+            if (feet > 0.5f) feet = 0f; // his feet started over
+            if (stance && HasBall && speed > 0.3f) feet = ShuffleCradle * dt;
+            else
+            {
+                float off = Mathf.Repeat(feetStep - (cradleStep + feet) + 0.5f, 1f) - 0.5f;
+                feet += Mathf.Clamp(off, -0.6f * dt, 1.2f * dt);
+            }
+            cradleStep = Mathf.Repeat(cradleStep + feet, 1f);
+            return cradleStep;
         }
 
         /// <summary>Authored poses take over from wherever the stick is now, over this many seconds.</summary>

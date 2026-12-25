@@ -73,6 +73,7 @@ Chosen in the main menu (CAMERA item, saved between sessions).
 - **Behind player:** low camera behind the player you control.
 - **Solo:** the behind-player camera moved in close. A solo game always uses it.
 Look around: right stick left/right (Left/Right arrows) turns either view, and it stays where you leave it. The left stick moves relative to the view, so you can drift one way while watching the other. With the ball, only a mostly sideways push turns the camera (pull back / push forward is the shot).
+While you shuffle with the ball (L2) the view leans a little toward the cage, a hint of where you will dodge and not a lock. It leans back when you let go.
 
 ## Player switching
 You switch only when you choose to (Circle without the ball, Q / Tab), unless "After you pass" is set to follow the ball. It never jumps to a teammate who is closer to the ball.

@@ -424,7 +424,7 @@ namespace Crosse
                 if (isGoalie)
                 {
                     // goalie: feet about shoulder width, slight knee bend, on the balls of the feet
-                    float stepL = Mathf.Max(0f, -saveSide), stepR = Mathf.Max(0f, saveSide);
+                    float stepL = Mathf.Max(0f, -shownSide), stepR = Mathf.Max(0f, shownSide);
                     legL.localRotation = Quaternion.Euler(swing * 0.5f, 0f, -3f - 28f * stepL);
                     legR.localRotation = Quaternion.Euler(-swing * 0.5f, 0f, 3f + 28f * stepR);
                 }
@@ -518,9 +518,32 @@ namespace Crosse
         }
 
         // ---- movement tuning (see TUNING.md)
-        const float TurnRateStill = 650f, TurnRateRunning = 360f; // degrees per second: a half turn at full speed takes about 0.4 s
+        const float TurnRateStill = 540f, TurnRateRunning = 310f; // degrees per second: a half turn at full speed takes about 0.5 s
+        const float BodyTurn = 420f, KeeperTurn = 300f;           // the fastest the body itself comes round (shots, throws and dodges are not held back)
         const float TurnSpeedKept = 0.55f;                        // share of speed he still drives for while facing the wrong way
         const float RunAccel = 32f, CutAccel = 50f;               // m/s per second: lined up, and in a hard cut
+
+        /// <summary>Nobody spins like a top: after turning one way, a big turn back unwinds instead of completing the circle.</summary>
+        struct Wind
+        {
+            const float Most = 250f, Forget = 1.2f; // degrees one way before he unwinds, and seconds to forget them
+            float wound;
+
+            /// <summary>The way to turn: the short one, unless that would take him right round and the long one is nearly as short.</summary>
+            public float Way(float angle, float longWay)
+            {
+                return Mathf.Abs(angle) > longWay && Mathf.Abs(wound + angle) > Most && wound * angle > 0f ? angle - 360f * Mathf.Sign(angle) : angle;
+            }
+
+            public void Turned(float by, float dt) { wound = wound * Mathf.Exp(-dt / Forget) + by; }
+
+            /// <summary>0 = running normally, 1 = going round and round.</summary>
+            public float Circling { get { return Mathf.InverseLerp(170f, 300f, Mathf.Abs(wound)); } }
+        }
+
+        const float CircleSlow = 0.65f;
+        Wind headWind, bodyWind;
+        float LongWay { get { return isControlled ? 165f : 125f; } } // only a turn at least this big may go the other way round
 
         void Locomote(Vector3 desired, float dt)
         {
@@ -541,10 +564,10 @@ namespace Crosse
                 if (HasBall) speed *= Protecting ? 0.8f : 0.9f; // shuffling with the ball is slower than carrying it
                 accel = 50f;
             }
-            else if (isGoalie) accel = 45f * GoalieFooting(desired);
+            else if (isGoalie) accel = (goalieStickActive ? 45f : 20f) * GoalieFooting(desired); // no shot on its way: he glides into place
             if (sticksUp) speed *= 0.8f;
             if (screening) speed *= 0.25f; // planted: a screen is a wall, not a runner
-            speed *= runMul * (stance ? stanceMul : 1f) * SprintMul;
+            speed *= runMul * (stance ? stanceMul : 1f) * SprintMul * BotPace();
             Vector3 screenPush = Vector3.zero;
             if (!isGoalie)
             {
@@ -579,10 +602,15 @@ namespace Crosse
                     Vector3 dn = desired.normalized;
                     float spd = new Vector3(velocity.x, 0f, velocity.z).magnitude;
                     float turnRate = Mathf.Lerp(TurnRateStill, TurnRateRunning, Mathf.Clamp01(spd / 7f)); // degrees per second
-                    heading = Vector3.RotateTowards(heading, dn, turnRate * Mathf.Deg2Rad * dt, 0f);
+                    float way = headWind.Way(Vector3.SignedAngle(heading, dn, Vector3.up), LongWay);
+                    float turned = Mathf.Clamp(way, -turnRate * dt, turnRate * dt);
+                    heading = Mathf.Abs(way) <= turnRate * dt ? dn : Quaternion.AngleAxis(turned, Vector3.up) * heading;
+                    headWind.Turned(turned, dt);
                     float align = Mathf.Clamp01(Vector3.Dot(heading, dn));
                     target = heading * speed * mag * Mathf.Lerp(TurnSpeedKept, 1f, align);
                     accel = Mathf.Lerp(CutAccel, RunAccel, align); // the feet bite harder the sharper he is cutting
+                    // a bot whose spot is inside his turning circle would run laps around it: he shortens his steps and turns onto it
+                    if (!isControlled) target *= 1f - CircleSlow * headWind.Circling;
                 }
                 else target = Vector3.zero;
             }
@@ -626,7 +654,17 @@ namespace Crosse
             float turn = 1f - Mathf.Exp(-18f * dt);
             // square to the cage by the time the ball leaves, however far round he had to come
             if (v41Shooting && HasBall && (pendingThrow || shotPhase == ShotPhase.Aiming)) turn = Mathf.Max(turn, dt / (ShotLeavesIn + dt));
-            yawRot = Quaternion.Slerp(yawRot, t, turn);
+            Quaternion eased = Quaternion.Slerp(yawRot, t, isGoalie ? 1f - Mathf.Exp(-10f * dt) : turn);
+            bool free = Swinging || pendingThrow || shotPhase != ShotPhase.None || Dashing || Spinning || Time.time - v41ReleaseAt < LookAfterShot || match.phase != LacrosseMatch.Phase.Playing;
+            float had = yawRot.eulerAngles.y;
+            if (isGoalie) yawRot = free || goalieStickActive ? Quaternion.Slerp(yawRot, t, turn) : Quaternion.RotateTowards(yawRot, eased, KeeperTurn * dt);
+            else if (free) yawRot = eased;
+            else
+            {
+                float way = bodyWind.Way(Mathf.DeltaAngle(had, t.eulerAngles.y), LongWay) * turn;
+                yawRot = Quaternion.Euler(0f, had + Mathf.Clamp(way, -BodyTurn * dt, BodyTurn * dt), 0f);
+            }
+            bodyWind.Turned(Mathf.DeltaAngle(had, yawRot.eulerAngles.y), dt);
 
             // fall over (fast) when knocked down, get back up (slower) afterwards
             float target = Time.time < knockdownUntil && !tumble.Active ? 1f : 0f; // (the loose body does it when there is one)
@@ -643,13 +681,14 @@ namespace Crosse
             Quaternion lean = Quaternion.AngleAxis(16f * stanceT + runLean, Vector3.right); // crouch forward in the stance
             Quaternion twist = Quaternion.AngleAxis(-14f * cock * (handT >= 0f ? 1f : -1f), Vector3.up); // rotate the body into the throw
             Quaternion spin = Spinning ? Quaternion.AngleAxis(360f * spinSign * Mathf.Clamp01((Time.time - spinFrom) / SpinSecs), Vector3.up) : Quaternion.identity;
-            Quaternion reach = Quaternion.AngleAxis(-15f * saveSide, Vector3.forward);
+            if (isGoalie) EaseSaveBody(dt);
+            Quaternion reach = Quaternion.AngleAxis(-15f * shownSide, Vector3.forward);
             bool plainDraw = drawSet && !FaceoffArt; // the authored clips bring their own crouch
             if (plainDraw) lean = Quaternion.AngleAxis(34f, Vector3.right);
             // shoulders: round with a face dodge, and into the defender while protecting
             Quaternion shoulders = Quaternion.AngleAxis(ProtectTurn(dt) - FaceTurn * FaceSweep * (handT >= 0f ? 1f : -1f), Vector3.up);
             facingRoot.rotation = fall * ReelTilt() * yawRot * shoulders * spin * reach * twist * lean;
-            float drop = plainDraw ? 0.28f : 0.3f * Mathf.Max(0f, saveLow) - 0.1f * Mathf.Max(0f, -saveLow);
+            float drop = plainDraw ? 0.28f : 0.3f * Mathf.Max(0f, shownLow) - 0.1f * Mathf.Max(0f, -shownLow);
             facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance
             if (draw != DrawState.Off) { TurnDraw(); PresentFaceoff(); }
             if (level > 0f) ApplyStick(); // the body has moved under a stick that is posed level

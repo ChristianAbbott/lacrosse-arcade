@@ -386,6 +386,7 @@ namespace Crosse
                 SimStats.ShotEnded();
                 if (!isGoalie && b.lastKind != Ball.ThrowKind.Pass && b.transform.position.y < 0.9f) statGroundBalls++;
                 receivedFrom = b.lastKind == Ball.ThrowKind.Pass ? b.lastThrower : null;
+                if (isGoalie) catchSpot = b.transform.position;
                 b.Pickup(this);
                 match.ClearAward();
                 pickupTime = Time.time;

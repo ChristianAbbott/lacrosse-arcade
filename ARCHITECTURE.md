@@ -43,6 +43,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `AthleteCrowd` | Double teams: who is on the carrier, the extra strip chance and the ball squeezed loose |
 | `CheckFx` | The star, tick and sounds when a stick check connects |
 | `AthleteSprint` | Sprint, stamina and the gassed marker |
+| `RunStyle` | One player's own way of running (stride, lean, shoulders, bounce, looks for the ball), read by `FieldPlayerLocomotion`. Looks only |
 | `AthleteCarryShoot` | Picks the V4.1 carry and the frame of a shot, poses the stick, sets where an overhand shot leaves from, and submits it all to `CarryShootV41` for the body |
 | `AthleteDefense` | Defense for a field player: which check a flick or R1 throws, and handing the defender's pose to the stick and the body |
 | `DefensePoser` | Picks and blends the Defender V1 clips from what the defender is doing (stance, steps, drop step, stick up, check). Plain class, no Unity objects |

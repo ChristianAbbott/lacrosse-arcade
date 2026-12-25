@@ -22,13 +22,18 @@ namespace Crosse
         const float MomentumCost = 0.3f;        // extra for feet still sliding the wrong way
         const float DriveBuild = 1.6f;          // how fast he gets that speed back once he is moving (share per second)
         const float FootingCost = 0.5f;         // foot acceleration lost when pushing back off a full lunge
-        const float GuardReturn = 4f, StickReach = 11f; // stick speed back to the guard, and to a shot (m/s)
+        const float GuardReturn = 4f, StickReach = 13f; // stick speed back to the guard, and to a shot (m/s)
 
         const float BounceDropSoonest = 0.22f, BounceDropLatest = 0.26f; // seconds after a bounce shot is let go before the stick starts down to the grass, picked per shot
         const float BounceReadExtra = 0.12f;    // extra seconds before he reads which side it comes up on
 
         // which save shows, by the height the shot crosses him (metres)
         const float LowSaveHeight = 0.75f, HighSaveHeight = 1.45f, FiveHoleHeight = 1.1f;
+
+        const float ReachIn = 0.05f, ReachOut = 0.02f;  // s: the stick gathers speed, and slows into the spot, over about this long
+        const float CatchReach = 0.16f;         // s: after a catch the stick goes on to meet the ball this long, then gives
+        const float StandEase = 0.16f;          // s: how softly his spot in the goal moves with the ball
+        const float PipeFrom = 54f, PipeFull = 68f; // degrees off the middle: from playing the angle to hugging the pipe
 
         const float SaveTurn = 45f;             // how far he may turn from square toward a save (degrees)
 
@@ -103,6 +108,10 @@ namespace Crosse
         Vector3 gOff;                           // the pocket's reach away from the guard
         Vector3 gHands = GuardHands;            // where his hands hold the stick
         float gSwing, gTilt;                    // the shaft: degrees round from straight up (+ = down the stick side), and tipped forward
+        float gSpeed;                           // how fast the pocket is going (m/s)
+        Vector3 catchSpot;                      // where the ball was when he caught it
+        Vector3 standAt, standVel; bool standSet; // his spot in the goal, eased
+        float shownSide, shownLow, shownSideVel, shownLowVel; // the lean and drop you see
         bool guardLost = true;                  // the stick was somewhere else (a clear, a restart): pick it up from there
 
         /// <summary>
@@ -125,11 +134,13 @@ namespace Crosse
 
             Vector3 hands = guard, want = Vector3.zero;
             float swing = 0f, tilt = 0f;
-            if (goalieStickActive)
+            bool meeting = !goalieStickActive && HasBall && Time.time - pickupTime < CatchReach;
+            if (goalieStickActive || meeting)
             {
-                Vector3 pocketAt = Mirror(facingRoot.InverseTransformPoint(goalieStickTarget), sgn);
+                Vector3 spot = goalieStickActive ? goalieStickTarget : catchSpot;
+                Vector3 pocketAt = Mirror(facingRoot.InverseTransformPoint(spot), sgn);
                 want = Mirror(pocketAt - guardPocket, sgn);
-                AimStick(pocketAt, goalieStickTarget.y, out hands, out swing, out tilt);
+                AimStick(pocketAt, spot.y, out hands, out swing, out tilt);
             }
             float before = (want - gOff).magnitude;
             ReachStick(want, dt);
@@ -169,6 +180,7 @@ namespace Crosse
         /// <summary>Move the stick's reach toward the save (or back to the guard). Full speed unless he is fighting his last save.</summary>
         void ReachStick(Vector3 wantOff, float dt)
         {
+            if (dt <= 0f) return;
             float speed;
             if (goalieStickActive)
             {
@@ -182,7 +194,29 @@ namespace Crosse
                 speed = StickReach * Mathf.Clamp(1f - lost, 0.15f, 1f);
             }
             else speed = GuardReturn * (1f - 0.65f * Mathf.Max(lowSave.Now, Mathf.Abs(sideSave.Now))); // the stick comes up with the body
-            gOff = Vector3.MoveTowards(gOff, wantOff, speed * dt);
+            // gather speed and slow into the spot instead of starting and stopping dead
+            float left = (wantOff - gOff).magnitude, before = gSpeed;
+            gSpeed = Mathf.Min(speed, gSpeed + StickReach / ReachIn * dt);
+            float step = Mathf.Min(0.5f * (Mathf.Min(before, gSpeed) + gSpeed) * dt, left * (1f - Mathf.Exp(-dt / (goalieStickActive ? ReachOut : 0.12f))));
+            gSpeed = step / dt;
+            gOff = Vector3.MoveTowards(gOff, wantOff, step);
+        }
+
+        /// <summary>The lean and drop you see follow the save without starting and stopping dead.</summary>
+        void EaseSaveBody(float dt)
+        {
+            if (dt <= 0f) return;
+            float secs = goalieStickActive ? 0.03f : 0.12f;
+            shownSide = Mathf.SmoothDamp(shownSide, saveSide, ref shownSideVel, secs, Mathf.Infinity, dt);
+            shownLow = Mathf.SmoothDamp(shownLow, saveLow, ref shownLowVel, secs, Mathf.Infinity, dt);
+        }
+
+        /// <summary>His spot moves softly with the ball, so a pass across does not send him off in jerks.</summary>
+        Vector3 EaseStand(Vector3 want)
+        {
+            if (!standSet || (standAt - want).sqrMagnitude > 16f) { standSet = true; standAt = want; standVel = Vector3.zero; }
+            standAt = Vector3.SmoothDamp(standAt, want, ref standVel, StandEase);
+            return standAt;
         }
 
         /// <summary>1 = sure feet. Less while he pushes back against his last lunge.</summary>
@@ -285,6 +319,8 @@ namespace Crosse
             saveOpen = saveTouched = false;
             goalieStickActive = false;
             goalieReactAt = 0f;
+            standSet = false;
+            gSpeed = 0f;
             saveSide = saveLow = 0f;
             if (saveArt != null) saveArt.Cancel();
         }

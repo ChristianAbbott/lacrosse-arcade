@@ -1152,7 +1152,7 @@ namespace Crosse
                 {
                     // a keeper needs a moment to read the shot, and never reads it perfectly. Bounce shots take longer to read.
                     float bounceExtra = (b.bounceShot ? BounceReadExtra : 0f) + b.readDelay;
-                    goalieReactAt = Time.time + Random.Range(0.2f, 0.42f) + bounceExtra;
+                    goalieReactAt = Time.time + Random.Range(0.19f, 0.39f) + bounceExtra;
                     goalieDropAt = Time.time + Random.Range(BounceDropSoonest, BounceDropLatest) + b.readDelay;
                     float sk = 1f - match.botSkill;
                     goalieNoise = Random.Range(-1f, 1f) * (0.35f + sk * 0.7f);
@@ -1223,15 +1223,14 @@ namespace Crosse
             float latB = ballLocal.x;
             float ballDist = new Vector2(ballLocal.x, ballLocal.z).magnitude;
             float angle = Mathf.Atan2(Mathf.Abs(latB), Mathf.Max(0.01f, fwdB)) * Mathf.Rad2Deg;
-            Vector3 stand;
-            if (fwdB < 2.5f || angle > 62f)
-                stand = gc + inward * 0.7f + Vector3.right * Mathf.Sign(latB == 0f ? 1f : latB) * (FieldBuilder.GoalHalfW - 0.4f);
-            else
-            {
-                float outD = Mathf.Lerp(0.9f, 2.0f, Mathf.Clamp01(1f - ballDist / 20f));
-                stand = gc + dir * outD;
-            }
-            return Arrive(Pos, stand);
+            Vector3 pipe = gc + inward * 0.7f + Vector3.right * Mathf.Sign(latB == 0f ? 1f : latB) * (FieldBuilder.GoalHalfW - 0.4f);
+            float outD = Mathf.Lerp(0.9f, 2.0f, Mathf.Clamp01(1f - ballDist / 20f));
+            float hug = Mathf.Max(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(PipeFrom, PipeFull, angle)), Mathf.InverseLerp(3.5f, 2f, fwdB));
+            Vector3 stand = Vector3.Lerp(gc + dir * outD, pipe, hug);
+            if (goalieStickActive) { standSet = false; return Arrive(Pos, stand); } // going for a shot: straight there
+            Vector3 step = EaseStand(stand) - Pos;
+            step.y = 0f;
+            return Vector3.ClampMagnitude(step / 1.2f, 1f) * Mathf.InverseLerp(0.03f, 0.15f, step.magnitude); // eases into the spot, no stop and go
         }
 
         /// <summary>Crease rule: field players may not enter either crease. The goalie must stay in his own.</summary>

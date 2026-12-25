@@ -23,7 +23,13 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 |---|---|---|---|
 | Run speed (with ball, goalie, without ball) | `Athlete.cs` | `speed = HasBall ?` | 6.6, 6.2, 7.8 |
 | Shuffle speed (back, side, forward) | `Athlete.cs` | `speed = fd <` | 5.0, 5.9, 7.8 |
-| How fast you turn (standing, at full speed) | `Athlete.cs` | `turnRate = Mathf.Lerp` | 520, 210 degrees per second |
+| How fast you turn (standing, at full speed) | `Athlete.cs` | `TurnRateStill =` | 540, 310 degrees per second |
+| The fastest the body comes round, field player and goalie (not on shots, throws, dodges) | `Athlete.cs` | `BodyTurn =` | 420, 300 degrees per second |
+| How much a bot slows when he is going round in circles | `Athlete.cs` | `CircleSlow =` | up to 65% |
+| How much slower than full pace bots without the ball run (each man's own, and what comes and goes) | `AthleteSprint.cs` | `PaceSpread =` | up to 5%, up to 4% |
+| Camera lean toward the cage in the ball carrier's shuffle (behind, wide view) | `CameraRig.cs` | `CageLeanBehind =` | 16, 7 degrees at most |
+| How much of the way to the cage it leans, and how slowly | `CameraRig.cs` | `CageShare =`, `CageLeanSecs =` | 0.4, 0.45 s |
+| Cradles a second in the shuffle | `AthleteCarryShoot.cs` | `ShuffleCradle =` | 1.75 |
 | Time between dashes | `AthleteActions.cs` | `dashReadyAt = Time.time + 1.5f` | 1.5 s |
 | Solo camera: how far back, how high, how far ahead it looks | `CameraRig.cs` | `BehindPlayer(5.6f` | 5.6, 3.2, 6 m (behind-player view: 8.5, 5.4, 7) |
 | Camera turn speeds in Settings | `GameSettings.cs` | `TurnRates =` | 90, 150, 220 |
@@ -39,7 +45,6 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How long the ball takes to flow out of the stick | `Ball.cs` | `FlowSecs =` | 0.12 s |
 | Extra miss distance (pressure, running, corners) | `AthleteControl.cs` | `err += 0.15f` | added to the aim target size above |
 | How floaty the ball is (lower is flatter) | `Ball.cs` | `gravityScale =` | 0.45 |
-| Turn rate standing and at full speed | `Athlete.cs` | `TurnRateStill =` | 650, 360 degrees a second |
 | Speed kept while turning, and acceleration lined up and cutting | `Athlete.cs` | `TurnSpeedKept =`, `RunAccel =` | 0.55; 32, 50 |
 | Lean into a cut and the dip on the plant | `Tumble.cs` | `LeanPerAccel =`, `PlantDip =` | 0.3, up to 16 degrees; 14 degrees |
 | How early a dodge or dash can be pressed | `AthleteMoves.cs` | `MoveBuffer =` | 0.25 s |
@@ -101,6 +106,9 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Sprint wind: how often, how strong, width in the wide view | `SprintWind.cs` | `Every =`, `Alpha =`, `WidthFar =` | 0.045 s, 0.75, 0.0042 |
 | How much longer the sprint stride gets | `FieldPlayerLocomotion.cs` | `LongStride =` | 0.28, from 6.2 to 9.5 m/s |
 | How much sideways sway is taken out of the sprint | `FieldPlayerLocomotion.cs` | `SteadyBody =` | 0.65 |
+| How different the players' running is (stride, lean, tilt, shoulders, bounce) | `Art/Runtime/RunStyle.cs` | `StrideSpread =` | 9%, 4, 1.5 and 5 degrees, 1.4 cm |
+| How often runners glance at the ball | `Art/Runtime/RunStyle.cs` | `LookSecs =` | about 1.1 s, every 2.6 s |
+| How long a caught ball takes into the pocket | `Ball.cs` | `CatchFlowMost =` | 0.05 to 0.18 s |
 
 ## Face-off
 | What | File | Search for | Now |
@@ -114,8 +122,11 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 ## Goalie
 | What | File | Search for | Now |
 |---|---|---|---|
+| Stick speed back to the guard, and to a shot | `AthleteGoalie.cs` | `StickReach =` | 4, 13 m/s |
+| How softly the stick starts and stops | `AthleteGoalie.cs` | `ReachIn =` | 0.05, 0.02 s |
+| How softly he follows the ball around the goal | `AthleteGoalie.cs` | `StandEase =` | 0.16 s |
 | Where the goalie's hands go for a high and a low save | `AthleteGoalie.cs` | `Vector3 hold =` | 1.3, 1.05 m up |
-| Reaction time | `AthleteAi.cs` | `Random.Range(0.2f, 0.42f)` | 0.2 to 0.42 s |
+| Reaction time | `AthleteAi.cs` | `Random.Range(0.19f, 0.39f)` | 0.19 to 0.39 s |
 | Catch reach (hard, medium, slow ball) | `AthleteActions.cs` | `float r = sp >` | 0.42, 0.6, 1.0 m |
 | Stick side against off side reach | `AthleteActions.cs` | `r *= dsd` | 1.2, 1.1 |
 | How far out of the goal they step | `AthleteAi.cs` | `outD = Mathf.Lerp` | 0.9 to 2.0 m |

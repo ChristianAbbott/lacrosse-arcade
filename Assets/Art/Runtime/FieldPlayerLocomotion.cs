@@ -110,6 +110,7 @@ namespace Crosse
         readonly Data data;
         readonly Transform facing;
         readonly float height, side;
+        readonly RunStyle style = RunStyle.Next();
         readonly Transform[] bones = new Transform[Names.Length];
         readonly Vector3[] bindPos = new Vector3[Names.Length], localPos = new Vector3[Names.Length],
             legacyPos = new Vector3[Names.Length];
@@ -258,6 +259,10 @@ namespace Crosse
             }
             float stretch = Ramp(LongStrideFrom, LongStrideAt, speed) * forwardBurst;
             longer = data.version == 7 ? 1f + LongStride * stretch : 1f;
+            // his own running: how long he strides, a little different from one moment to the next
+            float own = data.version == 7 ? forwardBurst * (1f - open) * (1f - warp) * Ramp(2f, 5f, speed) : 0f;
+            style.Tick(dt);
+            longer *= 1f + style.Stride * own;
             float forwardMix = data.version == 7 ? Ramp(5.35f, 7.65f, speed) : Ramp(7.8f, 13.5f, speed);
             float sprintTarget = data.sprint != null ? forwardBurst * forwardMix : 0f;
             sprintMix = Ease(sprintMix, sprintTarget, dt, sprintTarget > sprintMix ? .065f : .10f);
@@ -274,7 +279,7 @@ namespace Crosse
                 mirrorMix = Ease(mirrorMix, desiredMirror, dt, .075f);
             if (weight < .002f && speed < .18f)
             {
-                weight = 0f; phase = 0f; // next start at a contact frame, not a frozen airborne pose
+                weight = 0f; phase = style.firstFoot; // next start at a contact frame, not a frozen airborne pose; not everyone leads with the same foot
             }
             // Keep applying the planted ready pose with L2 held, even at zero travel.
             bool moving = weight > .001f || (data.ready != null && stanceMix > .001f);
@@ -368,13 +373,51 @@ namespace Crosse
                 pos[i] = Vector3.Lerp(basePos, runPos, weight);
                 rot[i] = Quaternion.Slerp(baseRot, runRot, weight);
             }
-            if (moving && longer > 1.001f) Lengthen(yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward, ground, (longer - 1f) * weight * (1f - shuffleMix));
+            if (moving && Mathf.Abs(longer - 1f) > .001f) Lengthen(yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward, ground, (longer - 1f) * weight * (1f - shuffleMix));
+            if (moving && own * weight > .001f) Own(a, yaw, own * weight * (1f - shuffleMix), dt);
+            else look = Mathf.MoveTowards(look, 0f, 120f * dt);
             if (defending) Defend(defender, def, yaw, ground, turnedLegs);
             if (layered) Layer(carryShoot, mix, yaw, ground);
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
         }
 
         float longer = 1f; // this frame's stride against the authored one
+        float look;        // how far his head is turned to the ball, degrees
+
+        const float LookMost = 55f, LookSpeed = 170f; // degrees, and degrees a second
+
+        /// <summary>What makes him run like himself: more or less lean, shoulder and bounce, and now and then a look for the ball.</summary>
+        void Own(Athlete a, Quaternion yaw, float w, float dt)
+        {
+            Vector3 hips = pos[0], across = yaw * Vector3.right;
+            // shoulders swing with the stride, a different amount on everyone; the lean comes from the hips
+            float swing = Mathf.Sin(phase * Mathf.PI * 2f) * style.Shoulders;
+            Quaternion lean = Quaternion.AngleAxis(style.Lean * w, across);
+            Quaternion body = lean * Quaternion.AngleAxis(swing * w, Vector3.up) * Quaternion.AngleAxis(style.Tilt * w, yaw * Vector3.forward);
+            Vector3 lift = Vector3.up * (Mathf.Cos(phase * Mathf.PI * 4f) * style.Bounce * w);
+
+            // without the ball he glances at it as he runs
+            float want = 0f;
+            var ball = a.match != null ? a.match.ball : null;
+            if (ball != null && !a.HasBall && style.Looking)
+            {
+                Vector3 to = Quaternion.Inverse(yaw) * (ball.transform.position - a.transform.position);
+                if (new Vector2(to.x, to.z).sqrMagnitude > 4f) want = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -LookMost, LookMost);
+            }
+            look = Mathf.MoveTowards(look, want, LookSpeed * dt);
+            for (int i = 0; i < 4; i++)
+            {
+                if (i > 0)
+                {
+                    pos[i] = hips + body * (pos[i] - hips);
+                    rot[i] = (i < 3 ? body : Quaternion.AngleAxis(style.Lean * .4f * w, across)) * rot[i]; // the head stays level
+                }
+                pos[i] += lift;
+            }
+            rot[2] = Quaternion.AngleAxis(look * .35f * w, Vector3.up) * rot[2];
+            rot[3] = Quaternion.AngleAxis(look * w, Vector3.up) * rot[3];
+            Leg(4); Leg(7); // the feet stay where the stride put them
+        }
 
         /// <summary>Take the sway out of the upper body: less sliding side to side and less rolling, the same lean and drive.</summary>
         static void Steady(ref Vector3 p, ref Quaternion q)
