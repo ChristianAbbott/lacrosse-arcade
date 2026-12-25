@@ -2,6 +2,17 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Ball, stick and sprint feel
+- The stick and the ball have a small cel shade that matches the players: three light steps, a hard glint and a dark outline. The strings have no outline. Your gear colours still apply.
+- The ball stretches with its speed, squashes on a catch, a bounce or a hit, and rides a little loose in the pocket (3 cm at most).
+- Passes and shots pull a wind trail with two thin curls. The stick head leaves a short arc of wind on a throw.
+- Sprinting kicks up a dust cloud at each step and streaks of wind slide past the player. The defender chasing one-handed gets them too.
+- Sprint strides are up to 28% longer, so the feet turn over slower at the same speed, and the side-to-side sway of hips, back and chest is cut by 65%. Done in code on the V7 clips; the clips are unchanged. The carry layer above the hips keeps its own sway.
+- Looks only: ball physics, passing, catching, speed and stamina are unchanged.
+- Fixed: the approved stick meshes are stored inside out, so they were lit from the wrong side. They are turned the right way when loaded; the files are unchanged.
+- Tested in Unity 6000.7 in a separate copy: both camera modes and four minutes of a bot game. No errors or warnings from the game; the one Console error is the Unity editor's own search code, as before.
+- New files: BallFeel.cs, StickSwoosh.cs, SprintWind.cs, GearLook.cs, GearToon.shader, GearOutline.shader.
+
 ## 2026-12-25 · Passing strength, open men, checks and double teams
 - R2 pass strength: a light press lobs a slow, high ball where you aim; half way is the normal pass; all the way zips it to the man. Square and right click stay the normal pass.
 - Bots work to get open: a covered player looks all around his spot and runs to it. The carrier feeds a teammate who has a clearly better shot, and gets rid of it under a double team.

@@ -47,7 +47,10 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `DefensePoser` | Picks and blends the Defender V1 clips from what the defender is doing (stance, steps, drop step, stick up, check). Plain class, no Unity objects |
 | `DefenderMotion` | Samples `DefenderV1` for the stick, hands and body from that blend. `FieldPlayerLocomotion` lays it over the stride |
 | `AthleteMotion` | The passing motion (`FieldStickV3`), and the older carries and shots if the V4.1 art is missing. Visual only |
-| `FootDust` | Small dust puffs where a foot plants in a hard cut. Visual only |
+| `FootDust` | Small dust puffs where a foot plants in a hard cut, and a bigger cloud at each sprinting step. Visual only |
+| `BallFeel` | Stretch, squash, pocket ride and wind trail of the visible ball. Called by `Ball.DrawSkin`; never moves the real ball |
+| `StickSwoosh`, `SprintWind` | A wind arc off the stick head on a throw; wind streaks past a sprinting player. Visual only |
+| `GearLook` | Cel shade materials and outline part for the stick and ball meshes. Falls back to the old material if a shader is missing |
 | `StickMarker` | Pulsing ring around a dropped stick |
 | `Editor/LacrosseMenu` | Menu items to open and play; `Editor/InputFocusFix` keeps input focus in the Game view |
 
