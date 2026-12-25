@@ -511,6 +511,79 @@ namespace Crosse
             labelUntil = Time.time + 2.2f;
         }
 
+        // ------------------------------------------------------------------------------------------ cutting through
+
+        // One man at a time runs from one side of the cage to the other, in front of it or around the back, so that the
+        // man on the ball always has somebody moving. It sits on top of the set plays.
+        class Through
+        {
+            public Vector3[] pts;
+            public int leg;
+            public float until, seen;
+        }
+
+        const float ThroughSecs = 5f;
+        readonly Dictionary<Athlete, Through> through = new Dictionary<Athlete, Through>();
+        float nextThroughAt;
+
+        public bool IsCuttingThrough(Athlete a)
+        {
+            Through t;
+            return through.TryGetValue(a, out t) && Time.time < t.until && Time.time - t.seen < 0.5f;
+        }
+
+        public void GiveAndGo(Athlete a)
+        {
+            if (Flat(a.Pos, match.GoalPos(1 - team)) > 18f) return;
+            StartThrough(a);
+        }
+
+        void StartThrough(Athlete a)
+        {
+            Vector3 G = match.GoalPos(1 - team), fwd = Fwd;
+            float side = a.Pos.x >= G.x ? 1f : -1f;
+            float sx = LacrosseMatch.HalfWid / 19f;
+            var t = new Through { until = Time.time + ThroughSecs, seen = Time.time };
+            // out toward the end line is "behind": past the net, then back up the far side
+            if (Random.value < 0.45f)
+                t.pts = new[] { G + Vector3.right * side * 5f + fwd * 1f, G + Vector3.right * side * 3f + fwd * 4.2f,
+                                G - Vector3.right * side * 3f + fwd * 4.2f, G - Vector3.right * side * 6f * sx - fwd * 2f };
+            else
+                t.pts = new[] { G + Vector3.right * side * 3f - fwd * 5f, G - Vector3.right * side * 3f - fwd * 5f,
+                                G - Vector3.right * side * 8f * sx - fwd * 8f };
+            through[a] = t;
+            nextThroughAt = Time.time + Random.Range(3.5f, 6f);
+        }
+
+        /// <summary>Where this off-ball bot runs next if it is cutting through, starting a cut when the ball has sat too long.
+        /// 'holder' is null while a pass is in the air.</summary>
+        public bool CutThrough(Athlete a, Athlete holder, out Vector3 spot)
+        {
+            spot = a.Pos;
+            if (!a.hasStick || a.Stunned || a.Busy) { through.Remove(a); return false; }
+            Through t;
+            if (!through.TryGetValue(a, out t) || Time.time >= t.until || Time.time - t.seen > 0.5f)
+            {
+                through.Remove(a);
+                if (holder == null || holder.isGoalie || Time.time < nextThroughAt || Time.time - holder.pickupTime < 1.6f) return false;
+                Vector3 G = match.GoalPos(1 - team);
+                float d = Flat(a.Pos, G);
+                if (d < 4f || d > 18f || Flat(holder.Pos, G) > 24f || (match.possTeam == team && match.shotClock < 7f)) return false;
+                foreach (var kv in through) if (IsCuttingThrough(kv.Key)) return false;
+                if (Random.value > Time.deltaTime * 2f) return false; // whoever it is varies
+                StartThrough(a);
+                t = through[a];
+            }
+            t.seen = Time.time;
+            if (Flat(a.Pos, t.pts[t.leg]) < 1.5f)
+            {
+                if (t.leg >= t.pts.Length - 1) { through.Remove(a); return false; }
+                t.leg++;
+            }
+            spot = sets.Route(a.Pos, t.pts[t.leg]);
+            return true;
+        }
+
         // ------------------------------------------------------------------------------------------ passing to a cutter
 
         /// <summary>A teammate who is mid-cut, has made his move, has no defender close and a clean lane: pass to him.</summary>

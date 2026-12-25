@@ -68,7 +68,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Where the bots stop the ball on a fast break | `TeamDefense.cs` | `BreakPickUp =` | 10 m |
 | How squarely the stick must face a checker to be reached in a dodge (higher = safer dodges) | `AthleteMoves.cs` | `ShowingDot =` | 0.3 |
 | How far out off-ball defenders may stand | `TeamDefense.cs` | `ShellOut =` | 11 m |
-| R2 pass: below this is a lob, above this a zip | `Controls.cs` | `LobBelow =` | 0.55, 0.92 of the trigger |
+| R2 pass: below this is a lob, above this a zip | `Controls.cs` | `LobBelow =` | 0.75, 0.95 of the trigger |
 | How much better a teammate's shot must be for a bot to feed him | `AthleteAi.cs` | `BetterBy =` | 0.45 |
 | How soon a check can land, and when it no longer can | `DefensePoser.cs` | `ContactAt =`, `WindowEnds =` | 0.12, 0.28 s (picture only: keep the same as `ResolveStickCheck`) |
 | How fast the stick goes up and comes down | `DefensePoser.cs` | `RaiseSecs =` | 0.2, 0.24 s |

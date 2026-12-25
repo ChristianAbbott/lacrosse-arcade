@@ -242,7 +242,7 @@ namespace Crosse
         public enum PassPower { Lob, Firm, Zip }
 
         const float TriggerOn = 0.12f, TriggerOff = 0.08f;   // a pass starts above the first, and the trigger is let go below the second
-        const float LobBelow = 0.55f, ZipAbove = 0.92f;      // how far it went picks the pass
+        const float LobBelow = 0.75f, ZipAbove = 0.95f;      // how far it went picks the pass
         const float ReadSecs = 0.18f, ReadMaxSecs = 0.3f;    // how long we watch a squeeze that has not reached the end
 
         static float squeezeFrom = -1f, squeezePeak, squeezeLast;
@@ -251,7 +251,7 @@ namespace Crosse
 
         /// <summary>
         /// Did the player ask for a pass this frame, and how hard? Ask every frame he has the ball. Square and right click are
-        /// always the normal pass.
+        /// the normal pass. With L1 (V) held, any of the pass buttons lobs it, however hard it is pressed.
         /// </summary>
         public static bool PassRequested(out PassPower power)
         {
@@ -267,6 +267,14 @@ namespace Crosse
             if ((g != null && g.buttonWest.wasPressedThisFrame) || (m != null && m.rightButton.wasPressedThisFrame))
             {
                 squeezeFrom = -1f;
+                if (ModifierHeld()) power = PassPower.Lob;
+                return true;
+            }
+            if (squeezeArmed && v > TriggerOn && ModifierHeld())
+            {
+                squeezeArmed = false;
+                squeezeFrom = -1f;
+                power = PassPower.Lob;
                 return true;
             }
             if (squeezeFrom < 0f)
