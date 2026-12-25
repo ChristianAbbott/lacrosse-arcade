@@ -14,10 +14,11 @@ namespace Crosse
     {
         // ---- tuning (see TUNING.md)
         const float KeepSecs = 5f, Rate = 60f;                       // how much is remembered, and how finely
-        const float GoalLead = 1f, GoalTail = 0.3f;                  // shown before the shot leaves the stick, and after it is in
-        const float LongestShot = 2f;                                // a ball that took longer to go in: only the end is shown
-        const float FoulLead = 1.1f, FoulTail = 0.6f;                // shown before and after the foul
-        const float LeadSpeed = 0.75f, FlightSpeed = 0.45f, SlowMo = 0.25f; // 1 = real time
+        const float Longest = 2.9f;                                  // seconds: no replay takes more than this, longer ones are sped up to fit
+        const float GoalLead = 0.55f, GoalTail = 0.2f;               // shown before the shot leaves the stick, and after it is in
+        const float LongestShot = 1.2f;                              // a ball that took longer to go in: only its last second is shown
+        const float FoulLead = 0.7f, FoulTail = 0.4f;                // shown before and after the foul
+        const float LeadSpeed = 0.75f, FlightSpeed = 0.9f, SlowMo = 0.3f; // 1 = real time
         const float FadeSecs = 0.18f, SkipAfter = 0.4f;              // seconds before a press skips it (a mashed button should not)
 
         LacrosseMatch match;
@@ -225,7 +226,7 @@ namespace Crosse
         Athlete star, other;       // the shooter, or the man who fouled and the man he fouled
         bool goal;
         float keyA, keyB;          // the shot and the goal, or the foul (twice)
-        float from, to, playhead, speed, shownFor;
+        float from, to, playhead, speed, pace = 1f, shownFor;
         readonly List<Renderer> hidden = new List<Renderer>(); // live effects that are not part of the replay
 
         /// <summary>A goal has just gone in: remember what to show.</summary>
@@ -236,8 +237,10 @@ namespace Crosse
             other = null;
             title = text;
             keyB = Time.time;
-            keyA = shooter != null && Time.time - throwAt < LongestShot ? throwAt : Time.time - LongestShot;
-            from = keyA - (shooter != null ? GoalLead : 0f);
+            bool shot = shooter != null && Time.time - throwAt < LongestShot;
+            if (!shot) star = null;
+            keyA = shot ? throwAt : Time.time - 1f;
+            from = keyA - (shot ? GoalLead : 0f);
             to = keyB + GoalTail;
         }
 
@@ -262,6 +265,7 @@ namespace Crosse
             Showing = true;
             playhead = from;
             speed = LeadSpeed;
+            pace = Mathf.Max(1f, Length() / Longest);
             shownFor = 0f;
             Time.timeScale = 0f;
             HideLive();
@@ -269,15 +273,29 @@ namespace Crosse
             return true;
         }
 
+        // one step through the clip: quick on the way in and in flight, slow at the shot, the finish and the foul
+        void Step(ref float clip, ref float v, float dt)
+        {
+            float want = clip > keyB - 0.3f || (star != null && Mathf.Abs(clip - keyA) < 0.15f) ? SlowMo : clip > keyA ? FlightSpeed : LeadSpeed;
+            if (!goal && clip > keyA + 0.35f) want = LeadSpeed;
+            v = Mathf.MoveTowards(v, want, 5f * dt);
+            clip += v * dt;
+        }
+
+        // how long the clip would take to show at its own speed
+        float Length()
+        {
+            float clip = from, v = LeadSpeed, secs = 0f;
+            while (clip < to && secs < 20f) { Step(ref clip, ref v, 0.01f); secs += 0.01f; }
+            return secs;
+        }
+
         /// <summary>Once a frame while showing. False = it is over, or was skipped.</summary>
         public bool Tick()
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             shownFor += dt;
-            float want = playhead > keyB - 0.3f || (star != null && Mathf.Abs(playhead - keyA) < 0.15f) ? SlowMo : playhead > keyA ? FlightSpeed : LeadSpeed;
-            if (!goal && playhead > keyA + 0.35f) want = FlightSpeed;
-            speed = Mathf.MoveTowards(speed, want, 5f * dt);
-            playhead += speed * dt;
+            Step(ref playhead, ref speed, dt * pace);
             if (playhead < to && !(shownFor > SkipAfter && SkipPressed())) return true;
             Stop();
             return false;
@@ -449,7 +467,7 @@ namespace Crosse
             string key = Gamepad.current == null ? "Space" : Controls.IsPlayStation() ? "Cross" : "A";
             LacrosseMatch.Shadowed(new Rect(0f, h - bar * 0.5f, w, bar * 0.45f), key + ": skip", small, new Color(1f, 1f, 1f, 0.65f));
 
-            float left = (to - playhead) / Mathf.Max(0.05f, speed);
+            float left = (to - playhead) / (Mathf.Max(0.05f, speed) * pace);
             float dark = Mathf.Max(1f - shownFor / FadeSecs, 1f - left / FadeSecs);
             if (dark <= 0f) return;
             GUI.color = new Color(0f, 0f, 0f, Mathf.Clamp01(dark));

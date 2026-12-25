@@ -420,7 +420,7 @@ namespace Crosse
             return true;
         }
 
-        const float FoulPause = 0.7f, GoalCheer = 1.1f; // the moment after the whistle or the goal, before the replay
+        const float FoulPause = 0.5f, GoalCheer = 1.1f; // the moment after the whistle or the goal, before the replay
         Athlete foulBy, fouled;
         string foulName;
         float foulSecs;
