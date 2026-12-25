@@ -16,6 +16,7 @@ namespace Crosse
     /// Spots are (x, d): x metres across from the middle of the goal, d metres out from the goal line (negative = behind the cage).
     /// Either set can be run to the left or to the right (mirror).
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class SetOffense
     {
         enum Do { Pass, Run, Screen }

@@ -38,7 +38,7 @@ namespace Crosse
         readonly DefenderV1 clips;
         DefenderMotion.Mix mix;
         float stanceIn, shown, upIn, checkBlend;
-        float sideFor, sideWas, turned, turnRestUntil, closeRest, clock;
+        float stepSide, sideFor, sideWas, turned, turnRestUntil, closeRest, clock;
         bool checking, retreating, turning;
 
         public DefensePoser(DefenderV1 source) { clips = source; }
@@ -51,7 +51,7 @@ namespace Crosse
         public void Reset()
         {
             mix = default;
-            stanceIn = shown = upIn = checkBlend = sideFor = sideWas = turned = turnRestUntil = closeRest = 0f;
+            stanceIn = shown = upIn = checkBlend = stepSide = sideFor = sideWas = turned = turnRestUntil = closeRest = 0f;
             checking = retreating = turning = On = false;
         }
 
@@ -120,13 +120,15 @@ namespace Crosse
         {
             float dt = n.dt, x = n.velocity.x, z = n.velocity.z;
             float across = Mathf.Abs(x) / Mathf.Max(speed, 0.15f);
-            float side = stanceIn * Ramp(0.45f, 0.75f, across) * Ramp(0.1f, 0.45f, speed);
+            // slow, his short steps go any way he does (FieldPlayerLocomotion turns them); faster they are for going sideways
+            float side = stanceIn * Ramp(0.1f, 0.45f, speed) * Mathf.Max(Ramp(0.45f, 0.75f, across), 1f - Ramp(OwnFeetBelow, StrideAbove, speed));
+            if (across > 0.25f && speed > 0.1f || stepSide == 0f) stepSide = x < 0f ? -1f : 1f; // straight ahead he keeps leading with the same foot
             float ease = dt / 0.12f;
-            mix.right = Mathf.MoveTowards(mix.right, x > 0f ? side : 0f, ease);
-            mix.left = Mathf.MoveTowards(mix.left, x < 0f ? side : 0f, ease);
+            mix.right = Mathf.MoveTowards(mix.right, stepSide > 0f ? side : 0f, ease);
+            mix.left = Mathf.MoveTowards(mix.left, stepSide < 0f ? side : 0f, ease);
             float shuffling = Mathf.Min(1f, mix.right + mix.left);
             if (shuffling < 0.01f) mix.step = 0f; // the next one starts on a planted foot
-            else mix.step = Mathf.Repeat(mix.step + Mathf.Min(Mathf.Abs(x) * dt / ShuffleTravel, FastestStep * dt), 1f);
+            else mix.step = Mathf.Repeat(mix.step + Mathf.Min(speed * dt / ShuffleTravel, FastestStep * dt), 1f);
 
             TickTurn(n, stance, speed);
 

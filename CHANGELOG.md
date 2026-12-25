@@ -9,7 +9,8 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Winning the ball in the middle of a flick does not start a shot or a dodge. The right stick has to come back to the middle first.
 - Strip odds, reach, cooldown and fouls are the same for every check.
 - The authored shuffle covers 0.43 m a step, so it plays at slow speed. Faster than about 3 m/s the hips open and the legs run or backpedal, with the chest still on the carrier.
-- Slow side-steps that also gain or give ground slant with the way he moves, so the planted foot stays planted.
+- Slow defensive steps turn to whatever way he is moving, so the planted foot stays planted in every direction.
+- The two compile warnings from SetOffense.cs are cleared (marked to keep its stored data, no change in play).
 - The tutorial has two new steps (stick up, checks). The goalie holds the ball for them. The menu control lists, on-screen hints and loading tips cover the new controls.
 - Checked outside Unity with a motion simulation and Blender renders, for both hands.
 

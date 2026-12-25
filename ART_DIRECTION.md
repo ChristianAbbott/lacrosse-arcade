@@ -24,7 +24,7 @@ The red defender in [the footwork drill](https://www.youtube.com/shorts/0VNIh8Bz
 
 ### Approved defensive controls and integration handoff (2026-12-24)
 
-Christian approved the following design for Claude to implement. These are now in the game code. `DefensePoser` picks the clips, `AthleteDefense` reads the checks, and `DefenderMotion` samples stick and body at one frame. The art files themselves do not change input or gameplay behavior. The authored shuffle steps play only at slow speed. Above about 3 m/s the V7 stride runs or backpedals under open hips, because a 0.431 m step cannot cover that ground without sliding.
+Christian approved the following design for Claude to implement. These are now in the game code. `DefensePoser` picks the clips, `AthleteDefense` reads the checks, and `DefenderMotion` samples stick and body at one frame. The art files themselves do not change input or gameplay behavior. The authored shuffle steps play only at slow speed, turned to the way he is really moving. Above about 3 m/s the V7 stride runs or backpedals under open hips, because a 0.431 m step cannot cover that ground without sliding.
 
 | Defensive input | Action |
 | --- | --- |
