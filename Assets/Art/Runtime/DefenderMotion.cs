@@ -15,6 +15,7 @@ namespace Crosse
             public float guard;           // ... because he is in the defensive stance: his feet then go the way he moves
             public float feet;            // how much the clips' own feet apply; the stride moves them otherwise
             public float right, left;     // shuffle weights, the player's own right and left
+            public float lead;            // the foot he is stepping out with: 1 right, -1 left
             public float step, idleTime;  // the shuffle cycle (0 to 1), and seconds for the loops
             public DefenderV1.Move turn;  // a drop step, or the close-out
             public float turnFrame, turnIn;

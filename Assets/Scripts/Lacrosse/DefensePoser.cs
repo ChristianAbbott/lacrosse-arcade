@@ -123,6 +123,7 @@ namespace Crosse
             // slow, his short steps go any way he does (FieldPlayerLocomotion turns them); faster they are for going sideways
             float side = stanceIn * Ramp(0.1f, 0.45f, speed) * Mathf.Max(Ramp(0.45f, 0.75f, across), 1f - Ramp(OwnFeetBelow, StrideAbove, speed));
             if (across > 0.25f && speed > 0.1f || stepSide == 0f) stepSide = x < 0f ? -1f : 1f; // straight ahead he keeps leading with the same foot
+            mix.lead = stepSide;
             float ease = dt / 0.12f;
             mix.right = Mathf.MoveTowards(mix.right, stepSide > 0f ? side : 0f, ease);
             mix.left = Mathf.MoveTowards(mix.left, stepSide < 0f ? side : 0f, ease);

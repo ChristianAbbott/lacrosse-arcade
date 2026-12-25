@@ -237,7 +237,7 @@ namespace Crosse
             if (!defending || def.right + def.left < .01f) slant = 0f;
             else if (speed > .15f)
             {
-                float turn = Mathf.Atan2(v.z, def.right >= def.left ? v.x : -v.x) * Mathf.Rad2Deg;
+                float turn = Mathf.Atan2(v.z, v.x * def.lead) * Mathf.Rad2Deg;
                 slant = def.right + def.left < .1f ? turn : Mathf.MoveTowardsAngle(slant, turn, 500f * dt);
             }
             stanceMix = Ease(stanceMix, a.stance ? 1f : 0f, dt, .080f);
@@ -375,7 +375,7 @@ namespace Crosse
             float turned = feet * Mathf.Clamp01(m.right + m.left) * (1f - m.turnIn);
             if (turned > .001f && slant != 0f)
             {
-                float ahead = Mathf.Sin(slant * Mathf.Deg2Rad) * (m.right >= m.left ? 1f : -1f), across = Mathf.Cos(slant * Mathf.Deg2Rad);
+                float ahead = Mathf.Sin(slant * Mathf.Deg2Rad) * (m.right - m.left) / (m.right + m.left), across = Mathf.Cos(slant * Mathf.Deg2Rad);
                 var guard = new DefenderMotion.Mix { hand = m.hand };
                 for (int foot = 6; foot < bones.Length; foot += 3)
                 {
