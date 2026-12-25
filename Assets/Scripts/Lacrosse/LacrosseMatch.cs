@@ -199,6 +199,10 @@ namespace Crosse
         public const float RecoupSecs = 2.0f;
         float recoupUntil;
         public bool Recouping { get { return Time.time < recoupUntil; } }
+        /// <summary>Seconds until a dead ball may be picked up (0 = now).</summary>
+        public float RecoupLeft { get { return Mathf.Max(0f, recoupUntil - Time.time); } }
+        /// <summary>The ground ball scoops, shared by everyone. Null = the art is missing, and a player picks a ball up by standing near it.</summary>
+        [System.NonSerialized] public GroundBallScoopV1 Scoops;
         void StartRecoup()
         {
             recoupUntil = Time.time + RecoupSecs;
@@ -480,6 +484,7 @@ namespace Crosse
             // bot-vs-bot runs keep the standard settings so their stats stay comparable
             if (!Sim) botSkill = Skill();
             running = this;
+            Scoops = GroundBallScoopV1.Load();
             menu = new GameMenu(this);
             replay = Replay.Create(this);
             faceOff = new FaceOff(this);

@@ -101,6 +101,7 @@ namespace Crosse
                     continue;
                 }
                 visual.SetFaceoff(faceoff);
+                visual.SetScoop(match.Scoops);
                 visuals.Add(athlete, visual);
                 visual.Pose(showHelmet);
                 if (match.Loading) { nextScan = 0f; return; } // one player a frame, so the loading bar moves
@@ -346,6 +347,7 @@ namespace Crosse
             readonly FieldStickV3 reference;
             readonly CarryShootV41 carryShoot;
             FaceoffMotion faceoff;
+            ScoopMotion scoop;
             readonly DefenderMotion defense;
             Transform fitted;
 
@@ -372,6 +374,11 @@ namespace Crosse
             public void SetFaceoff(FaceoffV1 clips)
             {
                 if (clips != null && motion != null && reference != null) (faceoff = Model.AddComponent<FaceoffMotion>()).clips = clips;
+            }
+
+            public void SetScoop(GroundBallScoopV1 clips)
+            {
+                if (clips != null && motion != null && reference != null) (scoop = Model.AddComponent<ScoopMotion>()).clips = clips;
             }
 
             static Transform Node(Dictionary<string, Transform> nodes, string name)
@@ -534,6 +541,7 @@ namespace Crosse
                 Quaternion beforeTurn = chest != null ? chest.rotation : Quaternion.identity;
                 motion?.Apply(athlete, carryShoot, defense);
                 if (faceoff != null) motion.ApplyFaceoff(athlete, faceoff);
+                if (scoop != null) motion.ApplyScoop(athlete, scoop);
                 saves?.Apply(athlete);
                 Vector3 after = chest != null ? chest.position : before;
                 Quaternion turn = chest != null ? chest.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;

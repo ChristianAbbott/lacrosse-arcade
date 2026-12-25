@@ -15,6 +15,10 @@ namespace Crosse
         /// <summary>A deliberate bounce shot: it skips off the grass once, keeping most of its pace, instead of dying on the ground.</summary>
         public bool bounceShot;
         public bool hasBounced;
+        /// <summary>It has been on the grass since it last left a stick: from then on it is a ground ball.</summary>
+        [System.NonSerialized] public bool grounded;
+        /// <summary>When it last left a stick.</summary>
+        [System.NonSerialized] public float releasedAt;
         public const float BounceUp = 0.72f, BounceFwd = 0.88f;
 
         public static Ball Create(Transform parent)
@@ -58,6 +62,7 @@ namespace Crosse
         {
             if (holder == null && !rb.isKinematic)
             {
+                if (transform.position.y < 0.26f) grounded = true;
                 rb.AddForce(Physics.gravity * (gravityScale - 1f), ForceMode.Acceleration);
 
                 // bounce shot: skip off the grass once
@@ -121,7 +126,7 @@ namespace Crosse
                     float k = Mathf.Clamp01(sp / 6f);
                     off = holder.facingRoot.right * (Mathf.Sin(Time.time * 16f) * 0.06f * k) + Vector3.up * (Mathf.Sin(Time.time * 32f) * 0.02f * k);
                 }
-                transform.position = holder.pocket.position + off;
+                transform.position = holder.pocket.position + holder.PocketRoll + off;
             }
         }
 
@@ -194,6 +199,7 @@ namespace Crosse
             caughtSpeed = rb.isKinematic ? 0f : rb.linearVelocity.magnitude;
             if (!rb.isKinematic) feel.Squash(rb.linearVelocity); // it gives as it lands in the pocket
             holder = a;
+            grounded = false;
             shownAt = false;
             intended = null;
             lob = false;
@@ -214,6 +220,7 @@ namespace Crosse
         public void Release(Vector3 velocity, Athlete thrower, ThrowKind kind)
         {
             throwId++;
+            releasedAt = Time.time;
             lastThrower = thrower;
             lastKind = kind;
             intended = null;
@@ -223,6 +230,7 @@ namespace Crosse
             hitIron = false;
             bounceShot = false;
             hasBounced = false;
+            grounded = false;
             shotFromArc = kind == ThrowKind.Shot && thrower != null && thrower.match != null && thrower.match.OutsideArch(thrower.Pos, thrower.team);
             holder = null;
             col.enabled = true;
@@ -251,6 +259,7 @@ namespace Crosse
         {
             SimStats.ShotEnded();
             holder = null;
+            grounded = true;
             lob = false;
             bounceShot = false;
             hasBounced = false;

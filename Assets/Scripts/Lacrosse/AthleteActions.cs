@@ -17,6 +17,7 @@ namespace Crosse
             if (pendingThrow) return;
             pLobSecs = 0f;
             float delay = kind == Ball.ThrowKind.Pass ? (isGoalie ? 0.3f : 0.11f) : ((shotQuick || !isControlled) ? SnapDelay : 0f); // charged shots are already cocked
+            if (BallRolling) delay = Mathf.Max(delay, SeatLeft + 0.06f); // not before the ball is in the pocket
             if (delay <= 0f) { ThrowNow(dirH, speed, targetDist, targetHeight, kind); return; }
             dirH.y = 0f;
             if (dirH.sqrMagnitude > 0.0001f) facing = dirH.normalized;
@@ -400,6 +401,10 @@ namespace Crosse
                 // nobody but the keeper catches a live shot out of the air: field players only stop one with their body
                 if (b.lastKind == Ball.ThrowKind.Shot && b.Velocity.magnitude > 10f) return;
                 bool mine = b.intended == this && b.lastKind == Ball.ThrowKind.Pass;
+                // a low ball takes a scoop (AthleteScoop.cs); one that hops up to his hands he can still catch
+                if (Scoops != null && b.lastKind == Ball.ThrowKind.Loose && !b.grounded && Time.time - b.releasedAt < KnockedLoose) { contestUntil = -1f; return; } // nobody plucks it out of the air the moment it is knocked loose
+                bool stuck = b.transform.position.y > LowBall && b.Velocity.magnitude < 0.5f; // lying on somebody: it can't be scooped there
+                if (Scoops != null && !stuck && (b.grounded || b.lastKind != Ball.ThrowKind.Pass) && b.transform.position.y < CatchAgainAt) { contestUntil = -1f; return; }
                 Vector3 d = b.transform.position - Pos;
                 if (d.y > (mine ? 2.7f : 2.2f)) return;
                 d.y = 0f;
@@ -431,19 +436,25 @@ namespace Crosse
             {
                 contestUntil = -1f;
                 if (!isGoalie && b.transform.position.y < 0.6f && b.Velocity.magnitude < 7f) scoopUntil = Time.time + 0.3f; // scooping a ground ball slows you
-                if (isGoalie && b.lastKind == Ball.ThrowKind.Shot) { SimStats.Save(team); statSaves++; }
-                SimStats.ShotEnded();
-                if (!isGoalie && b.lastKind != Ball.ThrowKind.Pass && b.transform.position.y < 0.9f) statGroundBalls++;
-                receivedFrom = b.lastKind == Ball.ThrowKind.Pass ? b.lastThrower : null;
-                if (isGoalie) catchSpot = b.transform.position;
-                b.Pickup(this);
-                match.ClearAward();
-                pickupTime = Time.time;
-                shootDist = Random.Range(7f, 12f);
-                passHold = Random.Range(0.7f, 1.7f);
-                charging = false;
-                charge = 0f;
+                WinBall(b);
             }
+        }
+
+        /// <summary>The ball is his: out of the air, off the grass or saved.</summary>
+        void WinBall(Ball b)
+        {
+            if (isGoalie && b.lastKind == Ball.ThrowKind.Shot) { SimStats.Save(team); statSaves++; }
+            SimStats.ShotEnded();
+            if (!isGoalie && b.lastKind != Ball.ThrowKind.Pass && b.transform.position.y < 0.9f) statGroundBalls++;
+            receivedFrom = b.lastKind == Ball.ThrowKind.Pass ? b.lastThrower : null;
+            if (isGoalie) catchSpot = b.transform.position;
+            b.Pickup(this);
+            match.ClearAward();
+            pickupTime = Time.time;
+            shootDist = Random.Range(7f, 12f);
+            passHold = Random.Range(0.7f, 1.7f);
+            charging = false;
+            charge = 0f;
         }
 
         void CheckStrip()

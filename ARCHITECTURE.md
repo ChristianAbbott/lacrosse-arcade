@@ -32,6 +32,8 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `FaceOff` | The face-off after each goal and at the start: stages, input, who wins, and which clip and frame each man shows |
 | `AthleteFaceoff.cs` | The rest of `Athlete`: puts the stick and hands on the Faceoff V1 pose, then lets go of it as he runs or does anything with the stick. Visual only |
 | `FaceoffMotion` | Hands the Faceoff V1 pose to the body driver (`FieldPlayerLocomotion.ApplyFaceoff`, laid over the running pose) |
+| `AthleteScoop.cs` | The rest of `Athlete`: ground ball scoops. Picks the Ground Ball Scoop V4 clip (running, stationary, contested), times it so the head meets the ball, and gives him the ball only when the head really touches it. Uses the hand he has on top; never switches it |
+| `ScoopMotion` | Hands the scoop pose to the body driver (`FieldPlayerLocomotion.ApplyScoop`, laid over the running pose) |
 | `AthleteGoalie.cs` | The rest of `Athlete`: what a save costs the goalie (commitment, recovery, stick and foot drive) and the calls to the save art |
 | `AthleteStick.cs` | The rest of `Athlete`: stick poses, split and roll dodges, goalie save body language, penalty box |
 | `Replay` | Remembers the last 5 s of visible poses (players, sticks, the ball you see). For a goal or penalty it sets the time scale to 0 and draws them over the live poses in a late `LateUpdate`, with its own camera; `ReplayRestore` puts the live poses back before any other code runs, so play never sees them. `LacrosseMatch` decides when (`replayAt`) and what follows (`AfterReplay`); `Phase.Penalty` is the moment between the whistle and the box |

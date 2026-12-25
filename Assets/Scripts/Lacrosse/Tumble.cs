@@ -187,9 +187,10 @@ namespace Crosse
             Kick(legL.end, 0, v, dt);
             Kick(legR.end, 1, v, dt);
 
-            float lean = Mathf.Min(MaxLean, push.magnitude * LeanPerAccel);
+            float upright = 1f - player.ScoopShown; // a scoop is posed on the grass already: leaning it would put the stick in the ground
+            float lean = Mathf.Min(MaxLean, push.magnitude * LeanPerAccel) * upright;
             float t = (Time.time - plantAt) / PlantSecs;
-            float dip = t >= 0f && t < 1f ? PlantDip * Mathf.Sin(t * Mathf.PI) : 0f;
+            float dip = t >= 0f && t < 1f ? PlantDip * Mathf.Sin(t * Mathf.PI) * upright : 0f;
             if (lean < 0.5f && dip < 0.5f) return;
 
             Vector3 pocketWas = player.pocket.position;

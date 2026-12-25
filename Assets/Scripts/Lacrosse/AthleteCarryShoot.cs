@@ -45,7 +45,7 @@ namespace Crosse
         public Vector3 Ground { get { return transform.position + Vector3.up * (JumpHeight * JumpT); } }
 
         /// <summary>The stick is on an authored carry or shot, so the ball sits still in the pocket.</summary>
-        public bool PocketSettled { get { return v41On; } }
+        public bool PocketSettled { get { return v41On || scoopStick; } }
 
         /// <summary>The chest is turned to the cage for a shot: winding up, throwing or just after.</summary>
         bool ShotFacing(out Vector3 look)

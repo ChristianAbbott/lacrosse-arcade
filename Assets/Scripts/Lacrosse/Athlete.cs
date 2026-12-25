@@ -254,6 +254,7 @@ namespace Crosse
         public void Teleport(Vector3 pos, Vector3 face)
         {
             EndDraw();
+            ResetScoop();
             cc.enabled = false;
             transform.position = pos;
             cc.enabled = true;
@@ -369,6 +370,7 @@ namespace Crosse
             }
             if (!isControlled && !isGoalie && !Stunned) BotSprint(desired);
             UpdateSprint(desired, dt);
+            desired = TickScoop(desired, dt);
             Locomote(desired, dt);
             if (screening && !wasScreening) screenSince = Time.time;
             wasScreening = screening;
@@ -383,6 +385,7 @@ namespace Crosse
             CheckStrip();
             TickCrowd(dt);
             ApplyFacing(dt);
+            FinishScoop(dt);
             ShowTired();
         }
 
@@ -393,6 +396,7 @@ namespace Crosse
 
         public void SwitchHand()
         {
+            if (scoopStick) { scoopSwitch = isControlled; return; } // no changing hands in the middle of a scoop: right after it
             if (Time.time < nextHandSwitchAt) return;
             rightHanded = !rightHanded;
             nextHandSwitchAt = Time.time + 0.3f;
@@ -585,6 +589,7 @@ namespace Crosse
             }
             if (HasBall && Time.time < pressuredUntil && !Dashing) speed *= 0.9f; // a defender in your face with two hands on his stick
             if (Time.time < scoopUntil) speed *= 0.5f;
+            if (scoop == ScoopState.Down || BallRolling) speed *= ScoopPace;
             if (Time.time < beatenUntil) speed *= 0.5f; // beaten: a step behind
             float tc = Time.time - checkStartAt;
             if (tc >= 0f && tc < 0.28f) { if (!checkDrives) speed *= 0.6f; }                // committed to a swing
@@ -650,6 +655,7 @@ namespace Crosse
             bool aimBody = stance || isGoalie || charging || Swinging || runSpeed < 1.2f || Stunned || (isControlled && aimActive && HasBall);
             Vector3 look = aimBody ? facing : heading;
             if (ShotFacing(out Vector3 cage)) look = cage;
+            if (ScoopFacing(out Vector3 ground)) look = ground;
             if (look.sqrMagnitude < 0.001f) look = facing;
             Quaternion t = Quaternion.LookRotation(new Vector3(look.x, 0f, look.z));
             float turn = 1f - Mathf.Exp(-18f * dt);

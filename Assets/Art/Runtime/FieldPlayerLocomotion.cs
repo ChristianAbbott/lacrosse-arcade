@@ -532,21 +532,37 @@ namespace Crosse
         public void ApplyFaceoff(Athlete a, FaceoffMotion source)
         {
             if (!source.ReadThisFrame(out var m) || (m.body <= 0f && m.legs <= 0f) || PlayerPrefs.GetInt(Preference, 1) == 0) return;
+            for (int i = 0; i < bones.Length; i++) source.Body(m, i, side, out overPos[i], out overRot[i]);
+            if (LayOver(a, m.body, m.legs, m.turn)) source.Head = pos[3];
+        }
+
+        /// <summary>The same for a ground ball scoop. On the run only the hips and up come from it, and his own stride carries on under them.</summary>
+        public void ApplyScoop(Athlete a, ScoopMotion source)
+        {
+            if (!source.ReadThisFrame(out var m) || (m.body <= 0f && m.legs <= 0f) || PlayerPrefs.GetInt(Preference, 1) == 0) return;
+            for (int i = 0; i < bones.Length; i++) source.Body(m, i, side, out overPos[i], out overRot[i]);
+            LayOver(a, m.body, m.legs, m.turn);
+        }
+
+        readonly Vector3[] overPos = new Vector3[Names.Length];
+        readonly Quaternion[] overRot = new Quaternion[Names.Length];
+
+        bool LayOver(Athlete a, float body, float legs, float turn)
+        {
             Vector3 forward = Vector3.ProjectOnPlane(facing.forward, Vector3.up);
-            if (forward.sqrMagnitude < .01f) return;
+            if (forward.sqrMagnitude < .01f) return false;
             Quaternion yaw = Quaternion.LookRotation(forward, Vector3.up);
-            yaw *= Quaternion.Euler(0f, m.turn, 0f);
+            yaw *= Quaternion.Euler(0f, turn, 0f);
             Vector3 ground = a.Ground;
             for (int i = 0; i < bones.Length; i++)
             {
-                float w = Mathf.SmoothStep(0f, 1f, i < 4 ? m.body : m.legs);
-                source.Body(m, i, side, out var p, out var q);
-                pos[i] = Vector3.Lerp(bones[i].position, ground + yaw * (bindPos[i] + p * height), w);
-                rot[i] = Quaternion.Slerp(bones[i].rotation, yaw * q * bindRot[i], w);
+                float w = Mathf.SmoothStep(0f, 1f, i < 4 ? body : legs);
+                pos[i] = Vector3.Lerp(bones[i].position, ground + yaw * (bindPos[i] + overPos[i] * height), w);
+                rot[i] = Quaternion.Slerp(bones[i].rotation, yaw * overRot[i] * bindRot[i], w);
             }
-            if (m.body < 1f || m.legs < 1f) { Leg(4); Leg(7); }
-            source.Head = pos[3];
+            if (body < 1f || legs < 1f) { Leg(4); Leg(7); }
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
+            return true;
         }
 
         /// <summary>The hips have moved: hang the thigh from them again and bend the knee so the foot stays where it was.</summary>

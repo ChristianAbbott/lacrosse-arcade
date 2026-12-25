@@ -127,7 +127,7 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 
 ### Field and rules
 - Square PLL-style goal, crease, white-line field, two-point arch (now 13.5 m)
-- Shot clock, sudden death, ground-ball scoops and scrums
+- Shot clock, sudden death, ground-ball scoops and scrums (Ground Ball Scoop V4 animations in both hands since 2026-12-25, needs play-testing)
 - Out-of-bounds possession rules (pass vs shot, carrier out of bounds), with the awarded player placed on the field and a longer whistle cooldown
 - Foul for a body check from behind
 - Field size grows with team size: 3v3 up to 6v6, plus a wider and longer field for each step

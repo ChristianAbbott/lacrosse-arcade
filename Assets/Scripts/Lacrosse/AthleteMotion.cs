@@ -156,7 +156,7 @@ namespace Crosse
         {
             PresentCarryShoot();
             PresentDefense();
-            if (PresentFaceoff()) { guideOut = 0f; return; }
+            if (PresentFaceoff() | PresentScoop()) { guideOut = 0f; return; }
             if (v41On || defenseOn) { guideOut = 0f; return; }
             // the free hand travels off the stick and back instead of jumping
             bool mayFree = HasBall && !charging && shotPhase == ShotPhase.None;

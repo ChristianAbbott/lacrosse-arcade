@@ -758,6 +758,12 @@ namespace Crosse
                     Vector3 to = target - Pos;
                     to.y = 0f;
                     move = to.normalized;
+                    if (Scoops != null && hasStick && OnGrass(b))
+                    {
+                        // he runs past it on the stick side, not over it, and sets his feet if it is already under him
+                        if (to.magnitude > 2.6f) move = (to - Vector3.Cross(Vector3.up, move) * (rightHanded ? 0.4f : -0.4f)).normalized;
+                        else if (to.magnitude < (match.Recouping ? 1.75f : 1.3f) && scoop != ScoopState.Down) { move = Vector3.zero; faceBall = true; }
+                    }
                 }
                 else
                 {

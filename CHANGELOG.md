@@ -2,6 +2,16 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Ground ball scoops (Ground Ball Scoop V4)
+- Field players now scoop ground balls with ChatGPT's approved V4 animations: running, stationary (set, slow or a dead ball) and contested (an opponent within 2.4 m). He scoops with the hand he has on top right now, R3 changes included, and a lefty is the exact mirror. A scoop never switches hands; an R3 press during one counts right after it. Both hands stay on the shaft, and he comes up into the cradle of that hand.
+- No more magnet: the ball stays on the grass until the stick head touches it, then rolls from the lip into the pocket. A ball that is gone when he gets there means an empty stick. It used to jump to any player within 1.4 m.
+- A ball that was just knocked loose can't be caught out of the air for 0.7 s, so more of them come down and are fought for. One that hops above 0.9 m can still be caught. Goalies pick up as before.
+- You keep steering at 85% speed while he scoops, and your path bends up to 1.4 m/s to line the head up. A throw waits until the ball is seated (at most about a quarter second).
+- Bots run past a ground ball on their stick side instead of standing on it.
+- On the run the feet keep the live stride; the clip's own footwork shows when he is set or slow. The body no longer leans with acceleration during a scoop, which put the stick in the ground.
+- Tested in Unity 6000.7 in a separate copy: 74 scripted scoops, 37 per hand, all three animations in both hands, set, jogging, sprinting, off to the side, rolling balls, dead balls, R3 during a scoop and a ball taken away. All passed: the head was at most 0.22 m from the ball when he got it, the stick never went below the turf and lefty and righty matched within 3 cm. In bot games every ground ball a field player won was a scoop. The only Console error was the known one from the Unity editor's own search. Not yet played with a controller.
+- New files: AthleteScoop.cs, ScoopMotion.cs.
+
 ## 2026-12-25 · Lob to your man, fairer slashing, pushing into the crease
 - The lob (L1 + pass, or a light R2) now goes to the teammate you aim nearest to, however far across the field (it stopped at 24 m and landed where you aimed, often well short of him). It climbs about 6 to 7 m, so nobody can stick it on the way up.
 - After a lob your new player runs under it by himself. Let the left stick go and push it again to take over.

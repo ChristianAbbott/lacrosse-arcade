@@ -156,8 +156,18 @@ namespace Crosse
             float studyRoll, studyRate;
             if (StudyPose(speed, out studyC, out studyD, out studyRoll, out studyRate)) { c = studyC; d = studyD; roll = studyRoll; rate = studyRate; }
 
+            ScoopClock(dt, speed);
             TickDefense(dt);
-            if (PoseCarryShoot(dt, speed)) { ApplyStick(); return; }
+            float wasLevel = level;
+            bool v41 = PoseCarryShoot(dt, speed);
+            if (scoopStick)
+            {
+                v41On = v41Shooting = ChasingOneHanded = false; // the cradle is ready underneath, for when he comes up
+                level = Mathf.MoveTowards(wasLevel, 1f, dt / 0.1f);
+                PlaceScoop();
+                return;
+            }
+            if (v41) { ApplyStick(); return; }
             if (defenseOn) { TakeDefensePose(); ApplyStick(); return; }
 
             float ease = 1f - Mathf.Exp(-rate * dt);

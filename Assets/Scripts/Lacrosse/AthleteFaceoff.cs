@@ -168,7 +168,7 @@ namespace Crosse
 
         void GetUp(float dt, float speed)
         {
-            bool acting = HasBall || Stunned || !hasStick || Dashing || stance || sticksUp || Swinging || screening || pendingThrow;
+            bool acting = HasBall || Stunned || !hasStick || Dashing || stance || sticksUp || Swinging || screening || pendingThrow || scoopAsk;
             bool moving = speed > 0.4f;
             float up = 1f;
             if (draw == DrawState.Rising)
