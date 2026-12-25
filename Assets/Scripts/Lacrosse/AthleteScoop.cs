@@ -24,7 +24,6 @@ namespace Crosse
         const float HeadDrag = 0.2f;                     // the head stays on the grass this long if the ball is not there yet
         const float ScoopAgain = 0.2f;                    // after a miss
         const float ScoopPace = 0.85f;                    // speed kept while the stick is on the grass
-        const float ScoopPressure = 2.4f;                 // an opponent this near him or the ball makes it a contested one
         const float ScoopInSecs = 0.12f, ScoopOutSecs = 0.2f, ScoopDropSecs = 0.12f; // into it, out of it, and out of it in a hurry
 
         enum ScoopState { Off, Down, Up, Empty } // stick going down to it, coming up with it, coming up without it
@@ -104,11 +103,11 @@ namespace Crosse
                 if (scoopLost > 0.1f || scoopHeld > HeadDrag && match.RecoupLeft <= 0f) { MissScoop(); return desired; }
             }
             else if (may && scoop != ScoopState.Up && Time.time >= nextScoopAt && Meet(b, out scoopIn, out scoopSet)
-                     && (scoopSet || scoopIn <= DownSecs(PickScoop(b)) + 0.02f))
+                     && (scoopSet || scoopIn <= DownSecs(PickScoop()) + 0.02f))
             {
                 // coming off a face-off he lets go of that first, and a lefty gets his left hand back
                 if (draw != DrawState.Off && (drawStick || drawLefty) || Mathf.Abs(handT) < 0.99f || handT > 0f != rightHanded) scoopAsk = true;
-                else StartScoop(PickScoop(b));
+                else StartScoop(PickScoop());
             }
             if (scoop != ScoopState.Down) return desired;
             if (!scoopSet)
@@ -129,14 +128,9 @@ namespace Crosse
         Vector3 FlatTo(Ball b) { Vector3 d = b.transform.position - Pos; d.y = 0f; return d; }
         float DownSecs(GroundBallScoopV1.Move m) { return Scoops.Contact(m) / (float)GroundBallScoopV1.Fps; }
 
-        GroundBallScoopV1.Move PickScoop(Ball b)
+        /// <summary>On the run or with his feet set. An opponent on him changes nothing (V4's contested clip is not used).</summary>
+        GroundBallScoopV1.Move PickScoop()
         {
-            if (!match.AwardActive)
-                foreach (var o in match.athletes)
-                {
-                    if (o.team == team || o.isGoalie || o.Out || o.Stunned) continue;
-                    if ((o.Pos - Pos).magnitude < ScoopPressure || o.FlatTo(b).magnitude < ScoopPressure) return GroundBallScoopV1.Move.Contested;
-                }
             return scoopSet || velocity.magnitude < SetBelow ? GroundBallScoopV1.Move.Stationary : GroundBallScoopV1.Move.Running;
         }
 

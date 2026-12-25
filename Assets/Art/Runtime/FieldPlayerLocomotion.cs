@@ -558,16 +558,18 @@ namespace Crosse
         {
             if (!source.ReadThisFrame(out var m) || (m.body <= 0f && m.legs <= 0f) || PlayerPrefs.GetInt(Preference, 1) == 0) return;
             for (int i = 0; i < bones.Length; i++) source.Body(m, i, side, out overPos[i], out overRot[i]);
-            if (LayOver(a, m.body, m.legs, m.turn)) RoundBack();
+            if (LayOver(a, m.body, m.legs, m.turn)) RoundBack(m.body * (1f - m.legs));
         }
 
         const float BackCurl = 100f;                      // degrees the back curls from waist to armpits, fully bent over
         const float HipTip = 22f;                         // degrees the hips tip forward on top of the pose
+        const float StepLength = .6f;                     // of his running stride, fully bent over
         const float ArchFrom = 8f, ArchAt = 50f;          // bend at the waist, degrees, where that starts and is all there
 
         /// <summary>Bending over, the back rounds from hips to shoulders instead of tipping like a board. Waist, neck and head
         /// stay where the pose has them, so the helmet and the reach to the ball do not change.</summary>
-        void RoundBack()
+        /// <param name="stride">How much of his own running is in the legs. Bent this low a full stride looks like the splits, so he takes shorter steps.</param>
+        void RoundBack(float stride)
         {
             if (back == null) return;
             Vector3 from = pos[1], line = pos[2] - from;
@@ -578,7 +580,12 @@ namespace Crosse
             if (curl < .1f || line.sqrMagnitude < 1e-6f) return;
 
             rot[0] = Quaternion.AngleAxis(HipTip * much, axis) * rot[0];
-            Leg(4); Leg(7);
+            Vector3 ahead = Vector3.ProjectOnPlane(facing.forward, Vector3.up).normalized;
+            for (int thigh = 4; thigh <= 7; thigh += 3)
+            {
+                Vector3 ankle = pos[thigh + 2];
+                Leg(thigh, ankle - ahead * (Vector3.Dot(ankle - pos[0], ahead) * (1f - StepLength) * much * stride), ahead * (much * stride));
+            }
 
             // walk up the back in small steps, turning a little more each time, then fit the curve between waist and neck
             const int Steps = 24;
@@ -629,7 +636,8 @@ namespace Crosse
         /// <summary>The hips have moved: hang the thigh from them again and bend the knee so the foot stays where it was.</summary>
         void Leg(int thigh) => Leg(thigh, pos[thigh + 2]);
 
-        void Leg(int thigh, Vector3 ankle)
+        /// <param name="kneeTo">Which way the knee must point; the longer, the more it counts (1 = only this). Zero = where it was.</param>
+        void Leg(int thigh, Vector3 ankle, Vector3 kneeTo = default)
         {
             int shin = thigh + 1, foot = thigh + 2;
             float upper = Vector3.Distance(bindPos[thigh], bindPos[shin]), lower = Vector3.Distance(bindPos[shin], bindPos[foot]);
@@ -638,6 +646,7 @@ namespace Crosse
             float d = line.magnitude;
             if (d < .01f) return;
             Vector3 dir = line / d, bend = Vector3.ProjectOnPlane(knee0 - hip, dir), knee;
+            if (kneeTo != Vector3.zero) bend = Vector3.Lerp(bend.normalized, Vector3.ProjectOnPlane(kneeTo, dir).normalized, kneeTo.magnitude);
             float cos = (upper * upper + d * d - lower * lower) / (2f * upper * d);
             if (cos >= 1f || bend.sqrMagnitude < 1e-8f) knee = hip + dir * (d * upper / (upper + lower));
             else knee = hip + dir * (upper * cos) + bend.normalized * (upper * Mathf.Sqrt(Mathf.Max(0f, 1f - cos * cos)));
