@@ -2,6 +2,32 @@
 
 The playtest art uses the toon player, fitted helmet, V6 field stick and Woodland Field V2. The V7 forward cycles, closed gloves and goalie additions await Unity review. Earlier animation versions remain available for comparison.
 
+## Defender motion V1 (2026-12-24, pending visual approval)
+
+The red defender in [the footwork drill](https://www.youtube.com/shorts/0VNIh8BzfZw) plants before changing direction and opens the hips while tracking the dodger. The [checking demonstration](https://www.youtube.com/watch?v=KCH7T5UQnM0) informed glove height, lift direction and the shorter trailing reach. Both were reviewed from Christian’s recordings. These are hand-authored poses on the V4.1 field player. The stick and both closed gloves share one shaft.
+
+### Editing and sampling
+
+- Edit `Assets/Art/DefenderSource~/Defender_V1.blend` in Blender. The tilde keeps Blender sources outside Unity's import pipeline. Timeline markers name the clips. The scene property `defense` stores first frame, sample count, loop flag, zero-based contact cue and preview travel in Blender coordinates. The rig stays in place.
+- From the project root run `blender -b Assets/Art/DefenderSource~/Defender_V1.blend --python-exit-code 1 -P Assets/Art/DefenderSource~/ExportDefenderV1.py` to regenerate `Assets/Art/Resources/Art/DefenderV1.json`.
+- `Assets/Art/Runtime/DefenderV1.cs` is an optional reader. Cache one `DefenderV1.Load()` result for the team, keep the current fallback if null and use the same fractional 60 Hz frame for `Stick` and `Body`. The latter uses the ten V4.1 bones, full offsets from rest and the existing source-side convention. Left grip mirrors the arms and exchanges the legs. Shuffle and drop names always refer to the player's direction. The reader has no update loop.
+
+| Motion | Frames in Blender | Playback and visual intent |
+| --- | --- | --- |
+| Guard, Close | 1–72, 73–120 | Loop in guard. Close ends there after braking. Use a single close on approach. |
+| ShuffleRight, ShuffleLeft | 121–144, 145–168 | Loop each 24-frame cycle over 0.431 m of lateral travel at the current player scale. The lead foot plants before the trail foot catches up. |
+| DropRight, DropLeft | 169–216, 217–264 | Open the lead hip, let the back foot follow, then square up. The pelvis turns farther than the chest. |
+| Raise, Deny, Lower | 265–279, 280–339, 340–354 | Defensive L1. Raise outside the cage, loop above the helmet, then recover. For a short tap, reverse from the current raise fraction. |
+| Bump, Poke, Lift | 355–391, 392–428, 429–465 | Each has a visual contact cue at local frame 13. Brace across the body, extend along the shaft or lift from under the gloves. |
+| SlapIn, SlapOut | 466–502, 503–539 | Local frame 14. Sweep from the stick side inward or from across the body outward. |
+| Trail | 540–588 | Local frame 22. Open the hips, reach from behind and reset. |
+
+### Gameplay handoff for Claude after approval
+
+Sample only for eligible field defenders. Keep both gameplay hands and the authoritative stick target aligned with the existing pocket. Blend upper-body gestures over moving legs, using distance to drive the shuffle. Never apply the reference travel to the gameplay root. Preserve stance targeting, the defensive `sticksUp` gate, offensive screens, the R3 hand swap and existing check windows. Match Raise and Lower to the live state, including fast release. The visual contact cues are for retiming to existing events. The current single swing has no separate check selector. Leave unselected variants dormant until Christian approves the control design. Arcing passes and any change to interception reach require separate gameplay work.
+
+Review both hands in Unity at approach, reversal and check recovery. Test L1 tap, hold, movement, L2 overlap and possession changes. Confirm the live stick, block range, player speed and possession outcomes are unchanged. The preview uses a moving field to show reference travel. No Unity playtest has been run for these clips.
+
 ## Carries and shots V4.1 (approved, 2026-12-24)
 
 - Source: `ArtSource/Carry_Shoot_V4_1.blend`, approved by the owner. Rebuild `Assets/Art/Resources/Art/CarryShootV41.json` with `ArtSource/ExportCarryShootV41.py`. Edit the Blender file, not the JSON.

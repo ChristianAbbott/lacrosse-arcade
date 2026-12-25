@@ -2,6 +2,11 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-24 · Defender motion V1 for review
+
+- Added 15 in-place field defender clips, an editable Blender scene, exporter and optional pose reader. Includes the defensive L1 raise, hold and recovery, shuffle and hip turns, bump, poke, lift, both slap directions and a trailing check.
+- Preview only. Gameplay, input, stick collision and the live animation drivers are unchanged. Blender and standalone sampling checks completed. Unity review pending.
+
 ## 2026-12-24 · Knockdowns match the new speeds (not yet run in Unity)
 - A knockdown now starts at a hit of 9.5 m/s (was 14), so a sprinting check can flatten someone; hardest hit 19 (was 24).
 - Sprint speed carries for 0.4 s after letting go, so a tap check out of a sprint hits at that speed.
