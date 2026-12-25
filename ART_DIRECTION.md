@@ -2,7 +2,7 @@
 
 The playtest art uses the toon player, fitted helmet, V6 field stick and Woodland Field V2. The V7 forward cycles, closed gloves and goalie additions await Unity review. Earlier animation versions remain available for comparison.
 
-## Defender motion V1 (2026-12-24, connected to gameplay 2026-12-25, Unity test pending)
+## Defender motion V1 (2026-12-24, connected to gameplay and tested in Unity 2026-12-25)
 
 The red defender in [the footwork drill](https://www.youtube.com/shorts/0VNIh8BzfZw) plants before changing direction and opens the hips while tracking the dodger. The [checking demonstration](https://www.youtube.com/watch?v=KCH7T5UQnM0) informed glove height, lift direction and the shorter trailing reach. Both were reviewed from Christian’s recordings. These are hand-authored poses on the V4.1 field player. The stick and both closed gloves share one shaft.
 

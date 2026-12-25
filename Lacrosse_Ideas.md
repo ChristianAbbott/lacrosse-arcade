@@ -140,7 +140,7 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 
 ### Defense
 - Defensive stance, manual stick checks, sticks-up blocks
-- Directional checks (poke, lift, slaps, bump) and custom defender animations (not yet run in Unity)
+- Directional checks (poke, lift, slaps, bump) and custom defender animations
 - Team defense: the on-ball defender plays press, force or soft depending on the carrier's distance to goal; teammates pick up the nearest uncovered attacker, slide and rotate; a screened defender switches with a teammate; when defenders are short the least dangerous attacker is left open
 - The HUD shows the defense mode
 

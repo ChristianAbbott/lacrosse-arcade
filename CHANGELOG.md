@@ -2,7 +2,7 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
-## 2026-12-25 · Defender motion V1 in the game (not yet run in Unity)
+## 2026-12-25 · Defender motion V1 in the game (tested in Unity)
 - Field players without the ball use the 15 authored defense clips on defense: guard, close-out, shuffle, hip-opening drop steps, stick raise and hold, bump, poke, lift, both slaps and the trailing check. Bots use them too.
 - New defense controls: L1 alone raises the stick, and L1 with a right-stick flick throws a check. Up pokes, down lifts, left and right slap that way. One check per flick. R1 bumps, or throws the trailing check when you chase the carrier from behind. L2 can be held through all of it.
 - While L1 is held on defense the right stick no longer turns the camera. Let go of L1 to look around again. Offense uses of L1 and the right stick are unchanged.
@@ -12,7 +12,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Slow defensive steps turn to whatever way he is moving, so the planted foot stays planted in every direction.
 - The two compile warnings from SetOffense.cs are cleared (marked to keep its stored data, no change in play).
 - The tutorial has two new steps (stick up, checks). The goalie holds the ball for them. The menu control lists, on-screen hints and loading tips cover the new controls.
-- Checked outside Unity with a motion simulation and Blender renders, for both hands.
+- Tested in Unity 6000.7 for both hands and both cameras: all checks, 120 sets of reversals and full 5v5 bot games, with no errors or warnings from the game. Still open: on some sprint strides the shaft dips up to 2 cm into the helmet under the chin, as it did before.
 
 ## 2026-12-25 · Shot charge, aim target and release (not yet run in Unity)
 - A full wind-up takes 0.72 s (was 0.9 s).
