@@ -28,8 +28,10 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Shot speed (quick stick, weakest to full wind-up) | `AthleteControl.cs` | `float speed = (quick ?` | 19, 15 to 31 |
 | How far a shot carries | `AthleteControl.cs` | `maxRange = quick ?` | 13 m, 10 to 44 m |
 | Time to aim after releasing (quick, charged) | `AthleteControl.cs` | `aimEndAt =` | 0.14 s, 0.2 to 0.4 s |
-| Time to fill the wind-up | `AthleteControl.cs` | `dt / 0.9f` | 0.9 s |
-| Base shot miss distance | `AthleteControl.cs` | `float err = 0.10f` | 0.10 m, plus penalties on the lines below it |
+| Time to fill the wind-up | `AthleteControl.cs` | `FullChargeSecs =` | 0.72 s |
+| Aim target size (quick stick; no charge to full charge; per metre of range) | `AthleteControl.cs` | `float err = quick ?` | 0.14; 0.22 to 0.06; 0.022 quick, 0.018 to 0.006 |
+| How long the ball takes to flow out of the stick | `Ball.cs` | `FlowSecs =` | 0.12 s |
+| Extra miss distance (pressure, running, corners) | `AthleteControl.cs` | `err += 0.15f` | added to the aim target size above |
 | How floaty the ball is (lower is flatter) | `Ball.cs` | `gravityScale =` | 0.45 |
 | Turn rate standing and at full speed | `Athlete.cs` | `TurnRateStill =` | 650, 360 degrees a second |
 | Speed kept while turning, and acceleration lined up and cutting | `Athlete.cs` | `TurnSpeedKept =`, `RunAccel =` | 0.55; 32, 50 |

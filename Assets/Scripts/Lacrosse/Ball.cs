@@ -23,9 +23,18 @@ namespace Crosse
             go.name = "Ball";
             go.transform.SetParent(parent, false);
             go.transform.localScale = Vector3.one * 0.4f;
-            go.GetComponent<Renderer>().sharedMaterial = Mats.Get(Mats.BallColor, 0.5f);
+            // the ball you see is its own object, so it can flow out of the stick while the real one is already on its way
+            var skin = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            skin.name = "BallSkin";
+            Object.Destroy(skin.GetComponent<Collider>());
+            skin.GetComponent<Renderer>().sharedMaterial = Mats.Get(Mats.BallColor, 0.5f);
+            skin.transform.SetParent(parent, false);
+            skin.transform.localScale = go.transform.localScale;
+            Object.Destroy(go.GetComponent<MeshRenderer>());
+            Object.Destroy(go.GetComponent<MeshFilter>());
 
             var b = go.AddComponent<Ball>();
+            b.skin = skin.transform;
             b.col = go.GetComponent<SphereCollider>();
             b.rb = go.AddComponent<Rigidbody>();
             b.rb.mass = 0.2f;
@@ -83,6 +92,11 @@ namespace Crosse
             }
         }
 
+        const float FlowSecs = 0.12f; // how long the ball you see takes to catch up with a release
+        Transform skin;
+        Vector3 flowOff, drawnAt;     // drawnAt = where the ball you see was last frame
+        float flowAt = -9f;
+
         void LateUpdate()
         {
             if (holder != null)
@@ -97,6 +111,15 @@ namespace Crosse
                 }
                 transform.position = holder.pocket.position + off;
             }
+            if (skin == null) return;
+            float left = holder != null ? 0f : Mathf.Clamp01(1f - (Time.time - flowAt) / FlowSecs);
+            drawnAt = transform.position + flowOff * (left * left);
+            skin.SetPositionAndRotation(drawnAt, transform.rotation);
+        }
+
+        void OnDestroy()
+        {
+            if (skin != null) Destroy(skin.gameObject);
         }
 
         public enum ThrowKind { Loose, Pass, Shot }
@@ -173,6 +196,9 @@ namespace Crosse
         /// </summary>
         public void MoveTo(Vector3 position)
         {
+            // moved out of a stick to its release spot: the one you see starts where it was in the pocket
+            if (holder != null) { flowOff = drawnAt - position; flowAt = Time.time; } // the body's own pose can lag the pocket
+            else flowAt = -9f;
             rb.interpolation = RigidbodyInterpolation.None;
             rb.position = position;
             transform.position = position;

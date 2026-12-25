@@ -966,7 +966,7 @@ namespace Crosse
                 GUI.color = new Color(0f, 0f, 0f, 0.55f);
                 GUI.DrawTexture(new Rect(bx - 3f, by - 3f, bw + 6f, bh + 6f), t);
                 bool aimingNow = controlled.shotPhase == Athlete.ShotPhase.Aiming;
-                GUI.color = controlled.charge > 0.92f ? new Color(1f, 0.55f, 0.2f) : new Color(1f, 1f, 1f, 0.95f);
+                GUI.color = controlled.charge > 0.92f ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 1f, 1f, 0.95f);
                 GUI.DrawTexture(new Rect(bx, by, bw * Mathf.Max(0.04f, controlled.charge), bh), t);
                 GUI.color = Color.white;
                 Shadowed(new Rect(bx, by - 28f, bw, 24f), aimingNow ? "AIM - left stick places the shot in the goal" : "Push the right stick forward to shoot", smallStyle, aimingNow ? new Color(0.3f, 1f, 0.45f) : Color.white);
