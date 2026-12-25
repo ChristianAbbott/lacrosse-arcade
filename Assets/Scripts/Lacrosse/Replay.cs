@@ -14,11 +14,11 @@ namespace Crosse
     {
         // ---- tuning (see TUNING.md)
         const float KeepSecs = 5f, Rate = 60f;                       // how much is remembered, and how finely
-        const float Longest = 2.9f;                                  // seconds: no replay takes more than this, longer ones are sped up to fit
-        const float GoalLead = 0.55f, GoalTail = 0.2f;               // shown before the shot leaves the stick, and after it is in
-        const float LongestShot = 1.2f;                              // a ball that took longer to go in: only its last second is shown
-        const float FoulLead = 0.7f, FoulTail = 0.4f;                // shown before and after the foul
-        const float LeadSpeed = 0.75f, FlightSpeed = 0.9f, SlowMo = 0.3f; // 1 = real time
+        const float Longest = 5f;                                    // seconds: no replay takes more than this, longer ones are sped up to fit
+        const float GoalLead = 1f, GoalTail = 0.3f;                 // shown before the shot leaves the stick, and after it is in
+        const float LongestShot = 2f;                                // a ball that took longer to go in: only its last two seconds are shown
+        const float FoulLead = 1.1f, FoulTail = 0.6f;                // shown before and after the foul
+        const float LeadSpeed = 0.75f, FlightSpeed = 0.45f, SlowMo = 0.25f; // 1 = real time
         const float FadeSecs = 0.18f, SkipAfter = 0.4f;              // seconds before a press skips it (a mashed button should not)
 
         LacrosseMatch match;
@@ -239,7 +239,7 @@ namespace Crosse
             keyB = Time.time;
             bool shot = shooter != null && Time.time - throwAt < LongestShot;
             if (!shot) star = null;
-            keyA = shot ? throwAt : Time.time - 1f;
+            keyA = shot ? throwAt : Time.time - LongestShot;
             from = keyA - (shot ? GoalLead : 0f);
             to = keyB + GoalTail;
         }
@@ -277,7 +277,7 @@ namespace Crosse
         void Step(ref float clip, ref float v, float dt)
         {
             float want = clip > keyB - 0.3f || (star != null && Mathf.Abs(clip - keyA) < 0.15f) ? SlowMo : clip > keyA ? FlightSpeed : LeadSpeed;
-            if (!goal && clip > keyA + 0.35f) want = LeadSpeed;
+            if (!goal && clip > keyA + 0.35f) want = FlightSpeed;
             v = Mathf.MoveTowards(v, want, 5f * dt);
             clip += v * dt;
         }

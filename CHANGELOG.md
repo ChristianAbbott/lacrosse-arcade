@@ -4,8 +4,8 @@ Newest first. Add a line for every change that affects play, code structure or a
 
 ## 2026-12-25 · Solo play and slow-mo replays
 - PLAY AS on the Play Now and Season screens: the team (as before) or one player. Solo locks you to your own player for the whole game with a closer camera behind him. Circle and passes never switch you. While you sit out a penalty the camera follows the ball and the bots take any face-off.
-- Goals and penalties are shown again in slow motion from the side while everyone waits, for 3 seconds at most. Clocks stand still. Cross skips it, and SLOW-MO REPLAYS in Settings turns them off.
-- With replays on, a goal goes cheer, replay, face-off, and a foul plays out for 0.5 s after the whistle before the replay and the walk to the box. With replays off both waits are as they were.
+- Goals and penalties are shown again in slow motion from the side while everyone waits, for 4 to 5 seconds. Clocks stand still. Cross skips it, and SLOW-MO REPLAYS in Settings turns them off.
+- With replays on, a goal goes cheer, replay, face-off, and a foul plays out for 0.7 s after the whistle before the replay and the walk to the box. With replays off both waits are as they were.
 
 ## 2026-12-25 · Ball, stick and sprint feel
 - The stick and the ball have a small cel shade that matches the players: three light steps, a hard glint and a dark outline. The strings have no outline. Your gear colours still apply.
