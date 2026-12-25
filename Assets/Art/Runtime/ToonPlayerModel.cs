@@ -293,6 +293,30 @@ namespace Crosse
             return true;
         }
 
+        // Tuck the hidden top of the shorts inside the jersey so the waistband
+        // does not protrude through the back during a deeply bent faceoff.
+        // Only this garment is adjusted; the rig, visible leg openings and colliders are untouched.
+        static Vector3[] TuckedWaist(Mesh mesh, Matrix4x4 toRoot, Vector3 origin,
+            Vector3 up, Vector3 forward, float height)
+        {
+            Vector3 right = Vector3.Cross(up, forward).normalized;
+            float unit = height / 1.794f; // Blender source metres per imported root unit
+            var inverse = toRoot.inverse;
+            var vertices = mesh.vertices;
+            var offset = new Vector3[vertices.Length];
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector3 p = toRoot.MultiplyPoint3x4(vertices[i]) - origin;
+                float t = Mathf.Clamp01((Vector3.Dot(p, up) / unit - .66f) / (.7823f - .66f));
+                t = t * t * (3f - 2f * t);
+                Vector3 delta = right * (-.34f * t * Vector3.Dot(p, right))
+                    + forward * (-.50f * t * (Vector3.Dot(p, forward) - .04f * unit))
+                    - up * (.042f * unit * t);
+                offset[i] = inverse.MultiplyVector(delta);
+            }
+            return offset;
+        }
+
         bool Build(GameObject player, GameObject helmet)
         {
             Matrix4x4 rootInverse = player.transform.worldToLocalMatrix;
@@ -301,8 +325,13 @@ namespace Crosse
             Transform hHead = Find(helmet, "HelmetBindHead"), hCrown = Find(helmet, "HelmetBindCrown"), hFront = Find(helmet, "HelmetBindFront");
             if (head == null || crown == null || front == null || feet == null || hHead == null || hCrown == null || hFront == null)
                 return Fail("a marker is missing");
-            float height = rootInverse.MultiplyVector(crown.position - feet.position).magnitude;
+            Vector3 waistOrigin = rootInverse.MultiplyPoint3x4(feet.position);
+            Vector3 heightAxis = rootInverse.MultiplyVector(crown.position - feet.position);
+            float height = heightAxis.magnitude;
             if (height < 1e-5f) return Fail("markers have no height");
+            Vector3 waistUp = heightAxis.normalized;
+            Vector3 waistForward = Vector3.ProjectOnPlane(
+                rootInverse.MultiplyVector(front.position - head.position), waistUp).normalized;
 
             var parts = player.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             foreach (var r in parts)
@@ -358,9 +387,12 @@ namespace Crosse
                     hasL |= sourceL;
                     hasR |= sourceR;
                     var fieldPart = sourceL ? left : sourceR ? right : field;
-                    fieldPart.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
-                    bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
-                    goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, null);
+                    // The import retains the Blender object name "Shorts"; its two separate leg pieces stay intact.
+                    Vector3[] tuck = r.name == "Shorts" && waistForward.sqrMagnitude > .99f
+                        ? TuckedWaist(mesh, toRoot, waistOrigin, waistUp, waistForward, height) : null;
+                    fieldPart.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, tuck);
+                    bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, tuck);
+                    goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, tuck);
                 }
             }
 

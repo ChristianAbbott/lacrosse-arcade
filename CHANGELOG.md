@@ -7,6 +7,13 @@ Newest first. Add a line for every change that affects play, code structure or a
 - The aim ring shrinks as you charge; a full wind-up is the most precise. Quick sticks stay fairly tight up close. No more penalty for a full charge.
 - The ball you see flows out of the pocket over 0.12 s instead of jumping to the release spot.
 
+## 2026-12-24 · Faceoff motion V1 for visual review
+
+- Added seven in-place faceoff poses/clip ranges, editable Blender master, exporter and optional 60 Hz pose reader with clamp/rake contact markers. Two-player staggered staging and visual transition toward existing running animation demonstrated in Blender. No helmet overlaps in the 223-frame staged check; exact stick-head contact needs Unity tuning. Standalone sampler passed 2,070 pose checks.
+- No changes to gameplay, controls, ball physics, colliders, draw result or live pose drivers. Claude integration and Unity playtesting pending.
+
+- Tucked the hidden upper shorts into the jersey for deep crouches; updated authored Blender mesh and runtime art adapter.
+
 ## 2026-12-24 · Defender motion V1 for review
 
 - Added 15 in-place field defender clips, an editable Blender scene, exporter and optional pose reader. Includes the defensive L1 raise, hold and recovery, shuffle and hip turns, bump, poke, lift, both slap directions and a trailing check.

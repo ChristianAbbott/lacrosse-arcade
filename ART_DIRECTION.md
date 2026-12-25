@@ -151,3 +151,11 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 ## Goalie (owner asked Claude to build it, 2026-12-23)
 
 - Field player v3 plus a fitted chest protector (`LaxGoalie_v1.fbx`, collection `Goalie` in `ArtSource/LaxPlayer_v3.blend`) and goalie stick V2. This supersedes the runtime use of `GoalieProtectorV2` and Helmet V5 on branch `chatgpt/helmet-v5-goalie-preview`; do not merge that branch as it is.
+
+## Faceoff stance and exit V1 — visual review
+
+- Hand-authored on the existing field-player equipment rig from Christian's three reference photos. Standing ready, staggered down, deep athletic set over the shaft, quick clamp, loopable contested torque, winner's rake/rise and loser's recovery. Seven in-place 60 Hz pose clips, with both hands tracking the same rigid shaft. Existing run pose is included as preview reference only.
+- Editable source and exporter: `Assets/Art/FaceoffSource~/`; optional sampler `Assets/Art/Runtime/FaceoffV1.cs`, data `Assets/Art/Resources/Art/FaceoffV1.json`. Integration/staging contract in the source README. The two-player Blender preview uses opposing root offsets ±0.756 m lateral and ±1.064 m depth, not the existing collinear faceoff placement. Both draws use right-hand orientation; mixed handedness has not been validated.
+- Gameplay scripts and rules remain unchanged. Claude to coordinate two-player staging, body/stick pose presentation, clamp/rake events and animation-to-locomotion transition. Offline helmet check: no intersections at all 223 staged source frames; conservative separation ≥0.457 game m. Mesh contact during clamp/scrum still requires tuning. Unity import and live playtesting pending; Blender preview is not gameplay.
+
+- Faceoff waist fit: tuck the hidden upper shorts under the jersey in the baked preview and merged runtime art; no changes to cleats, shorts legs, rig, or gameplay. Blender set/clamp checked; Unity review pending.
