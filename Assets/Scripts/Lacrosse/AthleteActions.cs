@@ -410,7 +410,7 @@ namespace Crosse
         public void GetChecked(Athlete by, float baseChance = 0.18f, bool stickCheck = false)
         {
             if (Time.time < protectedUntil || match.Recouping) return;
-            if (stickCheck && Spinning) return; // rolled off it: the stick is on the far side of the body
+            bool dodging = stickCheck && Dodging;
             Vector3 toChecker = by.Pos - Pos;
             toChecker.y = 0f;
 
@@ -446,7 +446,10 @@ namespace Crosse
             // Shielding: a check that comes from the side opposite the stick hits the carrier's body, not the stick. He keeps the
             // ball unless it is hard enough to put him down, which is half as likely from there.
             bool doubled = carrier && DoubleTeamed; // two men on him: he cannot hide the stick from both
-            bool shielded = carrier && !doubled && toChecker.sqrMagnitude > 0.01f && Vector3.Dot(toChecker.normalized, ExposedSide) < (stickCheck && Protecting ? ProtectCover : -0.3f);
+            // in a dodge what counts is where the stick really is, not which hand it is in
+            bool shielded = carrier && !doubled && toChecker.sqrMagnitude > 0.01f
+                            && (dodging ? !StickShowingTo(by.Pos)
+                                        : Vector3.Dot(toChecker.normalized, ExposedSide) < (stickCheck && Protecting ? ProtectCover : -0.3f));
             bool knockdown = !stickCheck && (Airborne || Random.value < KnockdownChance(impact) * (shielded ? 0.5f : 1f));
             if (shielded && !knockdown)
             {

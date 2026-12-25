@@ -50,6 +50,25 @@ namespace Crosse
         /// <summary>Which side a check has to come from to reach the stick: pulled across the face, it is on the other side.</summary>
         Vector3 ExposedSide { get { return FaceDodging ? -StickSide : StickSide; } }
 
+        /// <summary>In the middle of a move with the ball: burst, split, roll or face dodge.</summary>
+        public bool Dodging { get { return HasBall && (Spinning || FaceDodging || Dashing); } }
+
+        /// <summary>
+        /// Can a check from there reach the head of his stick? In a dodge this is the whole protection: keep the stick on the
+        /// far side of your body from the defender and it cannot be touched, show it to him and it can.
+        /// </summary>
+        public bool StickShowingTo(Vector3 from)
+        {
+            Vector3 stick = pocket.position - Pos, to = from - Pos;
+            stick.y = 0f;
+            to.y = 0f;
+            if (stick.sqrMagnitude < 0.04f || to.sqrMagnitude < 0.01f) return false; // pulled in tight
+            return Vector3.Dot(stick.normalized, to.normalized) > ShowingDot;
+        }
+
+        const float ShowingDot = 0.3f;
+        float nextDodgeReadAt;
+
         // ---------------------------------------------------------------- how the moves look
 
         float protectYaw; // extra body turn while protecting, degrees

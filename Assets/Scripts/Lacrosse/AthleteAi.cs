@@ -146,7 +146,8 @@ namespace Crosse
 
             Athlete h = match.ball.holder;
             if (h == null || h.team == team || h.isGoalie) return;
-            if (h.Dashing && !stance) return; // a dodge or dash beats a loose check, but not one from a defender who is set in the stance
+            // a dodge only beats the check while the stick is kept away from it: the rest of the swing can still find it
+            if (h.Dodging && !h.StickShowingTo(Pos)) return;
             Vector3 to = h.Pos - Pos;
             to.y = 0f;
             float d = to.magnitude;
@@ -158,7 +159,6 @@ namespace Crosse
             // hacking at a man from behind is a gamble: it can be called a slash
             if (Vector3.Dot(-to / d, h.heading) < -0.75f && !h.Spinning && Random.value < 0.15f
                 && match.CallPenalty(this, h, "SLASHING", 15f)) return;
-            if (h.Spinning) MissedCheck(); // rolled off it
             h.GetChecked(this, stance ? 0.52f : 0.40f, true); // set in the stance = a better check
         }
 
@@ -557,6 +557,15 @@ namespace Crosse
                         move = Arrive(Pos, hp - fwd * 3.8f);
                         facing = (hp - Pos).sqrMagnitude > 0.01f ? (hp - Pos).normalized : facing;
                     }
+                    else if (role.sprint && Vector3.Distance(Pos, hp + (myGoal - hp).normalized * 2f) > 4f
+                             && (myGoal - Pos).magnitude > role.pickUp)
+                    {
+                        // fast break: turn and run back to where he can stop the ball, not shuffle there
+                        Vector3 back = myGoal + (hp - myGoal).normalized * role.pickUp - Pos;
+                        back.y = 0f;
+                        move = back.normalized;
+                        if (move.sqrMagnitude > 0.01f) facing = move;
+                    }
                     else if (dh > (role.mode == TeamDefense.Mode.Soft ? 7f : 4.5f) && !HoldsBack(holder, role.pickUp, myGoal))
                     {
                         move = toH.normalized;                      // close the gap at full speed
@@ -589,6 +598,14 @@ namespace Crosse
                         if (toH.sqrMagnitude > 0.01f)
                             facing = Vector3.RotateTowards(facing, toH.normalized, Mathf.Lerp(240f, 480f, match.botSkill) * Mathf.Deg2Rad * Time.deltaTime, 0f); // reads him, but not instantly
 
+                        // he dodges and leaves the stick out: a good defender takes a poke at it
+                        if (holder.Dodging && dh < 2.3f && Time.time >= nextDodgeReadAt && Time.time >= beatenUntil && holder.StickShowingTo(Pos))
+                        {
+                            nextDodgeReadAt = Time.time + 0.8f;
+                            float read = (0.15f + 0.35f * match.botSkill) * (role.mode == TeamDefense.Mode.Soft ? 0.5f : 1f);
+                            if (stamina >= 0.35f && Random.value < read) TryStickCheck(toH);
+                        }
+
                         // stick checks when close (skilled bots time them better), and an occasional body lunge when he pulls away
                         if (Time.time >= nextDecisionAt && holder.HasBall)
                         {
@@ -611,7 +628,15 @@ namespace Crosse
                     Vector3 spot = role.spot;
                     float ds = Vector3.Distance(Pos, spot);
                     move = Arrive(Pos, spot);
-                    if (ds < 2.5f)
+                    if (role.sprint && ds > 1.5f)
+                    {
+                        // beaten up the field: run back and pick a man up
+                        Vector3 back = spot - Pos;
+                        back.y = 0f;
+                        move = back.normalized;
+                        facing = move;
+                    }
+                    else if (ds < 2.5f)
                     {
                         stance = true; // set: shuffle with the man, eyes on him and the ball
                         Vector3 look = (role.man != null ? role.man.Pos : hp) - Pos;

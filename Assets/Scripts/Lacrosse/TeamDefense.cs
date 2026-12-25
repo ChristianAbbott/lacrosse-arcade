@@ -11,6 +11,9 @@ namespace Crosse
     ///    dangerous SLIDES to the ball. The slider stays on the ball (double team) and the other defenders ROTATE:
     ///    they re-cover the most dangerous uncovered attackers, leaving the far-side man open.
     ///  - When the ball is passed the roles are recomputed and the defenders scramble back out to their new men.
+    ///  - On a fast break they run back, the man already goal-side slows the ball and the rest find someone to cover.
+    ///  - How far out they pressure depends on the game: behind, late, or facing a tired carrier they go and take it;
+    ///    ahead, or with nobody behind them to help, they sit in.
     /// One TeamDefense per team; athletes ask it for their role (cached, recomputed a few times a second).
     /// </summary>
     public class TeamDefense
@@ -24,12 +27,16 @@ namespace Crosse
             public Mode mode;        // how the on-ball defender plays the carrier
             public float forceX;     // Force: the side (+1 / -1 in x) the carrier is being pushed toward
             public float pickUp;     // on the ball: how far from the cage he goes out to meet the carrier
+            public bool sprint;      // caught on a fast break: run back, don't shuffle
         }
 
-        const float PickUpAt = 11.5f;  // usually he waits here, well inside the two-point arch
-        const float PressUpAt = 15f;   // some possessions he goes out past the arch
-        const float PressUpShare = 0.7f; // aggression (-1..1) above this does that: about one possession in seven
-        const float ShellOut = 11f;    // off-ball defenders never stand farther from the cage than this
+        const float PickUpAt = 12f;    // an even game: meet him about here; urgency moves it in or out
+        const float PickUpSwing = 7f;  // how far urgency (-1..1) moves it
+        const float BreakPickUp = 10f; // on a fast break, stop the ball here
+        const float ShellOut = 11f;    // off-ball defenders usually stand no farther from the cage than this
+        const float ChaseShellOut = 18f, BreakShellOut = 9f;
+        const float ChaseAt = 0.6f;    // urgency above this: hunt the ball and deny the outlets
+        float breakUntil;
 
         /// <summary>
         /// How the man on the ball plays the carrier.
@@ -93,6 +100,24 @@ namespace Crosse
             primary = best;
             if (ride) { Ride(D, A, holder, goal, hp); return; }
 
+            // fast break: the ball is coming and there are not enough of us between it and the cage
+            int back = 0, threats = 1;
+            foreach (var d in D) if (Flat(d.Pos, goal) < hd + 1f) back++;
+            foreach (var a in A) if (Flat(a.Pos, goal) < hd + 4f) threats++;
+            Vector3 toCage = goal - hp; toCage.y = 0f;
+            if (hd > 10f && back < D.Count && back < threats && Vector3.Dot(holder.velocity, toCage.normalized) > 2f) breakUntil = Time.time + 1f;
+            bool onBreak = Time.time < breakUntil && back < D.Count;
+            if (onBreak && Flat(primary.Pos, goal) > hd + 1f)
+            {
+                // the nearest man is trailing the play: whoever is already goal-side takes the ball
+                float gb = 1e9f;
+                foreach (var d in D)
+                {
+                    float x = Flat(d.Pos, hp);
+                    if (Flat(d.Pos, goal) <= hd + 1f && x < gb) { gb = x; primary = d; }
+                }
+            }
+
             // screened? switch with the nearest teammate who can take the carrier (the screener's defender usually)
             if (primary.Screened && !ride && Random.value < 0.9f)
             {
@@ -143,7 +168,18 @@ namespace Crosse
             }
 
             // roles for the ball defenders
-            Role r = new Role { onBall = true, sliding = false, man = holder, spot = hp, mode = behind ? Mode.Soft : curMode, forceX = forceX, pickUp = aggr > PressUpShare ? PressUpAt : PickUpAt };
+            bool help = false;
+            foreach (var d in D) if (d != primary && Flat(d.Pos, goal) < hd) help = true;
+            float urgency = Urgency(holder, help);
+            Mode mode = behind ? Mode.Soft : curMode;
+            if (!behind)
+            {
+                if (onBreak) mode = hd < 10f ? Mode.Press : Mode.Soft;       // no gambling while outnumbered
+                else if (urgency > ChaseAt && help) mode = Mode.Press;       // we need the ball
+                else if (urgency < -0.5f && hd > 12f) mode = Mode.Soft;      // no need to risk anything
+            }
+            float pickUp = onBreak ? BreakPickUp : Mathf.Clamp(PickUpAt + PickUpSwing * urgency, 9.5f, 24f);
+            Role r = new Role { onBall = true, sliding = false, man = holder, spot = hp, mode = mode, forceX = forceX, pickUp = pickUp, sprint = onBreak };
             roles[primary] = r;
             if (slider != null) { r.sliding = true; r.mode = Mode.Press; roles[slider] = r; } // the slide comes hard
 
@@ -207,12 +243,12 @@ namespace Crosse
                     if (toBall.magnitude > 0.1f) spot += toBall.normalized * Mathf.Min(shade, toBall.magnitude);
                     if (curMode == Mode.Force && !ride) spot.x += forceX * 1.0f; // help waits on the side we're pushing him toward
 
-                    // never press out: stay in the shell unless the man is near the cage or we are riding
-                    if (!ride)
-                    {
-                        Vector3 fromGoal = spot - goal; fromGoal.y = 0f;
-                        if (fromGoal.magnitude > ShellOut) spot = goal + fromGoal.normalized * ShellOut;
-                    }
+                    // chasing the game: get up into the man and take the pass away. Otherwise stay in the shell.
+                    bool chase = !onBreak && urgency > ChaseAt;
+                    if (chase && toBall.magnitude > 0.1f) spot = mp + (hp - mp).normalized * 1.6f;
+                    float shell = onBreak ? BreakShellOut : (chase ? ChaseShellOut : ShellOut);
+                    Vector3 fromGoal = spot - goal; fromGoal.y = 0f;
+                    if (fromGoal.magnitude > shell) spot = goal + fromGoal.normalized * shell;
                 }
                 // his man is behind the cage: wait for him in front of it, on the side he is on, where he can also help on cutters
                 if (man != null && !ride && BehindCage(man.Pos, goal))
@@ -221,8 +257,21 @@ namespace Crosse
                 Vector3 fg = spot - goal; fg.y = 0f;
                 if (fg.magnitude < 4.3f) spot = goal + (fg.sqrMagnitude < 0.01f ? Vector3.forward : fg.normalized) * 4.3f;
                 spot.y = 0f;
-                roles[d] = new Role { onBall = false, sliding = false, man = man, spot = spot };
+                roles[d] = new Role { onBall = false, sliding = false, man = man, spot = spot, sprint = onBreak };
             }
+        }
+
+        /// <summary>-1 = sit in and protect the cage, +1 = go and get the ball. Read from the game, with some mood mixed in.</summary>
+        float Urgency(Athlete holder, bool help)
+        {
+            float u = aggr * 0.4f;
+            int down = match.score[1 - team] - match.score[team];
+            float late = match.overtime ? 0f : Mathf.Clamp01(1f - match.timeLeft / 60f); // builds over the last minute
+            if (down > 0) u += Mathf.Min(down, 3) * 0.2f + late * 0.7f;
+            else if (down < 0) u -= Mathf.Min(-down, 3) * 0.1f + late * 0.5f;
+            if (holder.stamina < 0.3f) u += 0.3f; // he is gassed: go at him
+            if (!help) u -= 0.3f;                 // beat me and there is nobody left
+            return Mathf.Clamp(u, -1f, 1f);
         }
 
         // ------------------------------------------------------------------------------------------ riding the clear

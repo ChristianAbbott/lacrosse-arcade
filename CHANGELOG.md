@@ -5,7 +5,9 @@ Newest first. Add a line for every change that affects play, code structure or a
 ## 2026-12-25 · Passing strength, open men, checks and double teams
 - R2 pass strength: a light press lobs a slow, high ball where you aim; half way is the normal pass; all the way zips it to the man. Square and right click stay the normal pass.
 - Bots work to get open: a covered player looks all around his spot and runs to it. The carrier feeds a teammate who has a clearly better shot, and gets rid of it under a double team.
-- Bot defenders wait 11.5 m from the cage instead of following the carrier out to the two-point arch. About one possession in seven they press out to 15 m, and they close down a long wind-up.
+- Bot defense reads the game. An even game: meet the carrier about 12 m out. Behind, late or against a tired carrier: press out and deny the outlets. Ahead, or with no help behind: sit in. Long wind-ups are still closed down.
+- On a fast break the bots run back, a goal-side defender slows the ball and the others find a man.
+- Dodging no longer makes the stick untouchable: a check lands if the stick is showing on the checker's side. Bot defenders poke at a stick left out in a dodge.
 - A missed stick check costs 12% of the sprint tank.
 - A check that knocks the ball out shows a star in the checker's colour with a ring of sound (GREAT CHECK!); a check that only touches shows a small white tick.
 - Double teams: with two opponents on the carrier, checks are more likely to get the ball, shielding does not help, and driving into the pair can knock it out.

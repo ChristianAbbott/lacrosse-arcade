@@ -58,7 +58,10 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Sprint tank a missed check costs | `AthleteSprint.cs` | `MissCost =` | 0.12 |
 | Double team: how close, and what it adds to a check | `AthleteCrowd.cs` | `DoubleReach =`, `DoubleStripBonus =` | 2.4 m, +0.2 |
 | Double team: losing it without a check (how close, chance a second driving in, standing) | `AthleteCrowd.cs` | `SqueezeReach =`, `SqueezeInto =` | 2 m, 0.7, 0.2 (L2 halves) |
-| How far out bot defenders meet the carrier, and how often they press past the arch | `TeamDefense.cs` | `PickUpAt =`, `PressUpShare =` | 11.5 m (15 m), 0.7 |
+| How far out bot defenders meet the carrier in an even game, and how far the situation moves it | `TeamDefense.cs` | `PickUpAt =`, `PickUpSwing =` | 12 m, 7 m |
+| Urgency at which bots hunt the ball and deny passes | `TeamDefense.cs` | `ChaseAt =` | 0.6 |
+| Where the bots stop the ball on a fast break | `TeamDefense.cs` | `BreakPickUp =` | 10 m |
+| How squarely the stick must face a checker to be reached in a dodge (higher = safer dodges) | `AthleteMoves.cs` | `ShowingDot =` | 0.3 |
 | How far out off-ball defenders may stand | `TeamDefense.cs` | `ShellOut =` | 11 m |
 | R2 pass: below this is a lob, above this a zip | `Controls.cs` | `LobBelow =` | 0.55, 0.92 of the trigger |
 | How much better a teammate's shot must be for a bot to feed him | `AthleteAi.cs` | `BetterBy =` | 0.45 |
