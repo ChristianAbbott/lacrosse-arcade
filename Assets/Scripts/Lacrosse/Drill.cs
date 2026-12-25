@@ -57,8 +57,9 @@ namespace Crosse
             "SHUFFLE: hold L2 and side-step",
             "WIND UP: pull the right stick back",
             "SCORE: push forward to shoot, then aim with the left stick",
-            "STICK UP: shoot the ball away, then hold L1 to raise your stick",
-            "CHECKS: without the ball, hold L1 and flick the right stick (up poke, down lift, sideways slap)" };
+            "STICK UP: the goalie has the ball. Hold L1 to raise your stick",
+            "CHECKS: hold L1 and flick the right stick (up poke, down lift, sideways slap)" };
+        const int FirstDefenseLesson = 7;
         static readonly string[] KeyLessons = {
             "MOVE: run around with W A S D",
             "DASH: press Space",
@@ -67,8 +68,11 @@ namespace Crosse
             "SHUFFLE: hold Ctrl or C and side-step",
             "WIND UP: hold the left mouse button",
             "SCORE: release to shoot, then aim with W A S D",
-            "STICK UP: shoot the ball away, then hold V to raise your stick",
-            "CHECKS: without the ball, hold V and press an arrow key (up poke, down lift, sideways slap)" };
+            "STICK UP: the goalie has the ball. Hold V to raise your stick",
+            "CHECKS: hold V and press an arrow key (up poke, down lift, sideways slap)" };
+
+        /// <summary>The defense lessons: the goalie keeps the ball, so you play without it.</summary>
+        public bool GoalieBall { get { return kind == Tutorial && !Done && step >= FirstDefenseLesson; } }
 
         bool Done { get { return kind == Course ? finishedTime >= 0f : step >= PadLessons.Length; } }
 

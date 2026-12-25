@@ -48,6 +48,7 @@ namespace Crosse
         int pGoals, pShots, pSaves;
         bool pWasShot;
         float pGoalieHoldAt = -1f, pLooseSince = -1f;
+        bool pGoalieBall; // the tutorial is teaching defense: the goalie has the ball
         Athlete pPlayer, pGoalie;
         Drill drill; // tutorial or skills course, null in free practice and matches
         GameMenu menu;
@@ -483,7 +484,8 @@ namespace Crosse
             pGoalie.Teleport(pGoalie.homePos, pGoalie.AttackDir);
             pPlayer.Teleport(spot, Vector3.forward);
             ball.ResetTo(spot + Vector3.up * 0.5f);
-            ball.Pickup(pPlayer);
+            pGoalieBall = drill != null && drill.GoalieBall;
+            ball.Pickup(pGoalieBall ? pGoalie : pPlayer);
             ballAward = null;
             possTeam = -1;
             pGoalieHoldAt = -1f;
@@ -506,6 +508,10 @@ namespace Crosse
                 if (phaseTimer <= 0f) PracticeReset();
                 return;
             }
+
+            // the tutorial goes on to defense, or is over: the ball changes hands
+            if (drill != null && drill.GoalieBall != pGoalieBall) { PracticeReset(); return; }
+            if (pGoalieBall) { if (!pGoalie.HasBall) ball.Pickup(pGoalie); UpdateControlled(); return; }
 
             // count shots when one leaves the stick
             bool inFlight = ball.holder == null && ball.lastKind == Ball.ThrowKind.Shot;
