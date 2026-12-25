@@ -16,7 +16,7 @@ namespace Crosse
         const float CheckLead = 10f;                       // source frames shown before contact
         const float ReachSpeed = 15f, RecoverSpeed = 69f;  // source frames a second: reaching for a stick not hit yet, and after
         const float ShuffleTravel = 0.431f;                // metres one authored shuffle step covers
-        const float OwnFeetBelow = 1.6f, StrideAbove = 3f; // m/s: the authored steps are short, so faster than this the stride takes over
+        const float OwnFeetBelow = 1.9f, StrideAbove = 3f; // m/s: the authored steps are short, so faster than this the stride takes over
         const float FastestStep = 6f;                    // authored steps a second
         const float TurnSpeed = 75f, TurnRest = 0.45f;     // drop step: source frames a second, and the wait before another
         const float CloseFrom = 5f, CloseAgain = 2.5f;     // metres from the carrier, and seconds between two close-outs
@@ -120,7 +120,7 @@ namespace Crosse
         {
             float dt = n.dt, x = n.velocity.x, z = n.velocity.z;
             float across = Mathf.Abs(x) / Mathf.Max(speed, 0.15f);
-            float side = stanceIn * Ramp(0.45f, 0.85f, across) * Ramp(0.1f, 0.6f, speed);
+            float side = stanceIn * Ramp(0.45f, 0.75f, across) * Ramp(0.1f, 0.45f, speed);
             float ease = dt / 0.12f;
             mix.right = Mathf.MoveTowards(mix.right, x > 0f ? side : 0f, ease);
             mix.left = Mathf.MoveTowards(mix.left, x < 0f ? side : 0f, ease);

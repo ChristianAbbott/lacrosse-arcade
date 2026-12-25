@@ -124,6 +124,7 @@ namespace Crosse
         // the pose being built this frame, in world space
         readonly Vector3[] pos = new Vector3[Names.Length], restPos = new Vector3[Names.Length];
         readonly Quaternion[] rot = new Quaternion[Names.Length], restTurn = new Quaternion[Names.Length];
+        float slant;       // a defender's side-steps that also gain or give ground: metres ahead for each metre to his right
         float legYaw;      // while shooting on the run the feet keep going the way he runs, degrees from the body
         bool legsBack;     // ... and backpedal once that is well behind him
 
@@ -174,7 +175,7 @@ namespace Crosse
             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(lo, hi, value));
         void ClearBlend()
         {
-            legYaw = 0f; legsBack = false;
+            legYaw = slant = 0f; legsBack = false;
             phase = weight = shuffleMix = sprintMix = stanceMix = mirrorMix = 0f;
             filteredVelocity = Vector3.zero; hasVelocity = false;
         }
@@ -233,6 +234,8 @@ namespace Crosse
             }
             else if (turnLegs <= .001f) { legYaw = 0f; legsBack = false; }
             float turnedLegs = legYaw * turnLegs;
+            float stepsAhead = defending && Mathf.Abs(v.x) > .15f ? Mathf.Clamp(v.z / v.x, -1.2f, 1.2f) : 0f;
+            slant = Mathf.MoveTowards(slant, stepsAhead, 8f * dt);
             stanceMix = Ease(stanceMix, a.stance ? 1f : 0f, dt, .080f);
             float desiredShuffle = stanceMix * (1f - open) * Ramp(.32f, .88f, lateral) * Ramp(.10f, .75f, speed);
             // In the defensive stance, do not leak the forward-leaning run into the shuffle.
@@ -364,6 +367,11 @@ namespace Crosse
             for (int i = 0; i < 4; i++) To(i, m.body, m, i == 0 ? yaw * Quaternion.Euler(0f, turnedLegs * .5f * (1f - m.turnIn), 0f) : yaw, yaw);
             float feet = m.body * m.feet;
             if (feet > .001f) for (int i = 4; i < bones.Length; i++) To(i, feet, m, yaw, yaw);
+            // the clips step straight across: slant the steps the way he is really going, so a planted foot stays planted
+            float across = feet * Mathf.Clamp01(m.right + m.left) * (1f - m.turnIn) * slant;
+            if (across != 0f)
+                for (int foot = 6; foot < bones.Length; foot += 3)
+                    pos[foot] += yaw * Vector3.forward * (across * ((Quaternion.Inverse(yaw) * (pos[foot] - ground)).x - bindPos[foot].x));
             Leg(4); Leg(7); // a check moves the hips over feet that stay where they are
 
             void To(int i, float w, in DefenderMotion.Mix at, Quaternion turn, Quaternion level)
