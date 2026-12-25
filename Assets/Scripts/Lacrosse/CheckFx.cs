@@ -33,6 +33,12 @@ namespace Crosse
             Spawn(victim, Color.white, 0.55f, 0.22f, 4);
         }
 
+        /// <summary>Body on body. 0 = a bump, 1 = as hard as it gets.</summary>
+        public static void Body(Athlete victim, float hard)
+        {
+            Spawn(victim, new Color(1f, 0.75f, 0.2f), Mathf.Lerp(0.6f, 1.2f, hard), Mathf.Lerp(0.25f, 0.5f, hard), 6);
+        }
+
         static AudioClip Tone(string name, float secs, float low, float high, float decay, float gain)
         {
             int n = (int)(secs * Rate);

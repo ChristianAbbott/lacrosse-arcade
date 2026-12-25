@@ -373,7 +373,7 @@ namespace Crosse
             if (screening && !wasScreening) screenSince = Time.time;
             wasScreening = screening;
             if (screenDisc != null && screenDisc.activeSelf != IsScreen) screenDisc.SetActive(IsScreen);
-            EnforceCrease();
+            EnforceCrease(dt);
             TryPickup();
             if (isGoalie) TickSave(dt);
             TryRetrieveStick();
@@ -587,7 +587,7 @@ namespace Crosse
             if (Time.time < scoopUntil) speed *= 0.5f;
             if (Time.time < beatenUntil) speed *= 0.5f; // beaten: a step behind
             float tc = Time.time - checkStartAt;
-            if (tc >= 0f && tc < 0.28f) speed *= 0.6f;                 // committed to a swing
+            if (tc >= 0f && tc < 0.28f) { if (!checkDrives) speed *= 0.6f; }                // committed to a swing
             else if (tc >= 0.28f && tc < 0.7f && !checkHit) speed *= 0.7f; // whiffed: out of position for a moment
             bool burst = Dashing && (dashIsDodge || Spinning); // only dodges burst; a body check is thrown at the speed you have
             Vector3 target = desired * speed;
@@ -624,6 +624,7 @@ namespace Crosse
             if (ToeDragging && !Dashing) target *= 0.6f;
             if (Airborne) { target = velocity; accel = 0f; } // in the air you go where you were going
             if (Stunned) { target = Vector3.zero; accel = 20f; }
+            else if (Time.time < shovedUntil && !burst) accel = ShoveGrip; // knocked back: his feet are not under him yet
 
             velocity = Vector3.MoveTowards(velocity, target, accel * dt);
             cc.Move(velocity * dt);

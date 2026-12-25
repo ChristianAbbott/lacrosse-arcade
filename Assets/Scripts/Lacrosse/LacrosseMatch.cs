@@ -255,6 +255,25 @@ namespace Crosse
             Sfx.Play(Sfx.Whistle);
             Flash("OVER AND BACK - " + TeamSetup.Name(1 - t) + " BALL", 2.0f);
         }
+
+        /// <summary>A carrier was knocked or leaned over the crease line: the other team gets the ball just outside it.</summary>
+        public void PushedIntoCrease(Athlete carrier, Vector3 goal, Vector3 outward)
+        {
+            if (Practice || phase != Phase.Playing || Recouping || ball.holder != carrier) return;
+            Vector3 spot = goal + outward * (CreaseR + 1.3f);
+            spot.y = 0.4f;
+            carrier.cantPickupUntil = Time.time + 1.5f;
+            ball.ResetTo(spot);
+            ballAward = NearestFieldPlayer(spot, 1 - carrier.team);
+            StartRecoup();
+            crossed[0] = crossed[1] = false;
+            possTeam = -1;
+            shotClock = ShotClockSecs;
+            SimStats.CreasePush(carrier.team);
+            Sfx.Play(Sfx.Whistle);
+            Flash("IN THE CREASE - " + TeamSetup.Name(1 - carrier.team) + " BALL", 2.0f);
+        }
+
         float nextOutCheck;
         public bool AwardActive { get { return ballAward != null && Time.time < awardUntil && ball != null && ball.holder == null; } }
         public void ClearAward() { ballAward = null; }

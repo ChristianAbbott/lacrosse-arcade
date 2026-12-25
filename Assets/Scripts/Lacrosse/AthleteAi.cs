@@ -76,6 +76,17 @@ namespace Crosse
             else SplitDodge(dir);
         }
 
+        const float LungeDodge = 0.15f, LungeDodgeSkill = 0.35f; // chance a bot carrier slips a body check: worst bots, and what skill adds
+        float lungeRead = -1f;
+
+        void SlipLunge(Athlete lunger, Vector3 goalDir)
+        {
+            Vector3 lat = Vector3.Cross(Vector3.up, lunger.dashDir);
+            float s = Vector3.Dot(Pos - lunger.Pos, lat);
+            if (Mathf.Abs(s) < 0.05f) s = Random.value < 0.5f ? -1f : 1f;
+            StartDodge(lat * Mathf.Sign(s) + goalDir * 0.3f);
+        }
+
         Athlete StanceTarget()
         {
             Athlete h = match.ball.holder;
@@ -131,7 +142,9 @@ namespace Crosse
             checkResolved = bait; // a bait swing plays out but can never connect (the defender bit on a fake)
             checkHit = false;
             if (bait) MissedCheck(); // he bit on a fake: that is a miss
-            if (poser != null) poser.Check(kind ?? FittingCheck());
+            DefenderV1.Move move = kind ?? FittingCheck();
+            checkDrives = !bait && move == DefenderV1.Move.Bump && Vector3.Dot(velocity, dir) >= BodyFrom;
+            if (poser != null) poser.Check(move);
             return true;
         }
 
@@ -153,6 +166,7 @@ namespace Crosse
             float d = to.magnitude;
             if (d > 2.3f || d < 0.01f || Vector3.Dot(to / d, checkDir) < 0.25f) return;
 
+            if (DriveThrough(h, to, d, t)) return;
             if (h.ToeDragging) { MissedTheDrag(); return; }
             checkResolved = true;
             checkHit = true;
@@ -396,12 +410,10 @@ namespace Crosse
                 }
 
                 // sidestep a defender who is lunging in
-                if (lunger != null && Time.time >= dodgeReadyAt && Random.value < 0.35f + 0.55f * match.botSkill)
+                if (lunger != null && lunger.dashUntil != lungeRead && Time.time >= dodgeReadyAt)
                 {
-                    Vector3 lat = Vector3.Cross(Vector3.up, lunger.dashDir);
-                    float s = Vector3.Dot(Pos - lunger.Pos, lat);
-                    if (Mathf.Abs(s) < 0.05f) s = Random.value < 0.5f ? -1f : 1f;
-                    StartDodge(lat * Mathf.Sign(s) + goalDir * 0.3f);
+                    lungeRead = lunger.dashUntil; // one read a lunge: rolling every frame let him slip every single one
+                    if (Random.value < LungeDodge + LungeDodgeSkill * match.botSkill) SlipLunge(lunger, goalDir);
                 }
 
                 bool inFront = Vector3.Dot(enemyGoal - Pos, fwd) > 1.5f; // never shoot at the back of the net
@@ -1233,8 +1245,8 @@ namespace Crosse
             return Vector3.ClampMagnitude(step / 1.2f, 1f) * Mathf.InverseLerp(0.03f, 0.15f, step.magnitude); // eases into the spot, no stop and go
         }
 
-        /// <summary>Crease rule: field players may not enter either crease. The goalie must stay in his own.</summary>
-        void EnforceCrease()
+        /// <summary>Crease rule: field players may not walk into either crease (see AthleteCrease.cs for being pushed). The goalie must stay in his own.</summary>
+        void EnforceCrease(float dt)
         {
             float r = LacrosseMatch.CreaseR;
             if (isGoalie)
@@ -1250,19 +1262,7 @@ namespace Crosse
                 return;
             }
 
-            for (int t = 0; t < 2; t++)
-            {
-                Vector3 gc = match.GoalPos(t);
-                Vector3 d = Pos - gc;
-                d.y = 0f;
-                float min = r + 0.35f;
-                float m = d.magnitude;
-                if (m < min)
-                {
-                    Vector3 n = m > 0.001f ? d / m : (t == 0 ? Vector3.forward : Vector3.back);
-                    cc.Move(n * (min - m));
-                }
-            }
+            for (int t = 0; t < 2; t++) HoldCrease(match.GoalPos(t), t == 0 ? Vector3.forward : Vector3.back, dt);
         }
 
         /// <summary>A teammate to move the ball to: open, clean lane, prefers a better look at the cage (not just whoever is furthest upfield).</summary>
