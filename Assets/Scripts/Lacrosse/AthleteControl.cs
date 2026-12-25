@@ -25,6 +25,7 @@ namespace Crosse
         float shotRunUntil;
         const float RunOnSecs = 0.25f; // after the ball is gone, before a stick still held on the target steers him again
 
+        const float FullChargeSecs = 0.72f; // right stick all the way back: this long to full power
         const float TapSecs = 0.16f;  // let go within this and it was a tap
         float dashWantedUntil, tapFrom = -1f;
         bool sprintHeld;
@@ -163,7 +164,7 @@ namespace Crosse
                 {
                     // power builds while you hold it back; a deeper pull builds it faster
                     float pull = windByStick ? Mathf.Clamp01(-rs.y / 0.9f) : 1f;
-                    charge = Mathf.Min(1f, charge + dt / 0.9f * Mathf.Max(0.35f, pull));
+                    charge = Mathf.Min(1f, charge + dt / FullChargeSecs * Mathf.Max(0.35f, pull));
                     UpdateShotTarget(m, dt); // the target follows the left stick while you wind up, so you can line it up early
 
                     ReadRelease(rs, padPull);
@@ -309,12 +310,12 @@ namespace Crosse
         public float ShotErrorMeters(bool quick)
         {
             float dist = (match.GoalPos(1 - team) - Pos).magnitude;
-            float err = 0.10f;
-            if (quick) err += 0.20f;                                        // no time to set up
+            // time and room buys precision: the longer the wind-up, the smaller the target. A quick stick is tight in close
+            // and loosens with range; a loaded shot holds its line from far out
+            float err = quick ? 0.14f : Mathf.Lerp(0.22f, 0.06f, charge);
             if (Time.time < pressuredUntil) err += 0.15f;                   // a defender is in your face
             err += 0.015f * new Vector3(velocity.x, 0f, velocity.z).magnitude; // shooting on the run
-            if (charge > 0.92f) err += 0.08f;                               // cranked it
-            err += dist * 0.010f;                                           // farther = harder
+            err += dist * (quick ? 0.022f : Mathf.Lerp(0.018f, 0.006f, charge)); // farther = harder, less so with more on it
             if (Mathf.Abs(shotTarget.x) > 0.85f || shotTarget.y > 0.85f || shotTarget.y < 0.1f) err += 0.10f; // picking a corner is risky
             err += ReleaseError(dist);
             return Mathf.Max(0.05f, err) * shotErrMul;

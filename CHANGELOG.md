@@ -2,6 +2,11 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Shot charge, aim target and release (not yet run in Unity)
+- A full wind-up takes 0.72 s (was 0.9 s).
+- The aim ring shrinks as you charge; a full wind-up is the most precise. Quick sticks stay fairly tight up close. No more penalty for a full charge.
+- The ball you see flows out of the pocket over 0.12 s instead of jumping to the release spot.
+
 ## 2026-12-24 · Knockdowns match the new speeds (not yet run in Unity)
 - A knockdown now starts at a hit of 9.5 m/s (was 14), so a sprinting check can flatten someone; hardest hit 19 (was 24).
 - Sprint speed carries for 0.4 s after letting go, so a tap check out of a sprint hits at that speed.

@@ -99,7 +99,7 @@ namespace Crosse
 
             bool aiming = p.shotPhase == Athlete.ShotPhase.Aiming;
             float err = p.ShotErrorMeters(aiming && p.ShotQuick);
-            float size = Mathf.Clamp(2f * err, 0.3f, 2.2f);
+            float size = Mathf.Clamp(2f * err, 0.22f, 2.2f);
 
             reticle.enabled = true;
             reticle.transform.position = end;
