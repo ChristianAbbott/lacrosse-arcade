@@ -88,7 +88,7 @@ Includes new ideas and implemented prototypes that still need work.
 |---|---|---|
 | Shot clock length | `LacrosseMatch.ShotClockSecs` | 30 s |
 | Points to win | `LacrosseMatch.WinScore` | 7 |
-| Two-point arch radius | `LacrosseMatch.ArchR` | 9.5 m |
+| Two-point arch radius | `LacrosseMatch.ArchR` | 13.5 m |
 | Team size | `LacrosseMatch.TeamSize` (PlayerPrefs `LacrosseTeamSize`) | 3 to 6 per side |
 | Field half width | `LacrosseMatch.HalfWid` | 19 + (n-3) x 2.5 m |
 | Field half length | `LacrosseMatch.HalfLen` | 32 + (n-3) x 2 m |
@@ -121,7 +121,7 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 ## Done
 
 ### Field and rules
-- Square PLL-style goal, crease, white-line field, two-point arch (now 9.5 m)
+- Square PLL-style goal, crease, white-line field, two-point arch (now 13.5 m)
 - Shot clock, sudden death, ground-ball scoops and scrums
 - Out-of-bounds possession rules (pass vs shot, carrier out of bounds), with the awarded player placed on the field and a longer whistle cooldown
 - Foul for a body check from behind

@@ -114,8 +114,8 @@ namespace Crosse
         float flashUntil;
 
         // out-of-bounds restarts: only the awarded player may pick the ball up for a moment
-        /// <summary>Radius of the two-point arch around each goal (PLL: 13 yd, scaled to this smaller field).</summary>
-        public const float ArchR = 9.5f;
+        /// <summary>Radius of the two-point arch around each goal (PLL outdoor: 15 yd, about 13.7 m).</summary>
+        public const float ArchR = 13.5f;
 
         public bool OutsideArch(Vector3 p, int shooterTeam)
         {

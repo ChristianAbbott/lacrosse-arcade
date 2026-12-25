@@ -50,7 +50,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Editor/LacrosseMenu` | Menu items to open and play; `Editor/InputFocusFix` keeps input focus in the Game view |
 
 ## Key data
-- Field: `TeamSize` 3-6 (`PlayerPrefs LacrosseTeamSize`), `HalfWid = 19 + (n-3)*2.5`, `HalfLen = 32 + (n-3)*2`, `GoalZ = HalfLen - 7`, `ArchR = 9.5`.
+- Field: `TeamSize` 3-6 (`PlayerPrefs LacrosseTeamSize`), `HalfWid = 19 + (n-3)*2.5`, `HalfLen = 32 + (n-3)*2`, `GoalZ = HalfLen - 7`, `ArchR = 13.5`.
 - Athletes: field players are indices `0..TeamSize-1`; goalie is index `TeamSize` (`isGoalie`). Team 0 is human blue.
 - Shot flow: right stick -> wind-up/charge -> release -> aim window (`shotTarget` u,v) -> `FireShot` (error, power, range) -> `Throw` (release delay) -> `ThrowNow`. Bounce shots go through `ThrowBounce`.
 - Goalie save: `GoalieForecast` simulates the ball to the goalie plane; stick goes to the predicted point with noise and delay; catch radius depends on side.

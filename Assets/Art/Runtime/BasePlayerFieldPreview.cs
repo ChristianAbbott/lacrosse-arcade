@@ -546,7 +546,7 @@ namespace Crosse
                 FieldStickV3.Sample sample = default;
                 bool authored = ready && reference.ReadThisFrame(right, out sample);
                 // A stale carry request must never free a hand during a shot.
-                if (authored && sample.freeGuide && !sample.handBack && (!athlete.HasBall || athlete.charging ||
+                if (authored && sample.freeGuide && !sample.handBack && ((!athlete.HasBall && !athlete.ChasingOneHanded) || athlete.charging ||
                     athlete.shotPhase != Athlete.ShotPhase.None)) authored = false;
                 bool one = authored && sample.freeGuide;
                 look?.SetHands(ready && (!one || !right), ready && (!one || right));

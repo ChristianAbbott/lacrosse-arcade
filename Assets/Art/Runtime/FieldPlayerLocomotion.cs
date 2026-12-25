@@ -115,6 +115,7 @@ namespace Crosse
             legacyPos = new Vector3[Names.Length];
         readonly Quaternion[] bindRot = new Quaternion[Names.Length], localRot = new Quaternion[Names.Length],
             legacyRot = new Quaternion[Names.Length];
+        const float DefendSideStepQuick = 1.3f;    // a defender going sideways steps this much quicker than the ground alone would turn his legs
         float phase, weight, shuffleMix, mirrorMix, stanceMix, sprintMix;
         Vector3 filteredVelocity;
         bool hasVelocity;
@@ -289,7 +290,9 @@ namespace Crosse
                     float stride = Mathf.Lerp(5.35f * data.run.duration, 7.8f * data.sprint.duration, sprintMix);
                     float distance = Vector3.Dot(travel, yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward);
                     if (!(legsBack && (warp > .5f || open > .5f))) distance = Mathf.Max(0f, distance); // backpedalling runs the stride backwards
-                    advance = Mathf.Lerp(distance / stride, advance, shuffleMix);
+                    // Sideways under open hips the stride alone left his planted foot dragging, so his feet go quicker.
+                    float quick = defending ? Mathf.Lerp(1f, DefendSideStepQuick, Mathf.Clamp01(def.right + def.left)) : 1f;
+                    advance = Mathf.Lerp(distance / stride * quick, advance, shuffleMix);
                 }
                 phase = Mathf.Repeat(phase + advance, 1f);
             }

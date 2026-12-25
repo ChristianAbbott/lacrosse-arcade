@@ -9,7 +9,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Points to win | `LacrosseMatch.cs` | `WinScore =` | 7 |
 | Shot clock | `LacrosseMatch.cs` | `ShotClockSecs =` | 30 s |
 | Pause after a dead ball | `LacrosseMatch.cs` | `RecoupSecs =` | 2 s |
-| Two-point arch distance | `LacrosseMatch.cs` | `ArchR =` | 9.5 m |
+| How quickly a defender's feet step going sideways | `Art/Runtime/FieldPlayerLocomotion.cs` | `DefendSideStepQuick =` | 1.3 |
+| Two-point arch distance | `LacrosseMatch.cs` | `ArchR =` | 13.5 m |
 | Game lengths in Settings | `GameSettings.cs` | `Lengths =` | 90, 150, 240 s |
 | Bot skill for Rookie, Pro, All-Star | `GameSettings.cs` | `BotSkills =` | 0.35, 0.6, 0.85 |
 

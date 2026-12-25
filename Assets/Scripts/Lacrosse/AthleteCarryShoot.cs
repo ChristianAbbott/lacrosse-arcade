@@ -27,6 +27,8 @@ namespace Crosse
         CarryShootV41.Mix mix;
         FieldStickV3.Sample v41Sample;
         bool v41On, v41Shooting;       // the stick is on a V4.1 pose this frame; ... and it is a shot
+        /// <summary>A defender sprinting his man down, one hand on the stick. The art lets go with the other.</summary>
+        public bool ChasingOneHanded { get; private set; }
         float highSince = -1f, sprintCarry, highCarry, runCarry, idleClock;
         float shotIn, shotFrame, aimFrom, aimSecs, aimT0 = -1f;
         bool shotFollows, shotWasQuick;
@@ -72,7 +74,7 @@ namespace Crosse
         bool PoseCarryShoot(float dt, float speed)
         {
             bool was = v41On;
-            v41On = v41Shooting = false;
+            v41On = v41Shooting = ChasingOneHanded = false;
             if (carryShoot == null && !isGoalie) carryShoot = facingRoot.GetComponentInChildren<CarryShootV41>();
             if (carryShoot == null || isGoalie) return false;
 
@@ -83,11 +85,18 @@ namespace Crosse
             bool throwing = !busy && !ownShot && pendingThrow && pKind == Ball.ThrowKind.Shot;
             // L1 is still down after a bounce shot: finish the swing before the stick goes up
             bool following = !busy && !defenseOn && !stance && (!sticksUp || Time.time - v41ReleaseAt < LookAfterShot) && FollowingShot;
-            bool carrying = !busy && !winding && !pendingThrow && HasBall && !stance && !DragShowing && !FaceDodging && !Spinning
-                            && Time.time >= pressuredUntil && Time.time - pickupTime >= 0.18f;
+            // the L2 shuffle with the ball keeps the normal cradle, with or without a defender on him
+            bool cradling = HasBall && !DragShowing && !FaceDodging && !Spinning
+                            && (stance || Time.time >= pressuredUntil) && Time.time - pickupTime >= 0.18f;
+            // a defender running his man down takes one hand off the stick, like a carrier sprinting
+            Athlete carrier = match.ball.holder;
+            bool chasing = !HasBall && Sprinting && !sticksUp && !defenseOn && carrier != null && carrier.team != team;
+            bool carrying = !busy && !winding && !pendingThrow && (cradling || chasing);
+            ChasingOneHanded = chasing && carrying;
 
-            // which carry: one hand only while the sprint button is down, high in the middle, regular otherwise
+            // which carry: one hand only while the sprint button is down, high in the middle (and in the shuffle), regular otherwise
             bool middling = !Sprinting && speed > HighAbove - (highCarry > 0.5f ? 0.3f : 0f) && speed < HighBelow + (highCarry > 0.5f ? 0.3f : 0f);
+            if (stance) middling = speed > 0.3f; // the shuffle keeps the upright cradle at any pace; the run cradle holds the stick out
             if (!middling) highSince = -1f;
             else if (highSince < 0f) highSince = Time.time;
             bool high = middling && Time.time - highSince >= HighAfter;

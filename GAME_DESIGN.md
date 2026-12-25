@@ -9,7 +9,7 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 
 ## Rules (PLL-style, simplified)
 - First to 7 wins, sudden death if tied at the end.
-- Shot clock 30 s. Two-point arch (radius 9.5 m): goals from behind it count two.
+- Shot clock 30 s. Two-point arch (radius 13.5 m): goals from behind it count two.
 - Square goal 2.4 m x 2.4 m with a crease. Players cannot enter the crease with the ball.
 - Out of bounds: a pass out is a turnover; a shot or loose ball out goes to the nearest player at the end line; a carrier who runs out gives up a dead ball. A player is placed on the field beside the spot.
 - Fouls: a check from behind stops the checker for 1.5 s. (Penalty box is planned.)

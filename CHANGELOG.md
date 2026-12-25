@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Cradles, shuffle feet and the two-point line
+- The L2 shuffle with the ball keeps the upright cradle by the helmet, with a defender on you too. Protecting the stick works the same; only the stick pose changed.
+- A defender sprinting after the carrier holds the stick in the one-handed sprint cradle.
+- A defender moving sideways steps 30% quicker, so his feet keep up and drag less.
+- The two-point arch is farther out: 13.5 m from the goal (was 9.5 m).
+
 ## 2026-12-25 · Faceoff V1 in the game (tested in Unity)
 - The two players on the draw use the authored faceoff clips: ready, down, set, clamp, scrum, winner's rake and rise, loser's recovery. They replace the old procedural lean, which is kept only for when the art files are missing.
 - They line up staggered, as the art was staged (0.756 m to the side and 1.064 m back from the ball each), so the helmets stay apart.
