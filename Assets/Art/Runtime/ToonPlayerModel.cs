@@ -325,30 +325,32 @@ namespace Crosse
         internal static string BackName(int i) => "Back_" + i;
         readonly List<Vector3> backAt = new List<Vector3>(); // where they sit, in the space of Spine
 
-        // A small continuous dorsal bow in ordinary poses. Only the intermediate skinning
-        // joints move; the original spine, waist, upper chest, neck and limb targets do not.
+        // Pose-dependent sagittal S-curve: the lumbar back follows the pelvis, the thoracic
+        // back rounds toward the shoulders. Only intermediate skinning joints move.
         internal sealed class BackShape
         {
-            readonly Transform spine, neck, shoulders;
+            readonly Transform pelvis, spine, neck, shoulders;
             readonly Transform[] joints;
             readonly Vector3[] rest;
-            readonly Vector3 localRight;
+            readonly Vector3 localRight, pelvisUp;
 
-            BackShape(Transform spine, Transform neck, Transform shoulders, Transform[] joints, Transform facing)
+            BackShape(Transform pelvis, Transform spine, Transform neck, Transform shoulders, Transform[] joints, Transform facing)
             {
-                this.spine = spine; this.neck = neck; this.shoulders = shoulders; this.joints = joints;
+                this.pelvis = pelvis; this.spine = spine; this.neck = neck; this.shoulders = shoulders; this.joints = joints;
                 rest = Array.ConvertAll(joints, t => t.localPosition);
                 localRight = shoulders.InverseTransformDirection(facing.right);
+                pelvisUp = pelvis.InverseTransformDirection(facing.up);
             }
 
             internal static BackShape Bind(Dictionary<string, Transform> nodes, Transform facing)
             {
-                if (!nodes.TryGetValue("Spine", out var spine) || !nodes.TryGetValue("Neck", out var neck) ||
+                if (!nodes.TryGetValue("Pelvis", out var pelvis) || !nodes.TryGetValue("Spine", out var spine) ||
+                    !nodes.TryGetValue("Neck", out var neck) ||
                     !nodes.TryGetValue(Shoulders, out var shoulders)) return null;
                 var joints = new Transform[BackJoints];
                 for (int i = 0; i < joints.Length; i++)
                     if (!nodes.TryGetValue(BackName(i + 1), out joints[i])) return null;
-                return new BackShape(spine, neck, shoulders, joints, facing);
+                return new BackShape(pelvis, spine, neck, shoulders, joints, facing);
             }
 
             internal void Reset()
@@ -365,22 +367,40 @@ namespace Crosse
                 Vector3 axis = Vector3.ProjectOnPlane(shoulders.TransformDirection(localRight), line).normalized;
                 if (axis.sqrMagnitude < .5f) return;
                 Vector3 dorsal = -Vector3.Cross(axis, line.normalized);
-                float tilt = Vector3.Angle(line, Vector3.up);
-                float flex = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 55f, tilt));
-                // Upright posture gets just a hint of curvature. More when leaning or crouching.
-                // Fade out where the approved deeper scoop arch takes over; never double-curl it.
-                float amount = Mathf.Lerp(.025f, .085f, flex) *
-                    (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 25f, scoopCurl))) *
+                // Work in the chest's sagittal plane: a lateral shuffle or a hip twist
+                // is not itself a forward bend. Measure both the global lean and the
+                // flexion between the moving pelvis and chest, as the stride changes.
+                Vector3 up = Vector3.ProjectOnPlane(Vector3.up, axis);
+                Vector3 hipUp = Vector3.ProjectOnPlane(pelvis.TransformDirection(pelvisUp), axis);
+                float lean = Vector3.SignedAngle(up, line, axis);
+                float hinge = Vector3.SignedAngle(hipUp, line, axis);
+                float flex = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f, 45f,
+                    Mathf.Max(lean, hinge * .8f)));
+
+                // The lower back is slightly concave in a ready stance and straightens
+                // with hip flexion. The upper back has a much more visible outward arc.
+                // Both endpoints stay anchored, so this does not change grip or reach.
+                float lumbar = Mathf.Lerp(-.033f, -.008f, flex);
+                float thoracic = Mathf.Lerp(.095f, .185f, flex);
+                float blend = (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 25f, scoopCurl))) *
                     (goalie ? .65f : 1f);
+                // Quartic envelope times a linear bias; solves the desired offsets
+                // at t=1/3 (lumbar) and t=2/3 (thoracic). Zero offset and tangent
+                // at waist and upper chest regardless of the current pose.
+                const float AtThird = 64f / 81f;
+                float a = (lumbar + thoracic) / (2f * AtThird);
+                float b = 3f * (thoracic - lumbar) / (2f * AtThird);
                 for (int i = 0; i < joints.Length - 1; i++)
                 {
                     float t = (i + 1f) / joints.Length;
-                    // Smooth bow with zero displacement AND zero tangent at both ends.
-                    // Upper chest and sleeve seam stay at their authored position.
                     float profile = 16f * t * t * (1f - t) * (1f - t);
                     float slope = 32f * t * (1f - t) * (1f - 2f * t);
-                    joints[i].SetPositionAndRotation(joints[i].position + dorsal * (span * amount * profile),
-                        Quaternion.AngleAxis(-Mathf.Atan(amount * slope) * Mathf.Rad2Deg, axis) * joints[i].rotation);
+                    float bias = a + b * (2f * t - 1f);
+                    float offset = profile * bias * blend;
+                    float tangent = (slope * bias + 2f * b * profile) * blend;
+                    float turn = Mathf.Clamp(-Mathf.Atan(tangent) * Mathf.Rad2Deg, -15f, 15f);
+                    joints[i].SetPositionAndRotation(joints[i].position + dorsal * (span * offset),
+                        Quaternion.AngleAxis(turn, axis) * joints[i].rotation);
                 }
             }
         }
