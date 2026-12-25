@@ -16,8 +16,8 @@ namespace Crosse
         const float CheckLead = 10f;                       // source frames shown before contact
         const float ReachSpeed = 15f, RecoverSpeed = 69f;  // source frames a second: reaching for a stick not hit yet, and after
         const float ShuffleTravel = 0.431f;                // metres one authored shuffle step covers
-        const float OwnFeetBelow = 1.9f, StrideAbove = 3f; // m/s: the authored steps are short, so faster than this the stride takes over
-        const float FastestStep = 6f;                    // authored steps a second
+        const float OwnFeetBelow = 2.35f, StrideAbove = 3f; // m/s: the authored steps are short, so faster than this the stride takes over
+        const float FastestStep = 6.5f;                  // authored steps a second
         const float TurnSpeed = 75f, TurnRest = 0.45f;     // drop step: source frames a second, and the wait before another
         const float CloseFrom = 5f, CloseAgain = 2.5f;     // metres from the carrier, and seconds between two close-outs
 

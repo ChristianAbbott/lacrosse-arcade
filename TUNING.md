@@ -57,7 +57,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How soon a check can land, and when it no longer can | `DefensePoser.cs` | `ContactAt =`, `WindowEnds =` | 0.12, 0.28 s (picture only: keep the same as `ResolveStickCheck`) |
 | How fast the stick goes up and comes down | `DefensePoser.cs` | `RaiseSecs =` | 0.2, 0.24 s |
 | How fast a check blends in and out | `DefensePoser.cs` | `CheckInSecs =` | 0.09, 0.12 s |
-| Speed where a defender stops using short shuffle steps, and where he fully runs | `DefensePoser.cs` | `OwnFeetBelow =` | 1.9, 3 m/s |
+| Speed where a defender stops using short shuffle steps, and where he fully runs | `DefensePoser.cs` | `OwnFeetBelow =` | 2.35, 3 m/s |
 | How fast a drop step plays, and the wait before another | `DefensePoser.cs` | `TurnSpeed =` | 75 frames a second, 0.45 s |
 | Dropped-stick chance on a check (normal, from stance) | `AthleteActions.cs` | `by.stance ? 0.35f : 0.22f` | 22%, 35% |
 | How hard a hit must be to knock someone down (softest, hardest) | `AthleteHits.cs` | `SoftestKnockdown =` | 9.5, 19 (a sprinting check is 10, head-on 16 or more) |
