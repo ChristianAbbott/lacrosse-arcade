@@ -10,7 +10,7 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 ## Rules (PLL-style, simplified)
 - First to 7 wins, sudden death if tied at the end.
 - Shot clock 30 s. Two-point arch (radius 13.5 m): goals from behind it count two.
-- Square goal 2.4 m x 2.4 m with a crease. Players cannot enter the crease with the ball.
+- Square goal 2.4 m x 2.4 m with a crease. Nobody walks into the crease. A carrier who is hit or leaned over the line loses the ball: whistle, and the other team starts just outside it.
 - Out of bounds: a pass out is a turnover; a shot or loose ball out goes to the nearest player at the end line; a carrier who runs out gives up a dead ball. A player is placed on the field beside the spot.
 - Fouls: a check from behind stops the checker for 1.5 s. (Penalty box is planned.)
 - Face-offs start each period and after goals.
@@ -112,7 +112,7 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 
 ## Big hits
 
-The faster the closing speed, the more likely a body check puts a player down. He is thrown the way he was hit, farther for a harder hit, and gets back up; any other check shoves him and he folds with it but stays on his feet. Hitting the carrier's shielded side never takes the ball unless it knocks him down. A player without the ball is only shoved, unless the ball is loose and close. The loose body is for show: it never touches the ball or anyone else.
+The faster the closing speed, the more likely a body check puts a player down: never at a plain run, about half the time from a sprint, nearly always when both men run at each other. Tap Cross, or throw R1 on the run, to body check; R1 standing or shuffling is a stick check. He is thrown the way he was hit, farther for a harder hit, and gets back up; any other body check knocks him back and folds him but he stays on his feet. A stick check only rocks him. Hitting the carrier's shielded side never takes the ball unless it knocks him down. A player without the ball is only shoved, unless the ball is loose and close. The loose body is for show: it never touches the ball or anyone else.
 
 ## Yard sale
 

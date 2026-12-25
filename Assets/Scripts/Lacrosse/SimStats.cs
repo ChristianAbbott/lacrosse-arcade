@@ -13,7 +13,7 @@ namespace Crosse
     {
         public class Team
         {
-            public int passes, overAndBacks, clearsTried, clearsOk, goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions, shotEnds, penalties, setsRun, setsDone;
+            public int passes, overAndBacks, clearsTried, clearsOk, goals, twoPointers, shots, shotsOnArc, saves, turnovers, shotClockViolations, possessions, shotEnds, penalties, setsRun, setsDone, hits, knockdowns, creasePushes;
             public float possTime;
             public int endGoal, endSaved, endIron, endWide, endShort; // where each shot ended up
             public int playVCut, playBackdoor, playClearOut, playShots; // playShots: shots taken within 6 s of a play starting
@@ -92,6 +92,11 @@ namespace Crosse
         public static void SetPlay(int team, bool done) { if (!On) return; if (done) t[team].setsDone++; else { t[team].setsRun++; lastPlayAt[team] = Time.time; } }
         public static void Penalty(int team) { if (On) t[team].penalties++; }
 
+        // counted for the team it happened to
+        public static void Hit(int team) { if (On) t[team].hits++; }
+        public static void Knockdown(int team) { if (On) t[team].knockdowns++; }
+        public static void CreasePush(int team) { if (On) t[team].creasePushes++; }
+
         static int clearTeam = -1;
         /// <summary>A goalie threw the ball: a clear attempt. It succeeds if a teammate (not the goalie) ends up holding it.</summary>
         public static void ClearThrown(int team) { if (!On) return; t[team].clearsTried++; clearTeam = team; }
@@ -158,6 +163,7 @@ namespace Crosse
             a.passes += b.passes; a.overAndBacks += b.overAndBacks; a.clearsTried += b.clearsTried; a.clearsOk += b.clearsOk; a.goals += b.goals; a.twoPointers += b.twoPointers; a.shots += b.shots; a.shotsOnArc += b.shotsOnArc; a.saves += b.saves;
             a.turnovers += b.turnovers; a.shotClockViolations += b.shotClockViolations; a.possessions += b.possessions; a.shotEnds += b.shotEnds; a.penalties += b.penalties; a.setsRun += b.setsRun; a.setsDone += b.setsDone; a.possTime += b.possTime;
             a.playVCut += b.playVCut; a.playBackdoor += b.playBackdoor; a.playClearOut += b.playClearOut; a.playShots += b.playShots;
+            a.hits += b.hits; a.knockdowns += b.knockdowns; a.creasePushes += b.creasePushes;
             a.endGoal += b.endGoal; a.endSaved += b.endSaved; a.endIron += b.endIron; a.endWide += b.endWide; a.endShort += b.endShort;
         }
 
@@ -195,6 +201,8 @@ namespace Crosse
             Row(sb, "turnovers (lost without a shot)", F(x[0].turnovers, div), F(x[1].turnovers, div));
             Row(sb, "lost after a shot (save or miss)", F(x[0].shotEnds, div), F(x[1].shotEnds, div));
             Row(sb, "penalties (committed)", F(x[0].penalties, div), F(x[1].penalties, div));
+            Row(sb, "body hits taken: stood / went down", F(x[0].hits, div) + "/" + F(x[0].knockdowns, div), F(x[1].hits, div) + "/" + F(x[1].knockdowns, div));
+            Row(sb, "pushed into the crease", F(x[0].creasePushes, div), F(x[1].creasePushes, div));
             Row(sb, "clears: completed / tried", x[0].clearsOk + "/" + x[0].clearsTried, x[1].clearsOk + "/" + x[1].clearsTried);
             Row(sb, "over-and-back violations", F(x[0].overAndBacks, div), F(x[1].overAndBacks, div));
             Row(sb, "shot clock violations", F(x[0].shotClockViolations, div), F(x[1].shotClockViolations, div));

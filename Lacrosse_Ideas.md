@@ -38,6 +38,7 @@ Includes new ideas and implemented prototypes that still need work.
 ### Defense
 - [ ] **Defense variety:** zone and man-down defenses (box-and-one, house zones), plus better slide-and-recover timing.
 - [ ] **Penalty box / man-up:** a hard hit to the head or repeated fouls send a player off for 30 s, and the other team plays a man up. (Right now a foul from behind only freezes the checker for 1.5 s.)
+- [~] ~~**Body contact that counts:** a carrier can be pushed into the crease (change of possession), recoil when hit, and a ragdoll knockdown on a really good hit.~~ (built 2026-12-25, needs play-testing)
 - [ ] **More fouls with whistles:** pushes, slashes, illegal screens.
 - [ ] **Better slide timing:** read the dodger's speed and angle, and recover to the open man faster.
 

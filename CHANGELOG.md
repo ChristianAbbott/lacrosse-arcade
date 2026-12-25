@@ -2,6 +2,14 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Crease pushes, recoil and knockdowns you can see
+- A carrier who is hit or leaned on over the crease line loses the ball: whistle, other team's ball just outside. On his own feet the line still stops him. A man knocked in walks back out.
+- Why the ragdoll was never seen: bot carriers sidestepped practically every body check (they rolled for it every frame), R1 could never knock anyone down, and a tap of Cross at a full sprint only did it about one time in six. Now a bot gets one read per lunge (15 to 50% by skill), R1 thrown on the run is a body check too, and a knockdown starts at a hit of 8.5 m/s (25%) and is certain from 14 (was 9.5 at 12%, and 80% at 19). Into the shielded side it is 70% as likely (was 50%).
+- Recoil: a body check that leaves him standing knocks him back and folds him 22 to 42 degrees (was 16 to 24, with next to no movement), harder for a harder hit. A stick check that only touches rocks him a little.
+- An orange and white burst shows how hard a body check landed. The bot sim counts hits, knockdowns and crease pushes.
+- Tested in Unity 6000.7 in a separate copy: 60 scripted body checks (knockdowns, recoil), walking, leaning and hitting a carrier at the crease, and three bot games. No errors or warnings from the game; the one Console error is the Unity editor's own search code, as before. Bots themselves rarely throw body checks (about one every other game).
+- New file: AthleteCrease.cs.
+
 ## 2026-12-25 · Ball, stick and sprint feel
 - The stick and the ball have a small cel shade that matches the players: three light steps, a hard glint and a dark outline. The strings have no outline. Your gear colours still apply.
 - The ball stretches with its speed, squashes on a catch, a bounce or a hit, and rides a little loose in the pocket (3 cm at most).

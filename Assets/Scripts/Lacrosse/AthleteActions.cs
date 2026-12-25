@@ -434,43 +434,45 @@ namespace Crosse
             away = away.sqrMagnitude > 0.01f ? away.normalized : by.facing;
 
             // How hard was the hit? Closing speed of the checker, plus me running into him (head-on is the worst).
-            float impact = stickCheck ? 0f : Vector3.Dot(by.velocity, away) + Mathf.Max(0f, Vector3.Dot(velocity, -away));
+            float impact = stickCheck ? 0f : ImpactOf(by, away);
             // Off the ball he is fair game only while it is loose and close. Otherwise he is just shoved.
             bool carrier = HasBall;
             if (!carrier && (stickCheck || match.ball.holder != null || (match.ball.transform.position - Pos).magnitude > LooseBallRange))
             {
-                if (!stickCheck) BounceOff(by, away, 3f, 16f);
+                if (!stickCheck) BounceOff(by, away, impact, 0.75f);
                 return;
             }
 
             // Shielding: a check that comes from the side opposite the stick hits the carrier's body, not the stick. He keeps the
-            // ball unless it is hard enough to put him down, which is half as likely from there.
+            // ball unless it is hard enough to put him down, which is less likely from there.
             bool doubled = carrier && DoubleTeamed; // two men on him: he cannot hide the stick from both
             // in a dodge what counts is where the stick really is, not which hand it is in
             bool shielded = carrier && !doubled && toChecker.sqrMagnitude > 0.01f
                             && (dodging ? !StickShowingTo(by.Pos)
                                         : Vector3.Dot(toChecker.normalized, ExposedSide) < (stickCheck && Protecting ? ProtectCover : -0.3f));
-            bool knockdown = !stickCheck && (Airborne || Random.value < KnockdownChance(impact) * (shielded ? 0.5f : 1f));
+            bool knockdown = !stickCheck && (Airborne || Random.value < KnockdownChance(impact) * (shielded ? ShieldedKnock : 1f));
             if (shielded && !knockdown)
             {
                 if (stickCheck)
                 {
                     CheckFx.Tap(this);
+                    Reel(away, 8f);
                     by.stunUntil = Time.time + 0.35f; // the checker bounces off
                     by.velocity = Vector3.zero;
                     by.dashUntil = 0f;
                 }
-                else BounceOff(by, away, 4f, 20f);
+                else BounceOff(by, away, impact, 0.9f);
                 return;
             }
 
             // Players have good stick skills: most checks don't pop the ball out, and stick-side hits are the dangerous ones.
             if (carrier && !knockdown && Random.value > StripChance(by, baseChance) + (Airborne ? 0.25f : 0f) + (doubled ? DoubleStripBonus : 0f)) // nothing to brace with in the air
             {
-                if (!stickCheck) { BounceOff(by, away, 4.5f, 24f); return; } // knocked about, but he keeps the ball
+                if (!stickCheck) { BounceOff(by, away, impact); return; } // knocked about, but he keeps the ball
                 CheckFx.Tap(this);
                 by.velocity = by.velocity * 0.2f;
-                velocity += away * 3f;
+                KnockBack(away, 2.5f, 0.12f);
+                Reel(away, 13f); // he feels it, but it is only a stick
                 return;
             }
 
@@ -496,8 +498,9 @@ namespace Crosse
             {
                 stunUntil = Time.time + (stickCheck ? 0.4f : 0.8f);   // stumble: ball out, no fall
                 velocity = away * 8f;
-                Reel(away, stickCheck ? 10f : 34f);
-                if (!stickCheck) by.Reel(-away, 10f);
+                Reel(away, stickCheck ? 14f : HardFold);
+                creaseOpenUntil = Time.time + CreaseOpenSecs;
+                if (!stickCheck) { by.Reel(-away, 10f); CheckFx.Body(this, 0.5f); SimStats.Hit(team); }
                 return;
             }
 

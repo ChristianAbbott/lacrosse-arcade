@@ -36,6 +36,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `AthleteStick.cs` | The rest of `Athlete`: stick poses, split and roll dodges, goalie save body language, penalty box |
 | `HudMarkers` | "YOU" marker and off-screen arrows |
 | `AthleteHits.cs` | The rest of `Athlete`: how the body takes a hit (thrown loose, or folded at the waist), and how likely a hit is to put him down |
+| `AthleteCrease.cs` | The rest of `Athlete`: the crease line, and being hit or leaned over it (the turnover is `LacrosseMatch.PushedIntoCrease`) |
 | `Tumble` | Shows a big hit on the player model. Runs after `BasePlayerFieldPreview` has posed the bones (order 2100), finds them by name, and blends back to the normal pose. Also leans the body into cuts and dips it on a plant. Visual only |
 | `RagdollBody` | The loose body itself: points and fixed-length links with their own gravity and grass, no rigidbodies |
 | `FlyingStick` | The throw of a knocked-out stick to the spot where it will lie |

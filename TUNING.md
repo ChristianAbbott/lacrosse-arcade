@@ -71,15 +71,20 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Speed where a defender stops using short shuffle steps, and where he fully runs | `DefensePoser.cs` | `OwnFeetBelow =` | 2.35, 3 m/s |
 | How fast a drop step plays, and the wait before another | `DefensePoser.cs` | `TurnSpeed =` | 75 frames a second, 0.45 s |
 | Dropped-stick chance on a check (normal, from stance) | `AthleteActions.cs` | `by.stance ? 0.35f : 0.22f` | 22%, 35% |
-| How hard a hit must be to knock someone down (softest, hardest) | `AthleteHits.cs` | `SoftestKnockdown =` | 9.5, 19 (a sprinting check is 10, head-on 16 or more) |
-| How often it does (at those two; half as often into his shielded side) | `AthleteHits.cs` | `SoftKnockChance =` | 12%, 80% |
+| How hard a hit must be to knock someone down (softest, hardest) | `AthleteHits.cs` | `SoftestKnockdown =` | 8.5, 14 (a running check is 7.8, a sprinting one 10, head-on 14 or more) |
+| How often it does (at those two; 70% as often into his shielded side, `ShieldedKnock =`) | `AthleteHits.cs` | `SoftKnockChance =` | 25%, 100% |
 | How close to a loose ball a man without it can be hit | `AthleteHits.cs` | `LooseBallRange =` | 5 m |
 | How far a flattened player slides (softest, hardest hit) | `AthleteHits.cs` | `ShortSlide =` | 9.5, 12.5 (about 2.3 and 3.9 m) |
 | How far he comes off the ground (softest, hardest hit) | `Tumble.cs` | `SoftLift =` | 1.6, 3.0 |
 | How much a hit spins him round | `Tumble.cs` | `MaxTwist =` | 2.2 |
 | How long getting up takes | `Tumble.cs` | `GetUpSecs =` | 1 s (part of the 1.5 s he is down) |
-| How far he folds on a hit that frees the ball (stick check, body) | `AthleteActions.cs` | `stickCheck ? 10f : 34f` | 10, 34 degrees |
-| How far he is shoved and folds when he keeps the ball | `AthleteActions.cs` | `BounceOff(by, away,` | 3 to 4.5 m/s, 16 to 24 degrees |
+| How far he folds on a hit that frees the ball (stick check, body) | `AthleteActions.cs` | `stickCheck ? 14f : HardFold` | 14, 42 degrees |
+| How fast a hit knocks him back, and how far he folds, when he stays up (softest, hardest) | `AthleteHits.cs` | `SoftShove =`, `SoftFold =` | 3.5, 6.5 m/s; 22, 42 degrees |
+| How long his feet do not drive after a hit | `AthleteHits.cs` | `ShoveSecs =` | 0.28 s |
+| How often a bot carrier slips a body check (worst bots, added by skill) | `AthleteAi.cs` | `LungeDodge =` | 15%, 35% |
+| R1 is a body check: how close, and from what speed | `AthleteHits.cs` | `BodyReach =` | 1.5 m, 6.5 m/s |
+| How long the crease line does not hold a man who was hit | `AthleteCrease.cs` | `CreaseOpenSecs =` | 0.55 s |
+| Leaning a carrier into the crease: how close, how hard, how long he holds, how fast he goes in | `AthleteCrease.cs` | `LeanReach =`, `LeanAfter =` | 1.35 m, 1.5 m/s, 0.3 s, 2.6 m/s |
 | How far a knocked-out stick lands (stick check, big hit) | `AthleteActions.cs` | `DropStick(away, Random.Range` | 2.4 to 3.4, 4.2 to 6 m |
 | How fast the stick flies and how much it spins | `FlyingStick.cs` | `FlatSpeed =`, `SpinTurns =` | 6.5, 2 turns |
 
