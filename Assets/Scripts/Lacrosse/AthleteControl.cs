@@ -25,7 +25,7 @@ namespace Crosse
         float shotRunUntil;
         const float RunOnSecs = 0.25f; // after the ball is gone, before a stick still held on the target steers him again
 
-        const float FullChargeSecs = 0.72f; // right stick all the way back: this long to full power
+        const float FullChargeSecs = 0.6f;  // right stick all the way back: this long to full power
         const float TapSecs = 0.16f;  // let go within this and it was a tap
         float dashWantedUntil, tapFrom = -1f;
         internal bool lobStickRested; // he has let the left stick go since the lob was thrown to him: it is his again
@@ -149,6 +149,7 @@ namespace Crosse
                     }
                     else if (padPull && stickFree || startBtn)
                     {
+                        ShootOutOfDodge();
                         shotPhase = ShotPhase.Winding;
                         windByStick = !startBtn;
                         release = ShotRelease.Overhand;
@@ -162,6 +163,7 @@ namespace Crosse
                     {
                         shotBounce = false;
                         release = ShotRelease.Overhand;
+                        ShootOutOfDodge();
                         BeginAim(0.15f, true, m); // a quick flick forward with no wind-up = quick stick
                     }
                 }
@@ -196,7 +198,7 @@ namespace Crosse
 
                 if (shotPhase != ShotPhase.None)
                 {
-                    if (release != ShotRelease.BetweenLegs) shotBounce |= Controls.ModifierHeld();
+                    if (release != ShotRelease.BetweenLegs && !dodgeModifier) shotBounce |= Controls.ModifierHeld();
                     Vector3 toGoal = match.GoalPos(1 - team) - Pos;
                     toGoal.y = 0f;
                     if (toGoal.sqrMagnitude > 0.01f) facing = toGoal.normalized;
@@ -234,7 +236,9 @@ namespace Crosse
                 }
                 else
                 {
-                    if (tapFrom >= 0f) dashWantedUntil = Time.time + MoveBuffer; // let go quickly: a move, even if pressed a moment early
+                    // let go quickly: a move, even if pressed a moment early. Straight out of a dodge it is the jump shot
+                    if (tapFrom >= 0f && HasBall && DodgeShotOpen) DodgeJumpShot();
+                    else if (tapFrom >= 0f) dashWantedUntil = Time.time + MoveBuffer;
                     tapFrom = -1f;
                     sprintHeld = false;
                 }
@@ -273,7 +277,7 @@ namespace Crosse
 
         void UpdateShotTarget(Vector2 m, float dt)
         {
-            Vector2 want = new Vector2(Mathf.Clamp(m.x * AimSide(), -1f, 1f), Mathf.Clamp01(0.5f + 0.5f * m.y));
+            Vector2 want = AimFor(m);
             shotTarget = Vector2.MoveTowards(shotTarget, want, 9f * dt);
         }
 
@@ -285,7 +289,27 @@ namespace Crosse
             shotRun = match.cam != null ? match.cam.ToWorld(m) : new Vector3(m.x, 0f, m.y);
             if (m.magnitude < 0.15f) shotRun = Vector3.zero;
             aimEndAt = Time.time + (quick ? 0.14f : Mathf.Lerp(0.2f, 0.4f, c));
-            shotTarget = new Vector2(Mathf.Clamp(m.x * AimSide(), -1f, 1f), Mathf.Clamp01(0.5f + 0.5f * m.y));
+            shotTarget = AimFor(m);
+        }
+
+        // the aim goes past the frame: x = 1 is a post and y = 1 the crossbar, so a stick all the way over misses the cage
+        const float AimWide = 1.35f, AimHigh = 1.2f;
+        Vector2 AimFor(Vector2 m)
+        {
+            return new Vector2(Mathf.Clamp(m.x * AimSide() * AimWide, -AimWide, AimWide), Mathf.Clamp(0.5f + 0.75f * m.y, 0f, AimHigh));
+        }
+
+        const float ShakeFrom = 0.45f, ShakeMost = 0.22f; // wind-up where the aim starts to shake, and how far at full power (metres)
+
+        /// <summary>The harder the shot, the more the aim shakes. The ball goes where the ring is when it leaves.</summary>
+        public Vector2 AimShake
+        {
+            get
+            {
+                if (shotPhase == ShotPhase.None || shotPhase == ShotPhase.Aiming && shotQuick) return Vector2.zero;
+                float a = ShakeMost * Mathf.InverseLerp(ShakeFrom, 1f, charge), t = Time.time;
+                return new Vector2(Mathf.Sin(t * 31f) + 0.5f * Mathf.Sin(t * 47f + 2f), Mathf.Sin(t * 37f + 1f) + 0.5f * Mathf.Sin(t * 53f)) * (a / 1.5f);
+            }
         }
 
         /// <summary>Stop a shot. A cancel with the fake button is a deke: defenders close by may bite.</summary>
@@ -347,12 +371,13 @@ namespace Crosse
             bool quick = shotQuick;
             float err = ShotErrorMeters(quick);
             Vector2 tgt = shotTarget;
+            Vector2 shake = AimShake;
             shotPhase = ShotPhase.None;
             charging = false;
             charge = 0f;
 
             Vector3 gp = match.GoalPos(1 - team);
-            Vector2 off = Random.insideUnitCircle * err;
+            Vector2 off = Random.insideUnitCircle * err + shake;
             Vector3 tw = new Vector3(gp.x + tgt.x * FieldBuilder.GoalHalfW + off.x,
                                      Mathf.Max(0.08f, tgt.y * FieldBuilder.GoalHeight + off.y),
                                      gp.z);
@@ -363,7 +388,7 @@ namespace Crosse
             if (dirH.sqrMagnitude < 0.01f) dirH = AttackDir;
             dirH.Normalize();
 
-            float speed = (quick ? 19f : Mathf.Lerp(15f, 31f, c)) * shotPowerMul * (release == ShotRelease.Sidearm ? 0.94f : 1f);
+            float speed = (quick ? 19f : Mathf.Lerp(15f, 33f, c)) * shotPowerMul * (release == ShotRelease.Sidearm ? 0.94f : 1f);
             float maxRange = quick ? 13f : Mathf.Lerp(10f, 44f, c);
             float th = tw.y;
             if (td > maxRange)
@@ -373,7 +398,7 @@ namespace Crosse
                 match.Flash("TOO FAR - WIND UP FOR DISTANCE", 1.2f);
             }
             Debug.Log("[Lacrosse] Shot: charge=" + c.ToString("F2") + " quick=" + quick + " target=(" + tgt.x.ToString("F2") + "," + tgt.y.ToString("F2") + ") err=" + err.ToString("F2") + " m");
-            if (release != ShotRelease.BetweenLegs && !quick && Controls.ModifierHeld()) shotBounce = true;
+            if (release != ShotRelease.BetweenLegs && !quick && !dodgeModifier && Controls.ModifierHeld()) shotBounce = true;
             readDelay = ReadDelay(th);
             if (release == ShotRelease.Sidearm) match.Flash("SIDEARM", 0.6f);
             else if (release == ShotRelease.BetweenLegs) match.Flash("BETWEEN THE LEGS!", 0.9f);

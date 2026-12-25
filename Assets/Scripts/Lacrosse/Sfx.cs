@@ -8,7 +8,7 @@ namespace Crosse
     {
         const int Rate = 44100;
         static AudioSource src;
-        public static AudioClip Whistle, Hit, Crack, Horn, Whoosh;
+        public static AudioClip Whistle, Hit, Crack, Horn, Whoosh, Oops;
 
         public static void Init(GameObject host)
         {
@@ -109,6 +109,23 @@ namespace Crosse
                     d[i] = y * 2f * Mathf.Sin(Mathf.PI * t / 0.28f) * 0.5f;
                 }
                 Whoosh = Make("Whoosh", d);
+            }
+
+            // a bobbled ball: a quick two-step "uh-oh", falling in pitch
+            {
+                int n = (int)(0.22f * Rate);
+                var d = new float[n];
+                float ph = 0f;
+                for (int i = 0; i < n; i++)
+                {
+                    float t = i / (float)Rate;
+                    float f = t < 0.09f ? 620f : 390f;
+                    float env = t < 0.09f ? Mathf.Clamp01(t / 0.008f) * Mathf.Clamp01((0.09f - t) / 0.02f)
+                                          : Mathf.Clamp01((t - 0.11f) / 0.008f) * Mathf.Clamp01((0.22f - t) / 0.05f);
+                    ph += 2f * Mathf.PI * f / Rate;
+                    d[i] = Mathf.Sin(ph) * env * 0.35f;
+                }
+                Oops = Make("Oops", d);
             }
         }
     }

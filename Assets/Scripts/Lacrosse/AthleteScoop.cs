@@ -11,8 +11,8 @@ namespace Crosse
     public partial class Athlete
     {
         // ---- tuning (see TUNING.md)
-        const float LowBall = 0.45f, CatchAgainAt = 0.9f; // metres up: on the ground below this; one that has bounced can be caught above this
-        const float KnockedLoose = 0.7f;                  // seconds a ball that is knocked loose can't be caught: most come down first
+        const float LowBall = 0.45f, CatchAgainAt = 0.9f; // metres up: the stick reaches down for a loose ball below this; above it, it is caught
+        const float KnockedLoose = 0.2f;                  // seconds a ball that is knocked loose can't be caught: it has to clear the sticks
         const float LongestDown = 0.55f;                  // seconds the stick may take to reach the ball
         const float SetBelow = 2.5f;                   // m/s: slower than this he sets his feet for a ball at his feet
         const float PoseTurn = 42f, PoseTurnRate = 420f;  // how far and how fast hips and chest turn to it on the run, degrees
@@ -23,6 +23,10 @@ namespace Crosse
         const float HeadReach = 0.24f;                    // from the middle of the head to the middle of the ball: they touch
         const float HeadDrag = 0.2f;                     // the head stays on the grass this long if the ball is not there yet
         const float ScoopAgain = 0.2f;                    // after a miss
+        const float BobbleChance = 0.08f;                 // how often the head gets to it and pushes it on instead
+        const float BobbleAgain = 0.45f;                  // seconds before he can try again after that
+        const float BobblePush = 4f, BobblePop = 1.2f;    // m/s the ball is pushed on, and up
+        const float LiftMost = 0.5f;                      // metres the hands come up for a ball still in the air
         const float ScoopPace = 0.85f;                    // speed kept while the stick is on the grass
         const float ScoopInSecs = 0.12f, ScoopOutSecs = 0.2f, ScoopDropSecs = 0.12f; // into it, out of it, and out of it in a hurry
 
@@ -38,6 +42,8 @@ namespace Crosse
         bool scoopAsk;              // wants to scoop, but is still letting go of a face-off
         float scoopIn;              // seconds until the head should be at the ball
         float scoopDrift;           // m/s sideways, on the run
+        float scoopLift;            // how far the head is raised to a ball still in the air
+        [System.NonSerialized] public float bobbledAt = -9f; // when he last pushed a ball on instead of scooping it
         float scoopReach, scoopHeld, scoopLost, scoopFade = ScoopOutSecs, nextScoopAt;
         float scoopGotFrame;        // the frame the ball went in on
         Vector3 scoopGotOff;        // where in the head it went in, in stick terms
@@ -70,12 +76,20 @@ namespace Crosse
         /// <summary>The middle of the head, where a ground ball goes in.</summary>
         Vector3 Mouth { get { return pocket.position + (stickRig.rotation * RigShaft).normalized * GroundBallScoopV1.MouthAlongShaft; } }
 
-        /// <summary>A ball a field player has to scoop: it has touched the grass and is low.</summary>
-        static bool OnGrass(Ball b) { return b.grounded && b.transform.position.y < LowBall && Mathf.Abs(b.Velocity.y) < 3f; }
+        /// <summary>
+        /// A ball a field player takes with a scoop: low, rolling or still falling. A pass in flight is caught instead, and so is
+        /// one lying on somebody, where the stick can't get under it.
+        /// </summary>
+        static bool Scoopable(Ball b)
+        {
+            float y = b.transform.position.y;
+            if (b.lastKind == Ball.ThrowKind.Pass && !b.grounded) return false;
+            return y < CatchAgainAt && !(y > LowBall && b.Velocity.magnitude < 0.5f);
+        }
 
         bool MayScoop(Ball b)
         {
-            return !isGoalie && Scoops != null && b.holder == null && OnGrass(b) && hasStick && !Stunned && !Out && Time.time >= cantPickupUntil
+            return !isGoalie && Scoops != null && b.holder == null && Scoopable(b) && hasStick && !Stunned && !Out && Time.time >= cantPickupUntil
                    && match.phase == LacrosseMatch.Phase.Playing && !Dashing && !Spinning && !Swinging && !Airborne && !screening
                    && draw != DrawState.Line && !(b.lastKind == Ball.ThrowKind.Shot && b.Velocity.magnitude > 10f)
                    && (!match.AwardActive || match.ballAward == this) && match.RecoupLeft < 0.4f;
@@ -142,10 +156,20 @@ namespace Crosse
         /// <summary>The way he is about to move, a little ahead of what his legs do now.</summary>
         Vector3 Going { get { return scoopWish.sqrMagnitude > 0.05f ? Vector3.Lerp(velocity, scoopWish * Mathf.Max(velocity.magnitude, 5f), 0.35f) : velocity; } }
 
-        /// <summary>The ball on the grass this many seconds from now (the same drag as in Ball.FixedUpdate).</summary>
+        /// <summary>Where the ball will be over the ground this many seconds from now (the same drag as in Ball.FixedUpdate).</summary>
         static Vector3 BallIn(Ball b, float secs)
         {
             Vector3 p = b.transform.position, v = b.Velocity;
+            // still in the air: it flies on until it gets down, and only then does the grass slow it
+            float high = p.y - 0.3f;
+            if (high > 0f)
+            {
+                float g = -Physics.gravity.y * b.gravityScale;
+                float air = Mathf.Min(secs, (v.y + Mathf.Sqrt(v.y * v.y + 2f * g * high)) / g);
+                p.x += v.x * air;
+                p.z += v.z * air;
+                secs -= air;
+            }
             v.y = 0f;
             for (float left = secs; left > 0.0001f; left -= 0.05f)
             {
@@ -173,7 +197,8 @@ namespace Crosse
             float slow = down && scoopSet ? SetBelow + 1f : SetBelow;
             bool wantsIt = scoopWish.sqrMagnitude < 0.05f || Vector3.Dot(scoopWish.normalized, to.normalized) > 0.3f;
             float roll = Mathf.Max(0f, Vector3.Dot(b.Velocity, to.normalized));
-            if (new Vector2(velocity.x, velocity.z).magnitude < slow && wantsIt && b.Velocity.magnitude < 2.5f && dist + roll * 0.2f < outAt + StepOut)
+            float along = new Vector2(b.Velocity.x, b.Velocity.z).magnitude; // falling straight down counts as still
+            if (new Vector2(velocity.x, velocity.z).magnitude < slow && wantsIt && along < 2.5f && dist + roll * 0.2f < outAt + StepOut)
             {
                 set = true;
                 Vector3 at = back * to;
@@ -210,7 +235,7 @@ namespace Crosse
             scoopMix.frame = 0f;
             scoopMix.right = handT >= 0f;
             if (!scoopStick) EnterPose(0f, ScoopInSecs);
-            if (fresh) scoopMix.turn = scoopReach = 0f;
+            if (fresh) scoopMix.turn = scoopReach = scoopLift = 0f;
             scoop = ScoopState.Down;
             scoopStick = true;
             scoopHeld = scoopLost = 0f;
@@ -297,6 +322,8 @@ namespace Crosse
                 float turn = Mathf.DeltaAngle(MouthSide(scoopMix.move), Mathf.Atan2(at.x * hand, at.z) * Mathf.Rad2Deg);
                 float reach = new Vector2(at.x, at.z).magnitude - MouthOut(scoopMix.move);
                 if (scoopLost > 0f) { turn = scoopMix.turn * hand; reach = scoopReach; }
+                // still in the air: the head comes up to meet it
+                scoopLift = Mathf.MoveTowards(scoopLift, Mathf.Clamp(b.transform.position.y - 0.3f, 0f, LiftMost), 3f * dt);
                 scoopMix.turn = Mathf.MoveTowards(scoopMix.turn, Mathf.Clamp(turn, -PoseTurn, PoseTurn) * hand, PoseTurnRate * dt);
                 scoopReach = Mathf.MoveTowards(scoopReach, Mathf.Clamp(reach, -HandsIn, HandsOut), 3f * dt);
             }
@@ -304,6 +331,7 @@ namespace Crosse
             {
                 scoopMix.turn = Mathf.MoveTowards(scoopMix.turn, 0f, 180f * dt);
                 scoopReach = Mathf.MoveTowards(scoopReach, 0f, 1.5f * dt);
+                scoopLift = Mathf.MoveTowards(scoopLift, 0f, 1.5f * dt);
             }
             PlaceScoop();
             PresentStudy();
@@ -314,7 +342,7 @@ namespace Crosse
         void PlaceScoop()
         {
             var s = Scoops.Stick(scoopMix.move, scoopMix.frame, true);
-            Vector3 push = MouthAt(scoopMix.move).normalized * scoopReach;
+            Vector3 push = MouthAt(scoopMix.move).normalized * scoopReach + Vector3.up * scoopLift;
             s.pocket += push; s.top += push; s.guide += push;
             s.topElbow += push; s.guideElbow += push; s.topWrist += push; s.guideWrist += push;
             Turn(ref s, Quaternion.AngleAxis(scoopMix.turn * (handT >= 0f ? 1f : -1f), Vector3.up));
@@ -331,20 +359,50 @@ namespace Crosse
             Ball b = match.ball;
             Vector3 mouth = Mouth, rel = b.transform.position - mouth, was = mouthLow ? mouthRel : rel;
             mouthRel = rel;
-            bool low = mouth.y < 0.35f;
-            mouthLow = mouth.y < 0.7f;
-            if (!low || b.holder != null || match.Recouping || !OnGrass(b)) return;
+            bool low = mouth.y < 0.35f + scoopLift;
+            mouthLow = mouth.y < 0.7f + scoopLift;
+            if (!low || b.holder != null || match.Recouping || !Scoopable(b)) return;
             rel.y = was.y = 0f;
             float gap = Near(was, rel);
             if (gap > HeadReach) return;
             foreach (var o in match.athletes) // two sticks on it: the nearer one has it
                 if (o != this && o.scoop == ScoopState.Down && o.mouthLow && o.mouthRel.magnitude < gap) return;
+            // now and then the head only clips it. Never the man a dead ball was given to
+            if (!match.AwardActive && Random.value < BobbleChance) { Bobble(b); return; }
 
             scoop = ScoopState.Up;
             scoopGotFrame = scoopMix.frame;
             Vector3 inHead = Quaternion.Inverse(stickRig.rotation) * (b.transform.position - pocket.position);
             scoopGotOff = inHead - RigShaft * GroundBallScoopV1.MouthAlongShaft;
             WinBall(b);
+        }
+
+        /// <summary>He pushes it on instead of scooping it: it hops a little further the way he was going.</summary>
+        void Bobble(Ball b)
+        {
+            Vector3 on = velocity;
+            on.y = 0f;
+            if (on.sqrMagnitude < 1f) on = FlatTo(b);
+            if (on.sqrMagnitude < 0.01f) on = facing;
+            on = Quaternion.AngleAxis(Random.Range(-25f, 25f), Vector3.up) * on.normalized;
+            b.rb.linearVelocity = on * (BobblePush + 0.3f * velocity.magnitude) + Vector3.up * BobblePop;
+            b.feel.Squash(b.rb.linearVelocity);
+            MissScoop();
+            nextScoopAt = Time.time + BobbleAgain;
+            cantPickupUntil = Mathf.Max(cantPickupUntil, Time.time + BobbleAgain);
+            bobbledAt = Time.time;
+            Sfx.Play(Sfx.Oops, isControlled ? 0.9f : 0.35f);
+            if (isControlled) match.Flash("BOBBLED IT!", 0.9f);
+        }
+
+        /// <summary>A startled little hop after a bobble, metres up.</summary>
+        float Hiccup
+        {
+            get
+            {
+                float t = Time.time - bobbledAt;
+                return t < 0f || t > 0.3f ? 0f : 0.12f * Mathf.Abs(Mathf.Sin(t / 0.3f * 2f * Mathf.PI));
+            }
         }
 
         /// <summary>Shortest distance from here to the line between two points.</summary>

@@ -2,6 +2,15 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Scoop falling balls, shots out of dodges, aim that can miss
+- A loose ball can be scooped while it is still falling, not only once it lies on the grass: the stick reaches down to anything below 0.9 m and comes up a little to meet it. Above that it is caught as before. The wait after a ball is knocked loose is 0.2 s (was 0.7).
+- About one scoop in twelve is bobbled: the ball is pushed on the way you were going, you hop, a "!" shakes over your head, an "uh-oh" sounds and your own player also gets "BOBBLED IT!". Same for bots. Never for the player a dead ball was given to.
+- Full wind-up takes 0.6 s (was 0.72) and a full-power shot leaves at 33 m/s (was 31).
+- For 0.9 s after a dodge the shot comes straight off it: pull the right stick back (L1 may still be down), or tap Cross again to jump and shoot toward the cage. The leap turns toward the cage.
+- Dodges burst less (split and face 9.5 m/s, was 12; roll 8, was 9), and within 28 m in front of the cage a dodge goes no farther than 65 degrees off the line to it.
+- The aim goes past the frame: about 0.4 m outside each post and 0.5 m over the bar, so a shot can miss.
+- The harder the wind-up, the more the aim ring shakes (up to about 0.22 m); the ball goes where the ring is when it leaves.
+
 ## 2026-12-25 · Ground ball scoops (Ground Ball Scoop V4)
 - Field players now scoop ground balls with ChatGPT's approved V4 animations: running and stationary (set, slow or a dead ball). An opponent on him changes nothing: V4 also has a contested clip, but it is not used, by Christian's say. He scoops with the hand he has on top right now, R3 changes included, and a lefty is the exact mirror. A scoop never switches hands; an R3 press during one counts right after it. Both hands stay on the shaft, and he comes up into the cradle of that hand.
 - No more magnet: the ball stays on the grass until the stick head touches it, then rolls from the lip into the pocket. A ball that is gone when he gets there means an empty stick. It used to jump to any player within 1.4 m.

@@ -621,7 +621,7 @@ namespace Crosse
             }
             if (burst)
             {
-                float ds = Spinning ? 9f : 12f;
+                float ds = Spinning ? 8f : 9.5f;
                 if (HasBall && Time.time < pressuredUntil) ds *= 0.92f; // pressure ruins the dodge
                 target = dashDir * ds;
                 accel = 220f;
@@ -696,7 +696,7 @@ namespace Crosse
             Quaternion shoulders = Quaternion.AngleAxis(ProtectTurn(dt) - FaceTurn * FaceSweep * (handT >= 0f ? 1f : -1f), Vector3.up);
             facingRoot.rotation = fall * ReelTilt() * yawRot * shoulders * spin * reach * twist * lean;
             float drop = plainDraw ? 0.28f : 0.3f * Mathf.Max(0f, shownLow) - 0.1f * Mathf.Max(0f, -shownLow);
-            facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance
+            facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) + Hiccup - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance
             if (draw != DrawState.Off) { TurnDraw(); PresentFaceoff(); }
             if (level > 0f) ApplyStick(); // the body has moved under a stick that is posed level
         }

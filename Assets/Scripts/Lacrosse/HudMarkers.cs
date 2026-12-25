@@ -20,6 +20,33 @@ namespace Crosse
             if (ball.holder != me) Mark(cam, ball.transform.position, Color.white, size, "BALL", label, false);
         }
 
+        /// <summary>A shaking "!" over anybody who just bobbled a ground ball.</summary>
+        public static void Bobbles(Camera cam, System.Collections.Generic.IEnumerable<Athlete> players, GUIStyle label)
+        {
+            if (cam == null) return;
+            float size = Mathf.Max(18f, Screen.height / 28f);
+            foreach (var a in players)
+            {
+                float t = Time.time - a.bobbledAt;
+                if (t < 0f || t > 0.9f) continue;
+                Vector3 sp = cam.WorldToScreenPoint(a.Pos + Vector3.up * 3.2f);
+                if (sp.z <= 0f) continue;
+                float shake = Mathf.Sin(t * 55f) * size * 0.18f * (1f - t / 0.9f);
+                int had = label.fontSize;
+                FontStyle style = label.fontStyle;
+                label.fontSize = Mathf.RoundToInt(size * 1.4f);
+                label.fontStyle = FontStyle.Bold;
+                var box = new Rect(sp.x - 40f + shake, Screen.height - sp.y - size, 80f, size * 2f);
+                GUI.color = Color.black;
+                GUI.Label(new Rect(box.x + 2f, box.y + 2f, box.width, box.height), "!", label);
+                GUI.color = new Color(1f, 0.45f, 0.2f);
+                GUI.Label(box, "!", label);
+                GUI.color = Color.white;
+                label.fontSize = had;
+                label.fontStyle = style;
+            }
+        }
+
         // your tank, under your feet; it goes away when full
         static void Stamina(Camera cam, Athlete me, float size)
         {

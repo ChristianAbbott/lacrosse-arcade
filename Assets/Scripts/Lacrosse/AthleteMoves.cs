@@ -27,6 +27,10 @@ namespace Crosse
 
         float faceFrom = -9f, dragFrom = -9f, jumpFrom = -9f;
         float fakeChainUntil, nextFakeChainAt;
+        float dodgeShotUntil;   // just out of a dodge: a shot or a jump shot comes straight off it
+        bool dodgeModifier;     // L1 is still down from the dodge: it does not make that shot a bounce shot
+        const float DodgeShotSecs = 0.9f, DodgeJumpCharge = 0.35f, DodgeJumpRunMost = 7f;
+        const float CageAngle = 65f, CageFar = 28f; // a dodge near enough the cage goes no farther off the line to it than this (degrees)
         bool stickLock;     // the right stick must come back to the middle before it can start a shot
         bool gestureReady = true;
         Vector2 gestureFrom; // where the stick was resting when a fake freed it
@@ -139,6 +143,8 @@ namespace Crosse
             else if (Time.time < fakeChainUntil && gestureFrom.sqrMagnitude > 0.1f && Vector2.Angle(rs, gestureFrom) > 50f) gestureReady = true;
 
             if (shotPhase != ShotPhase.None || !Controls.ModifierHeld()) return false;
+            // straight back right after a dodge is the shot, even with L1 still down (no other dodge is ready yet anyway)
+            if (DodgeShotOpen && !stickLock && Time.time < dashReadyAt && rs.y < -0.45f && Mathf.Abs(rs.x) < 0.5f) return false;
             if (mag >= 0.35f) stickLock = true;
 
             if (Controls.TrickPressed()) { TrickShot(); return true; }
@@ -170,6 +176,31 @@ namespace Crosse
             else if (a < 155f) RollDodge((across + Along * 0.3f).normalized, side);
             else ToeDrag();
             return true;
+        }
+
+        bool DodgeShotOpen { get { return Time.time < dodgeShotUntil; } }
+
+        /// <summary>A shot straight out of a dodge: the burst stops carrying him and he lets it go.</summary>
+        void ShootOutOfDodge()
+        {
+            dodgeModifier = DodgeShotOpen && Controls.ModifierHeld();
+            if (!DodgeShotOpen) return;
+            dashUntil = Mathf.Min(dashUntil, Time.time);
+            dodgeShotUntil = 0f;
+        }
+
+        /// <summary>Cross again right after a dodge: up and shooting, no wind-up to start first.</summary>
+        void DodgeJumpShot()
+        {
+            if (stance || !hasStick) return;
+            ShootOutOfDodge();
+            shotPhase = ShotPhase.Winding;
+            windByStick = true; // the right stick can let it go early; left alone it goes on its own
+            shotBounce = false;
+            charging = true;
+            charge = DodgeJumpCharge;
+            shotTarget = new Vector2(0f, 0.5f);
+            JumpShot();
         }
 
         /// <summary>Stick pulled across the face to the other side, same hands. Beats a man who is rushing at you worst of all.</summary>
@@ -243,6 +274,12 @@ namespace Crosse
         {
             jumpFrom = Time.time;
             release = ShotRelease.Jump;
+            // the leap carries him toward the cage, not off to wherever a dodge was taking him
+            Vector3 g = match.GoalPos(1 - team) - Pos;
+            g.y = 0f;
+            float pace = Mathf.Min(new Vector2(velocity.x, velocity.z).magnitude, DodgeJumpRunMost);
+            Vector3 lean = velocity.normalized + g.normalized;
+            if (pace > 0.5f && lean.sqrMagnitude > 0.01f) velocity = lean.normalized * pace;
             match.Flash("JUMP SHOT", 0.6f);
         }
 

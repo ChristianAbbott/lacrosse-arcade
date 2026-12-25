@@ -98,6 +98,7 @@ namespace Crosse
             Vector3 end = new Vector3(gp.x + t.x * FieldBuilder.GoalHalfW, Mathf.Max(0.12f, t.y * FieldBuilder.GoalHeight), gp.z);
 
             bool aiming = p.shotPhase == Athlete.ShotPhase.Aiming;
+            end += (Vector3)p.AimShake;
             float err = p.ShotErrorMeters(aiming && p.ShotQuick);
             float size = Mathf.Clamp(2f * err, 0.22f, 2.2f);
 

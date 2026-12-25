@@ -401,7 +401,7 @@ namespace Crosse
                 // nobody but the keeper catches a live shot out of the air: field players only stop one with their body
                 if (b.lastKind == Ball.ThrowKind.Shot && b.Velocity.magnitude > 10f) return;
                 bool mine = b.intended == this && b.lastKind == Ball.ThrowKind.Pass;
-                // a low ball takes a scoop (AthleteScoop.cs); one that hops up to his hands he can still catch
+                // a low ball takes a scoop (AthleteScoop.cs), falling or rolling; one up by his hands he catches
                 if (Scoops != null && b.lastKind == Ball.ThrowKind.Loose && !b.grounded && Time.time - b.releasedAt < KnockedLoose) { contestUntil = -1f; return; } // nobody plucks it out of the air the moment it is knocked loose
                 bool stuck = b.transform.position.y > LowBall && b.Velocity.magnitude < 0.5f; // lying on somebody: it can't be scooped there
                 if (Scoops != null && !stuck && (b.grounded || b.lastKind != Ball.ThrowKind.Pass) && b.transform.position.y < CatchAgainAt) { contestUntil = -1f; return; }

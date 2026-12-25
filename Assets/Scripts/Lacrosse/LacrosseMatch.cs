@@ -1023,6 +1023,7 @@ namespace Crosse
                     Shadowed(new Rect(0f, 10f + h / 14f + h / 14f, w, h / 30f), box, smallStyle, new Color(1f, 0.6f, 0.3f));
                 if (!Sim && !Paused && (phase == Phase.Playing || phase == Phase.Countdown))
                     HudMarkers.Draw(cam.Cam, controlled, ball, smallStyle);
+                    HudMarkers.Bobbles(cam.Cam, athletes, smallStyle);
             }
 
             // banner

@@ -40,7 +40,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Shot speed (quick stick, weakest to full wind-up) | `AthleteControl.cs` | `float speed = (quick ?` | 19, 15 to 31 |
 | How far a shot carries | `AthleteControl.cs` | `maxRange = quick ?` | 13 m, 10 to 44 m |
 | Time to aim after releasing (quick, charged) | `AthleteControl.cs` | `aimEndAt =` | 0.14 s, 0.2 to 0.4 s |
-| Time to fill the wind-up | `AthleteControl.cs` | `FullChargeSecs =` | 0.72 s |
+| Time to fill the wind-up | `AthleteControl.cs` | `FullChargeSecs =` | 0.6 s |
 | Aim target size (quick stick; no charge to full charge; per metre of range) | `AthleteControl.cs` | `float err = quick ?` | 0.14; 0.22 to 0.06; 0.022 quick, 0.018 to 0.006 |
 | How long the ball takes to flow out of the stick | `Ball.cs` | `FlowSecs =` | 0.12 s |
 | Extra miss distance (pressure, running, corners) | `AthleteControl.cs` | `err += 0.15f` | added to the aim target size above |
@@ -137,8 +137,14 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How much the back rounds in a scoop, and how far the hips tip (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `BackCurl =`, `HipTip =` | 100 and 22 degrees |
 | Length of his running steps while bent low for a scoop (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `StepLength =` | 0.6 of a full stride |
 | Wait after a missed scoop | `AthleteScoop.cs` | `ScoopAgain =` | 0.2 s |
-| How long a ball just knocked loose can't be caught | `AthleteScoop.cs` | `KnockedLoose =` | 0.7 s |
-| How high a hopping ball must be to catch it without a scoop | `AthleteScoop.cs` | `CatchAgainAt =` | 0.9 m |
+| How often a scoop is bobbled, and how hard the ball is pushed on | `AthleteScoop.cs` | `BobbleChance =`, `BobblePush =` | 0.08, 4 m/s |
+| How long after a dodge a shot comes straight off it | `AthleteMoves.cs` | `DodgeShotSecs =` | 0.9 s |
+| How far off the line to the cage a dodge may go | `AthleteMoves.cs` | `CageAngle =` | 65 degrees |
+| Dodge burst speed (split and face; roll) | `Athlete.cs` | `float ds = Spinning` | 9.5; 8 m/s |
+| How far past the posts and bar you can aim (1 = on the frame) | `AthleteControl.cs` | `AimWide =`, `AimHigh =` | 1.35, 1.2 |
+| Aim shake on hard shots: wind-up where it starts, most | `AthleteControl.cs` | `ShakeFrom =`, `ShakeMost =` | 0.45, 0.22 m |
+| How long a ball just knocked loose can't be caught | `AthleteScoop.cs` | `KnockedLoose =` | 0.2 s |
+| Below this a loose ball is scooped, above it caught | `AthleteScoop.cs` | `CatchAgainAt =` | 0.9 m |
 
 ## Goalie
 | What | File | Search for | Now |

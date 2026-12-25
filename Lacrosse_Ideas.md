@@ -25,6 +25,7 @@ Includes new ideas and implemented prototypes that still need work.
 - [ ] **More bot offense sets:** isolation and the named sets above (V-cut, backdoor and clear-out cuts and spread spacing are built but untested).
 - [ ] **Offensive AI (rework):** improve AI teammates and opponents; they currently feel rough to play with. Work on spacing, off-ball movement and cuts, support for the ball carrier, decision-making on passes/shots/dodges, and coordinated possessions without crowding or standing still. Test across 3v3–6v6.
 - [ ] **Screens and pick-and-rolls (rework):** a prototype lets an off-ball player set a screen that slows/blocks defenders, and bots attempt a screen, roll to the cage and pass to the roller. Refine screen placement, timing, contact, roll routes, passing decisions and defensive counters until these plays are reliable and feel natural in actual matches.
+- [~] **Scoop falling balls, dodge-into-shot and aim that can miss:** (built 2026-12-25, needs play-testing) scoop a ball still in the air with a rare bobble; a slightly faster full shot; shoot or jump shot out of any dodge; dodges angle toward the cage with less burst; shots can miss wide or high, with a shaking aim on hard ones.
 - [ ] **Quick-stick shots:** catch and shoot in one motion without stopping.
 - [~] **Shot variety:** (sidearm, jump shot and between the legs built 2026-12-23, needs play-testing; underhand and behind the back still to do) more shot types beyond overhand, quick stick and bounce (for example sidearm and underhand), each with its own wind-up and accuracy.
 

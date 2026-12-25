@@ -254,8 +254,25 @@ namespace Crosse
             if (isControlled) match.Flash("ROLL DODGE", 0.6f);
         }
 
+        /// <summary>
+        /// A dodge in front of the cage may go across the man but not away from it: turned toward the cage until it is no more
+        /// than CageAngle off the line to it.
+        /// </summary>
+        Vector3 TowardCage(Vector3 dir)
+        {
+            Vector3 goal = match.GoalPos(1 - team), g = goal - Pos;
+            g.y = 0f;
+            bool inFront = team == 0 ? Pos.z < goal.z - 1f : Pos.z > goal.z + 1f;
+            if (!inFront || g.magnitude > CageFar || g.magnitude < LacrosseMatch.CreaseR + 1f) return dir;
+            float off = Vector3.SignedAngle(g.normalized, dir, Vector3.up);
+            if (Mathf.Abs(off) <= CageAngle) return dir;
+            return Quaternion.AngleAxis(Mathf.Sign(off) * CageAngle, Vector3.up) * g.normalized;
+        }
+
         void Burst(Vector3 dir, float secs, float cooldown)
         {
+            dir = TowardCage(dir);
+            dodgeShotUntil = Time.time + DodgeShotSecs;
             dashDir = dir;
             heading = dir;
             dashUntil = Time.time + secs;
