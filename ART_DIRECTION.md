@@ -162,3 +162,8 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - At handoff, gameplay scripts and rules were unchanged. Claude to coordinate two-player staging, body/stick pose presentation, clamp/rake events and animation-to-locomotion transition. Offline helmet check: no intersections at all 223 staged source frames; conservative separation ≥0.457 game m. Mesh contact during clamp/scrum still requires tuning. Unity import and live playtesting pending; Blender preview is not gameplay.
 
 - Faceoff waist fit: tuck the hidden upper shorts under the jersey in the baked preview and merged runtime art; no changes to cleats, shorts legs, rig, or gameplay. Blender set/clamp checked; Unity review pending.
+
+## Ball, stick and sprint feel (2026-12-25, requested by Christian)
+- The stick and ball use the players' cel look: stepped light, a hard glint and a dark outline, from `GearToon` and `GearOutline`. Strings stay without an outline. The approved V4 stick and goalie stick files are unchanged; `GearLook` turns the meshes right side out and adds the outline when they load. New stick meshes work either way round.
+- Wind and dust are flat, see-through white and cream shapes, never on top of the ball.
+- For ChatGPT: Christian asked for longer sprint strides with less waddle. `FieldPlayerLocomotion` now stretches the V7 stride by up to 28% and takes out 65% of the sideways sway, in code. A new sprint clip authored with the longer stride can replace this; set `LongStride` and `SteadyBody` to 0 then.

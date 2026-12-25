@@ -184,6 +184,9 @@ namespace Crosse
                 FootDust.Puff(player.Pos - push.normalized * 0.35f); // where the outside foot bites
             }
 
+            Kick(legL.end, 0, v, dt);
+            Kick(legR.end, 1, v, dt);
+
             float lean = Mathf.Min(MaxLean, push.magnitude * LeanPerAccel);
             float t = (Time.time - plantAt) / PlantSecs;
             float dip = t >= 0f && t < 1f ? PlantDip * Mathf.Sin(t * Mathf.PI) : 0f;
@@ -193,6 +196,25 @@ namespace Crosse
             if (lean >= 0.5f) Tip(player.Pos, Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, push.normalized)), true);
             if (dip >= 0.5f) Tip(spine.position, Quaternion.AngleAxis(dip, player.facingRoot.right), false);
             if (player.HasBall) player.match.ball.transform.position += player.pocket.position - pocketWas;
+        }
+
+        readonly Vector3[] footWas = new Vector3[2];
+        readonly bool[] footDown = new bool[2];
+
+        /// <summary>Sprinting: a cloud of dust each time a foot comes down and stops going forward.</summary>
+        void Kick(Transform foot, int i, Vector3 v, float dt)
+        {
+            Vector3 step = (foot.position - footWas[i]) / dt;
+            footWas[i] = foot.position;
+            float speed = v.magnitude;
+            if (speed < 5f) { footDown[i] = true; return; } // no puff for the first step out of a stand
+            float going = Vector3.Dot(step, v) / (speed * speed); // 0 = planted, over 1 = swinging through
+            if (going > 0.8f) footDown[i] = false;
+            else if (going < 0.4f && !footDown[i])
+            {
+                footDown[i] = true;
+                if (player.Sprinting) FootDust.Kick(foot.position, v / speed, Mathf.InverseLerp(6f, 10f, speed));
+            }
         }
 
         /// <summary>Turn the whole body (or only from the waist up) about a point, stick and all. A bone that hangs from another one listed is left to it.</summary>

@@ -11,6 +11,7 @@ namespace Crosse
         readonly Dictionary<Renderer, bool> hidden = new();
         Mesh stick, teamStick, goalieStick, teamGoalieStick; // team... = your gear colours
         Material material;
+        Material[] looks; // stick and its outline; null = only the plain material
         GameObject ballVisual;
         GameObject ballOwner;
         Renderer originalBall;
@@ -25,6 +26,8 @@ namespace Crosse
         {
             var shader = Resources.Load<Shader>("Art/WoodlandSurface");
             if (shader != null && shader.isSupported) { material = new Material(shader); stick = ApprovedArtMesh.Load("StickFitV4"); goalieStick = ApprovedArtMesh.Load("GoalieStickV2"); }
+            looks = GearLook.Stick();
+            if (looks != null) { GearLook.Outlined(stick); GearLook.Outlined(goalieStick); }
         }
         void LateUpdate()
         {
@@ -60,6 +63,7 @@ namespace Crosse
                 if (a.team == 0 && a.isGoalie && teamGoalieStick == null) teamGoalieStick = Painted(goalieStick);
                 Mesh mesh = a.isGoalie ? (a.team == 0 ? teamGoalieStick : goalieStick) : (a.team == 0 ? teamStick : stick);
                 var obj = ApprovedArtMesh.Place(a.isGoalie ? "Goalie stick V2" : "Approved stick V4", a.stickRig, mesh, material);
+                if (looks != null) obj.GetComponent<MeshRenderer>().sharedMaterials = looks;
                 obj.transform.localPosition = a.pocket.localPosition;
                 obj.transform.localRotation = head.localRotation;
                 models.Add(a,obj);

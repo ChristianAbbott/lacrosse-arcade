@@ -17,6 +17,7 @@ namespace Crosse
         GameObject player;
         Mesh stick, paintedStick;
         Material stickMaterial;
+        Material[] stickLook; // the cel shade and outline; null = the plain material
         string look;
         float angle = 160f, idleAt;
 
@@ -32,6 +33,8 @@ namespace Crosse
             {
                 p.stickMaterial = new Material(shader);
                 p.stick = ApprovedArtMesh.Load("StickFitV4");
+                p.stickLook = GearLook.Stick();
+                if (p.stickLook != null) GearLook.Outlined(p.stick);
             }
             if (FindAnyObjectByType<Light>() == null)
             {
@@ -94,6 +97,7 @@ namespace Crosse
             {
                 paintedStick = StickFitPreview.Painted(stick);
                 var s = ApprovedArtMesh.Place("Stick", player.transform, paintedStick, stickMaterial);
+                if (stickLook != null) s.GetComponent<MeshRenderer>().sharedMaterials = stickLook;
                 s.transform.localPosition = new Vector3(grip.x, -stick.bounds.min.y, grip.z);
             }
         }

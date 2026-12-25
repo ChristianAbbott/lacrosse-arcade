@@ -235,6 +235,8 @@ namespace Crosse
             disc.SetActive(false);
             a.screenDisc = disc;
             a.tumble = Tumble.Attach(a);
+            StickSwoosh.Attach(a);
+            if (!goalie) SprintWind.Attach(a);
             if (goalie) a.saveArt = root.AddComponent<GoalieSaveV1>(); // body motion only; does nothing if the art is missing or switched off
             return a;
         }

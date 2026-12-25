@@ -172,6 +172,11 @@ namespace Crosse
         // Frame-rate-independent easing, with separate reaction and settling time constants.
         static float Ease(float from, float to, float dt, float seconds) =>
             Mathf.Lerp(from, to, 1f - Mathf.Exp(-dt / seconds));
+        // ---- the stride at speed (see TUNING.md)
+        const float LongStrideFrom = 6.2f, LongStrideAt = 9.5f; // m/s: the stride starts to open up, and is fully open
+        const float LongStride = 0.28f;                         // how much longer it gets; the feet turn over that much slower
+        const float SteadyBody = 0.65f;                         // how much of the side-to-side sway and roll a run loses
+
         static float Ramp(float lo, float hi, float value) =>
             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(lo, hi, value));
         void ClearBlend()
@@ -251,6 +256,8 @@ namespace Crosse
                 runEligible = Mathf.Max(runEligible, open);
                 if (!legsBack) forwardBurst = Mathf.Max(forwardBurst, open);
             }
+            float stretch = Ramp(LongStrideFrom, LongStrideAt, speed) * forwardBurst;
+            longer = data.version == 7 ? 1f + LongStride * stretch : 1f;
             float forwardMix = data.version == 7 ? Ramp(5.35f, 7.65f, speed) : Ramp(7.8f, 13.5f, speed);
             float sprintTarget = data.sprint != null ? forwardBurst * forwardMix : 0f;
             sprintMix = Ease(sprintMix, sprintTarget, dt, sprintTarget > sprintMix ? .065f : .10f);
@@ -287,7 +294,7 @@ namespace Crosse
                 {
                     // The baked contact rolls back by these metres per cycle. Filter
                     // the pose blend, never the distance covered by a planted foot.
-                    float stride = Mathf.Lerp(5.35f * data.run.duration, 7.8f * data.sprint.duration, sprintMix);
+                    float stride = Mathf.Lerp(5.35f * data.run.duration, 7.8f * data.sprint.duration, sprintMix) * longer;
                     float distance = Vector3.Dot(travel, yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward);
                     if (!(legsBack && (warp > .5f || open > .5f))) distance = Mathf.Max(0f, distance); // backpedalling runs the stride backwards
                     // Sideways under open hips the stride alone left his planted foot dragging, so his feet go quicker.
@@ -321,6 +328,7 @@ namespace Crosse
                     data.sprint.Sample(phase, i, out var bp, out var bq);
                     rp = Vector3.Lerp(rp, bp, sprintMix); rq = Quaternion.Slerp(rq, bq, sprintMix);
                 }
+                if (i > 0 && i < 4) Steady(ref rp, ref rq);
                 // Authored run starts with right-foot contact; align the shuffle's
                 // support step, including the reflected direction, to that same phase.
                 data.shuffle.Sample(phase + .5f, i, out var sp, out var sq);
@@ -360,9 +368,31 @@ namespace Crosse
                 pos[i] = Vector3.Lerp(basePos, runPos, weight);
                 rot[i] = Quaternion.Slerp(baseRot, runRot, weight);
             }
+            if (moving && longer > 1.001f) Lengthen(yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward, ground, (longer - 1f) * weight * (1f - shuffleMix));
             if (defending) Defend(defender, def, yaw, ground, turnedLegs);
             if (layered) Layer(carryShoot, mix, yaw, ground);
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
+        }
+
+        float longer = 1f; // this frame's stride against the authored one
+
+        /// <summary>Take the sway out of the upper body: less sliding side to side and less rolling, the same lean and drive.</summary>
+        static void Steady(ref Vector3 p, ref Quaternion q)
+        {
+            p.x *= 1f - SteadyBody;
+            Vector3 e = q.eulerAngles;
+            q = Quaternion.Euler(e.x, Mathf.DeltaAngle(0f, e.y) * (1f - SteadyBody * .5f), Mathf.DeltaAngle(0f, e.z) * (1f - SteadyBody));
+        }
+
+        /// <summary>Reach farther ahead and push off farther behind. The ground covered in a cycle grows by the same share, so a
+        /// planted foot still stays where it is.</summary>
+        void Lengthen(Vector3 ahead, Vector3 ground, float more)
+        {
+            for (int thigh = 4; thigh < bones.Length; thigh += 3)
+            {
+                float z = Vector3.Dot(pos[thigh + 2] - ground, ahead) - (bindPos[thigh + 2].z + .02f * height);
+                Leg(thigh, pos[thigh + 2] + ahead * (z * more));
+            }
         }
 
         // ---------------------------------------------------------------- Defender V1 over the stride
@@ -477,12 +507,14 @@ namespace Crosse
         }
 
         /// <summary>The hips have moved: hang the thigh from them again and bend the knee so the foot stays where it was.</summary>
-        void Leg(int thigh)
+        void Leg(int thigh) => Leg(thigh, pos[thigh + 2]);
+
+        void Leg(int thigh, Vector3 ankle)
         {
             int shin = thigh + 1, foot = thigh + 2;
             float upper = Vector3.Distance(bindPos[thigh], bindPos[shin]), lower = Vector3.Distance(bindPos[shin], bindPos[foot]);
             Vector3 hip = pos[0] + rot[0] * (Quaternion.Inverse(bindRot[0]) * (bindPos[thigh] - bindPos[0]));
-            Vector3 knee0 = pos[shin], ankle = pos[foot], line = ankle - hip;
+            Vector3 knee0 = pos[shin], ankle0 = pos[foot], line = ankle - hip;
             float d = line.magnitude;
             if (d < .01f) return;
             Vector3 dir = line / d, bend = Vector3.ProjectOnPlane(knee0 - hip, dir), knee;
@@ -490,9 +522,10 @@ namespace Crosse
             if (cos >= 1f || bend.sqrMagnitude < 1e-8f) knee = hip + dir * (d * upper / (upper + lower));
             else knee = hip + dir * (upper * cos) + bend.normalized * (upper * Mathf.Sqrt(Mathf.Max(0f, 1f - cos * cos)));
             rot[thigh] = Quaternion.FromToRotation(knee0 - pos[thigh], knee - hip) * rot[thigh];
-            rot[shin] = Quaternion.FromToRotation(ankle - knee0, ankle - knee) * rot[shin];
+            rot[shin] = Quaternion.FromToRotation(ankle0 - knee0, ankle - knee) * rot[shin];
             pos[thigh] = hip;
             pos[shin] = knee;
+            pos[foot] = ankle;
         }
     }
 }

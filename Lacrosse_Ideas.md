@@ -57,7 +57,7 @@ Includes new ideas and implemented prototypes that still need work.
 - [ ] **Custom team jerseys and colors:** configurable home/away uniforms and readable team palettes.
 - [ ] **Stadium customization:** alternate venues, field treatments, stands, signage and crowd presentation.
 - [ ] **Different stick and helmet designs:** interchangeable original equipment styles with consistent grip, pocket and ball-release alignment.
-- [ ] **Shot trails and impact effects:** readable, stylized feedback for powerful shots, saves, checks and impacts without obscuring the ball.
+- [ ] **Shot trails and impact effects** (trails behind passes and shots, and the check star, are in; saves and big hits are left): readable, stylized feedback for powerful shots, saves, checks and impacts without obscuring the ball.
 - [ ] **Goal celebrations:** short expressive animations that fit the fast match flow.
 - [ ] **Cinematic pregame introductions:** quick, skippable player/team introductions and stadium camera shots.
 

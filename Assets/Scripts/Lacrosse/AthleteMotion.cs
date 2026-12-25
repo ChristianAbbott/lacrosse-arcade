@@ -29,6 +29,17 @@ namespace Crosse
         float guideOut;             // 0 = both hands on the stick, 1 = bottom hand free
         int guideFrame = -1;
 
+        /// <summary>The stick head is whipping through a throw right now (see StickSwoosh).</summary>
+        internal bool WhippingStick
+        {
+            get
+            {
+                if (!hasStick || Stunned) return false;
+                if (Time.time - lastReleaseAt < 0.14f) return true;
+                return HasBall && (pendingThrow || shotPhase == ShotPhase.Aiming) && ShotLeavesIn < 0.09f;
+            }
+        }
+
         /// <summary>A throw just left the stick: follow it through with the matching motion. Call before the shot's release type is cleared.</summary>
         void NoteRelease(Ball.ThrowKind kind)
         {

@@ -87,6 +87,20 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How far a knocked-out stick lands (stick check, big hit) | `AthleteActions.cs` | `DropStick(away, Random.Range` | 2.4 to 3.4, 4.2 to 6 m |
 | How fast the stick flies and how much it spins | `FlyingStick.cs` | `FlatSpeed =`, `SpinTurns =` | 6.5, 2 turns |
 
+## Ball, stick and sprint feel (looks only)
+| What | File | Search for | Now |
+|---|---|---|---|
+| Outline thickness, stick and ball | `GearLook.cs` | `StickOutline =` | 0.009, 0.013 m |
+| How much longer a fast ball gets | `BallFeel.cs` | `StretchMost =` | 0.55 at 30 m/s |
+| How flat a caught or bounced ball gets | `BallFeel.cs` | `SquashMost =` | 0.38 |
+| How far the ball may move in the pocket | `BallFeel.cs` | `PocketRoom =` | 0.03 m |
+| How long the wind trail hangs behind a throw | `BallFeel.cs` | `WindSecs =` | 0.24, curls 0.36 s |
+| Slowest throw that leaves a trail | `BallFeel.cs` | `WindAbove =` | 5 m/s |
+| Sprint dust: how long, how big | `FootDust.cs` | `KickSecs =` | 0.62 s, 1.0 m |
+| Sprint wind: how often, how strong, width in the wide view | `SprintWind.cs` | `Every =`, `Alpha =`, `WidthFar =` | 0.045 s, 0.75, 0.0042 |
+| How much longer the sprint stride gets | `FieldPlayerLocomotion.cs` | `LongStride =` | 0.28, from 6.2 to 9.5 m/s |
+| How much sideways sway is taken out of the sprint | `FieldPlayerLocomotion.cs` | `SteadyBody =` | 0.65 |
+
 ## Face-off
 | What | File | Search for | Now |
 |---|---|---|---|

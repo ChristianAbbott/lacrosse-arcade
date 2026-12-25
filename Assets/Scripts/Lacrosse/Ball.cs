@@ -35,6 +35,7 @@ namespace Crosse
 
             var b = go.AddComponent<Ball>();
             b.skin = skin.transform;
+            b.feel = BallFeel.Attach(skin.transform);
             skin.AddComponent<BallSkinFollow>().ball = b;
             b.col = go.GetComponent<SphereCollider>();
             b.rb = go.AddComponent<Rigidbody>();
@@ -68,6 +69,7 @@ namespace Crosse
                         hasBounced = true;
                         Vector3 bp = transform.position; bp.y = 0.22f;
                         rb.position = bp;
+                        feel.Squash(bv);
                         rb.linearVelocity = new Vector3(bv.x * BounceFwd, -bv.y * BounceUp, bv.z * BounceFwd);
                         Sfx.Play(Sfx.Hit, 0.3f);
                     }
@@ -97,6 +99,7 @@ namespace Crosse
         Transform skin;
         /// <summary>The ball you see (the real one has no renderer).</summary>
         public Transform Skin { get { return skin; } }
+        BallFeel feel;                // its stretch, squash and wind trail
         Vector3 flowOff, drawnAt;     // drawnAt = where the ball you see was last frame
         float flowAt = -9f;
         bool shownAt;                 // the ball you see is held at a spot (under the sticks of a face-off)
@@ -125,10 +128,10 @@ namespace Crosse
         public void DrawSkin()
         {
             if (skin == null) return;
-            if (shownAt && holder == null) { drawnAt = showSpot; skin.SetPositionAndRotation(drawnAt, transform.rotation); return; }
+            if (shownAt && holder == null) { drawnAt = showSpot; feel.Draw(this, drawnAt, true); return; }
             float left = holder != null ? 0f : Mathf.Clamp01(1f - (Time.time - flowAt) / FlowSecs);
             drawnAt = transform.position + flowOff * (left * left);
-            skin.SetPositionAndRotation(drawnAt, transform.rotation);
+            feel.Draw(this, drawnAt, false);
         }
 
         void OnDestroy()
@@ -156,6 +159,7 @@ namespace Crosse
 
         void OnCollisionEnter(Collision c)
         {
+            if (holder == null) feel.Squash(Vector3.Project(c.relativeVelocity, c.GetContact(0).normal));
             if (holder != null || lastKind != ThrowKind.Shot || lastThrower == null) return;
             Collider o = c.collider;
             if (o == null) return;
@@ -169,6 +173,7 @@ namespace Crosse
 
         public void Pickup(Athlete a)
         {
+            if (!rb.isKinematic) feel.Squash(rb.linearVelocity); // it gives as it lands in the pocket
             holder = a;
             shownAt = false;
             intended = null;
