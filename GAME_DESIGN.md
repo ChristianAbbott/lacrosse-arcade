@@ -5,6 +5,7 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 
 ## Modes
 - **Play Now:** 3v3, 4v4, 5v5 or 6v6. The field grows with team size.
+- **Team or Solo:** PLAY AS on the Play Now and Season screens. Team is the normal game: switch players as you like. Solo: you are one player (your created player) from the first face-off to the last, with a closer camera and no switching. Passing never moves you to another player; call for the ball to get it back. While you sit out a penalty you watch the ball, and the bots take any face-off.
 - **Practice:** you and the opposing goalie only. No clock. Resets after a goal, a save or a dead ball. Shows goals, saves and shots.
 
 ## Rules (PLL-style, simplified)
@@ -51,11 +52,11 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - **Bot patience:** each possession bots want 2-4 passes before they shoot. Until then the carrier shuffles along the arc instead of driving at the cage and moves the ball to an open teammate who has a better look. They shoot early only when the look is wide open inside 7 m, the clock is under 10 s, or they've held it 4 s with no pass. Defenders sag a little less.
 
 ## Menus
-- **Play Now:** team size 3v3-6v6, or Watch Bots.
+- **Play Now:** team size 3v3-6v6, play as the team or one player, or Watch Bots.
 - **Team & Player:** team name and colour, rival colour, player name, number, stick hand (names come from lists so a controller can pick them).
 - **Practice:** free shoot, or the skills course (four gates, then score from three rings; timed).
 - **Tutorial:** seven lessons, any can be skipped, replayable any time.
-- **Settings:** difficulty, game length, camera view, turn speed, invert, shake, volume.
+- **Settings:** difficulty, game length, camera view, turn speed, invert, shake, volume, slow-mo replays.
 
 ## Pause, results and season
 - Pause: Options / Share / Esc / P. In practice Options still resets the ball.
@@ -70,6 +71,7 @@ Setting "After you pass" chooses between staying with your player (default) and 
 Chosen in the main menu (CAMERA item, saved between sessions).
 - **Broadcast:** high, wide view.
 - **Behind player:** low camera behind the player you control.
+- **Solo:** the behind-player camera moved in close. A solo game always uses it.
 Look around: right stick left/right (Left/Right arrows) turns either view, and it stays where you leave it. The left stick moves relative to the view, so you can drift one way while watching the other. With the ball, only a mostly sideways push turns the camera (pull back / push forward is the shot).
 
 ## Player switching
@@ -97,13 +99,18 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 - **Shot types:** overhand is the most accurate. Sidearm is a little weaker but goes under raised sticks. A jump shot goes over sticks close by and is harder for the goalie to read, but it is less accurate and a hit in the air flattens the shooter. Between the legs only works within 9 m.
 - **Stick moves:** a face dodge beats a rushing defender for longer than a plain dash. A toe drag makes a swinging defender miss and leaves him beaten for 0.9 s. A fake chains into a dodge, with a 2.5 s limit so it cannot be spammed.
 - **Stick protection:** L2 puts the body between the ball and the checker. The counter is to circle to the stick side, which bot defenders do.
-- **Passing:** a pass travels with a short release delay so the stick animation reads. How far you squeeze R2 picks the pass: a light press is a slow, high lob where you aim (a teammate runs on to it), half way is the normal pass to the man, all the way is a zip to the man. "To and through" passing is planned.
+- **Passing:** a pass travels with a short release delay so the stick animation reads. How far you squeeze R2 picks the pass: a light press is a slow, high arcing lob where you aim (a teammate runs on to it), a firmer press is the normal pass to the man, all the way is a zip to the man. Holding L1 (V) with any pass button always lobs it. "To and through" passing is planned.
+- **Finding you:** when you stand open and a pass would get there, the bot with the ball throws it to you unless he has a clean shot inside 7 m. A bot that passes to you runs on through, and every few seconds one off-ball bot cuts from one side of the cage to the other, in front of it or behind it. A bot carrier with nothing else on moves the ball after about 3 s.
+- **Dead ball:** during the whistle pause the team without the ball runs back and picks up its men goal-side, leaving the restart 5.5 m.
 - **Missed checks:** a swing that finds nothing costs some of the sprint tank, so checks are picked, not spammed.
 - **Double teams:** two opponents on the carrier can take the ball: checks get it more often, the body no longer shields the stick, and driving into both can knock it loose. One defender alone changes nothing.
 - **Checks and sticks-up:** timed stick check can strip the ball (40%, 52% from the stance). Poke, lift, slaps and bump share the same odds, reach and cooldown. Sticks-up blocks high throws.
 - **Screens:** an offensive player without the ball sets a screen that slows and blocks defenders. Screener can roll to the cage.
 - **Defense (bots):** reads the game (score, time left, a tired carrier, help behind him) to decide how far out to pressure, from sitting in at about 10 m to hunting the ball far out; on a fast break everyone runs back and finds a man; the on-ball defender closes a long wind-up and plays press, force or soft by carrier distance to goal; others cover the nearest uncovered attacker, slide, rotate and switch on screens; the least dangerous attacker is left open when defenders are short.
 - **Goalie:** fixed dominant hand (80% right). Reads the ball path (gravity, drag, bounce) with a reaction time and noise. Steps out to cut the angle and plays the pipe at sharp angles. Dominant side is easier to save than the off side. **Recovery:** a save commits his body, so a quick second shot the other way (high after low, or the opposite corner) is harder for him until he has got back up: up to about 2 seconds after a missed full lunge, well under a second after a small save. The counter for shooters is to follow the rebound and go the other way.
+
+## Slow-mo replays
+Goals and penalties are shown again in slow motion, from the side, to fill the wait. After a goal: a short cheer, the replay (shot and finish at quarter speed), then straight to the face-off (or the results, after the winning goal). After a penalty: the whistle, the foul plays out for a moment, the replay, then the man goes to the box and play goes on. The game clock and every timer stand still. A replay lasts 4 to 5 seconds. Cross (Space) skips it. SLOW-MO REPLAYS in Settings turns them off, and then the waits are as they were. None in practice or Watch Bots.
 
 ## Feel targets
 - A new player can score within a minute; mastering angles, bounce shots and screens takes hours.

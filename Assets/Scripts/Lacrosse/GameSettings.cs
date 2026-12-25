@@ -28,6 +28,12 @@ namespace Crosse
 
         public static bool Penalties { get { return PlayerPrefs.GetInt("LacrossePenalties", 1) == 1; } set { Write("LacrossePenalties", value ? 1 : 0, 2); } }
 
+        /// <summary>Slow-motion replays of goals and penalties.</summary>
+        public static bool Replays { get { return PlayerPrefs.GetInt("LacrosseReplays", 1) == 1; } set { Write("LacrosseReplays", value ? 1 : 0, 2); } }
+
+        /// <summary>SOLO: you are one player all game, seen from close behind. TEAM (off): you can switch players.</summary>
+        public static bool Solo { get { return PlayerPrefs.GetInt("LacrosseSolo", 0) == 1; } set { Write("LacrosseSolo", value ? 1 : 0, 2); } }
+
         public static float BotSkill { get { return BotSkills[Difficulty]; } }
         public static float MatchSeconds { get { return Lengths[Length]; } }
         public static float TurnRate { get { return TurnRates[TurnSpeed] * (InvertCamera ? -1f : 1f); } }

@@ -103,23 +103,28 @@ namespace Crosse
 
         static string OnOff(bool b) { return b ? "ON" : "OFF"; }
 
+        public static string PlayAsRow { get { return "PLAY AS:  < " + (GameSettings.Solo ? "ONE PLAYER (SOLO)" : "THE TEAM") + " >"; } }
+        public const string PlayAsNote = "Team: switch players as you like. Solo: you are one player all game, with a close camera.";
+
         public static string[] SettingsRows()
         {
             return new[] {
                 "DIFFICULTY:  < " + GameSettings.DifficultyNames[GameSettings.Difficulty] + " >",
                 "GAME LENGTH:  < " + GameSettings.LengthNames[GameSettings.Length] + " >",
-                "CAMERA:  < " + CameraRig.ModeNames[CameraRig.SavedMode] + " >",
+                LacrosseMatch.SoloNow ? "CAMERA:  SOLO (CLOSE BEHIND)" : "CAMERA:  < " + CameraRig.ModeNames[CameraRig.SavedMode] + " >",
                 "CAMERA TURN:  < " + GameSettings.TurnNames[GameSettings.TurnSpeed] + " >",
                 "INVERT CAMERA:  < " + OnOff(GameSettings.InvertCamera) + " >",
                 "SCREEN SHAKE:  < " + OnOff(GameSettings.ScreenShake) + " >",
                 "VOLUME:  < " + GameSettings.VolumeNames[GameSettings.Volume] + " >",
-                "AFTER YOU PASS:  < " + (GameSettings.StayOffBall ? "STAY OFF BALL" : "FOLLOW THE BALL") + " >",
+                LacrosseMatch.SoloNow ? "AFTER YOU PASS:  STAY OFF BALL (SOLO)" : "AFTER YOU PASS:  < " + (GameSettings.StayOffBall ? "STAY OFF BALL" : "FOLLOW THE BALL") + " >",
                 "PENALTIES:  < " + OnOff(GameSettings.Penalties) + " >",
+                "SLOW-MO REPLAYS:  < " + OnOff(GameSettings.Replays) + " >",
                 "BACK" };
         }
 
         public static void ChangeSetting(int i, int d)
         {
+            if (LacrosseMatch.SoloNow && (i == 2 || i == 7)) return; // fixed in a solo game
             if (i == 0) GameSettings.Difficulty += d;
             else if (i == 1) GameSettings.Length += d;
             else if (i == 2)
@@ -134,6 +139,7 @@ namespace Crosse
             else if (i == 6) GameSettings.Volume += d;
             else if (i == 7) GameSettings.StayOffBall = !GameSettings.StayOffBall;
             else if (i == 8) GameSettings.Penalties = !GameSettings.Penalties;
+            else if (i == 9) GameSettings.Replays = !GameSettings.Replays;
         }
 
         static readonly string[] PadControls = {
@@ -141,7 +147,7 @@ namespace Crosse
             "Shoot: right stick back, then forward. Left stick places the shot",
             "Shot types: pull back to the stick side = sidearm, Cross in the wind-up = jump shot, L1 in the wind-up = bounce",
             "Stick moves: hold L1, right stick forward = face, side = split, back corner = roll, back = toe drag, R3 = between the legs",
-            "Pass: R2 or Square        Switch player (no ball): Circle        Call for the ball: Square or R2",
+            "Pass: R2 or Square (hold L1 to lob)        Switch player (no ball): Circle        Call for the ball: Square or R2",
             "L2: protect the stick with the ball, shuffle / stance without it        Sticks up / screen: L1",
             "Checks: R1 or Triangle = bump. Hold L1, right stick up = poke, down = lift, left / right = slap",
             "Dash: Cross (with the ball: push sideways = split dodge, back = roll dodge)",
@@ -152,7 +158,7 @@ namespace Crosse
             "Shoot: hold left click and release (tap for a quick stick)",
             "Shot types: Z in the wind-up = sidearm, Space in the wind-up = jump shot, V in the wind-up = bounce",
             "Stick moves: hold V, Up = face, Left / Right = split, Down + side = roll, Down = toe drag, E = between the legs",
-            "Pass: right click        Switch player: Q or Tab        Call for the ball: X or right click",
+            "Pass: right click (hold V to lob)        Switch player: Q or Tab        Call for the ball: X or right click",
             "Ctrl or C: protect the stick with the ball, shuffle / stance without it        Sticks up / screen: V",
             "Checks: F = bump. Hold V, Up = poke, Down = lift, Left / Right = slap",
             "Dash: Space (with the ball: push sideways = split dodge, back = roll dodge)",

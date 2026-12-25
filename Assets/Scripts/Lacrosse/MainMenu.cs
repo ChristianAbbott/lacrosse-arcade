@@ -45,12 +45,12 @@ namespace Crosse
                 switch (page)
                 {
                     case Page.Play:
-                        return new[] { "3 v 3", "4 v 4", "5 v 5", "6 v 6", "WATCH BOTS: " + (watchBots ? "ON" : "OFF"), "BACK" };
+                        return new[] { "3 v 3", "4 v 4", "5 v 5", "6 v 6", MenuUi.PlayAsRow, "WATCH BOTS: " + (watchBots ? "ON" : "OFF"), "BACK" };
                     case Page.Season:
                         string fresh = confirmNew ? "PRESS AGAIN TO ERASE AND START OVER" : "NEW SEASON";
                         if (!global::Crosse.Season.Started || global::Crosse.Season.Over) return new[] { fresh, "BACK" };
                         string next = global::Crosse.Season.TitleGame ? "PLAY THE TITLE GAME" : "PLAY GAME " + (global::Crosse.Season.Played + 1);
-                        return new[] { next + "  vs  " + TeamSetup.TeamNames[global::Crosse.Season.OpponentName], fresh, "BACK" };
+                        return new[] { next + "  vs  " + TeamSetup.TeamNames[global::Crosse.Season.OpponentName], MenuUi.PlayAsRow, fresh, "BACK" };
                     case Page.Team:
                         return new[] {
                             "TEAM NAME:  < " + TeamSetup.HomeName + " >",
@@ -120,6 +120,8 @@ namespace Crosse
             if (preview != null) preview.Show(ShowsPlayer);
         }
 
+        bool IsPlayAs(int i) { return page == Page.Play ? i == 4 : page == Page.Season && i == 1 && Rows.Length == 4; }
+
         // left / right on a value row
         void Change(int i, int d)
         {
@@ -143,7 +145,8 @@ namespace Crosse
                 }
             }
             else if (page == Page.Settings) MenuUi.ChangeSetting(i, d);
-            else if (page == Page.Play && i == 4) watchBots = !watchBots;
+            else if (page == Page.Play && i == 5) watchBots = !watchBots;
+            else if (IsPlayAs(i)) GameSettings.Solo = !GameSettings.Solo;
         }
 
         void Go(Page p)
@@ -181,11 +184,12 @@ namespace Crosse
                     break;
                 case Page.Play:
                     if (last) Go(Page.Main);
-                    else if (i == 4) watchBots = !watchBots;
+                    else if (i >= 4) Change(i, 1);
                     else Begin(false, Drill.Free, 3 + i);
                     break;
                 case Page.Season:
                     if (last) { Go(Page.Main); break; }
+                    if (IsPlayAs(i)) { Change(i, 1); break; }
                     bool newRow = i == count - 2;
                     if (!newRow) { global::Crosse.Season.StartGame(); watchBots = false; Begin(false, Drill.Free, global::Crosse.Season.Size); }
                     else if (confirmNew || !global::Crosse.Season.Started || global::Crosse.Season.Over)
@@ -230,8 +234,9 @@ namespace Crosse
                 if (page == Page.Main)
                     return new[] { "Jump into a match.", "Five games, then the title game.", "Name your team, pick colors, set up your player.", "Free shooting or a timed skills course.",
                                    "Learn the controls one at a time.", "See every button.", "Difficulty, game length, camera and sound.", "" }[Mathf.Clamp(sel, 0, 7)];
+                if (IsPlayAs(sel)) return MenuUi.PlayAsNote;
                 if (page == Page.Play)
-                    return sel == 4 ? "Bots play each other for 10 games and log stats. + / - changes speed." : "";
+                    return sel == 5 ? "Bots play each other for 10 games and log stats. + / - changes speed." : "";
                 if (page == Page.Team)
                     return sel == 6 ? TeamSetup.BuildNotes[TeamSetup.Build] : "";
                 if (page == Page.Gear)

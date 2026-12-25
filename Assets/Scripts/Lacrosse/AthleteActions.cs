@@ -167,9 +167,10 @@ namespace Crosse
                 passTarget = mate;
                 if (!isGoalie) match.NotePass(team);
             }
-            float secs = Mathf.Clamp(1f + dist * 0.045f, 1.25f, 2f); // the longer in the air, the higher it goes
-            Throw(aim, dist / secs, dist, 1.4f);
-            if (mate != null && isControlled && team == 0 && !GameSettings.StayOffBall) match.SwitchTo(mate);
+            float secs = Mathf.Clamp(1.6f + dist * 0.05f, 1.9f, 2.5f); // hang time makes the arc: a high, clear rainbow
+            float reach = dist * 0.12f * secs / (1f - Mathf.Exp(-0.12f * secs)); // the ball's air drag would leave it short
+            Throw(aim, reach / secs, reach, 1.4f);
+            if (mate != null && isControlled && team == 0 && match.FollowPass) match.SwitchTo(mate);
         }
 
         Athlete passTarget;
@@ -179,6 +180,8 @@ namespace Crosse
             if (mate == null || !mate.hasStick) return; // nobody throws to a man without his stick
             passTarget = mate;
             if (!isGoalie) match.NotePass(team);
+            // give and go: a bot that finds you runs on through to give the offense somewhere to go next
+            if (!isControlled && !isGoalie && mate.isControlled && match.offense != null) match.offense[team].GiveAndGo(this);
             bool zip = power == Controls.PassPower.Zip;
             Vector3 lead = mate.Pos + mate.velocity * Mathf.Clamp(Vector3.Distance(Pos, mate.Pos) / (zip ? 26f : 18f), 0f, 0.8f);
             Vector3 to = lead - Pos;
@@ -191,7 +194,7 @@ namespace Crosse
             if (isGoalie && !isControlled) errDeg += Random.Range(0f, 2.5f) * (1.3f - match.botSkill); // a keeper's clear is not always on the money
             to = Quaternion.AngleAxis(Random.Range(-errDeg, errDeg), Vector3.up) * to;
             Throw(to, zip ? Mathf.Clamp(18f + dist * 0.6f, 22f, 30f) : Mathf.Clamp(10f + dist * 0.7f, 12f, 24f), dist, 1.4f);
-            if (isControlled && team == 0 && !GameSettings.StayOffBall) match.SwitchTo(mate);
+            if (isControlled && team == 0 && match.FollowPass) match.SwitchTo(mate);
         }
 
         public void StartDash(Vector3 dir)
@@ -271,6 +274,9 @@ namespace Crosse
         }
 
         public Vector3? DroppedStickPos { get { return droppedStick != null ? droppedStick.transform.position : (Vector3?)null; } }
+
+        /// <summary>His stick while it is flying or lying on the grass (null = in his hands).</summary>
+        internal Transform LooseStick { get { return droppedStick != null ? droppedStick.transform.Find("Stick") : null; } }
 
         void RestoreStick()
         {

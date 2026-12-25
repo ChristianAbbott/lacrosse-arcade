@@ -6,14 +6,18 @@ namespace Crosse
     /// Game camera with two views (picked in the main menu, saved in PlayerPrefs):
     ///   0 BROADCAST      : high and wide, easing toward the action.
     ///   1 BEHIND PLAYER  : low over-the-shoulder camera behind the player you control.
-    /// In both views the right stick turns the camera, it stays where you leave it, and movement is relative to the view.
+    /// A solo game always uses a third view, SOLO: the behind-player camera moved in close.
+    /// In every view the right stick turns the camera, it stays where you leave it, and movement is relative to the view.
     /// </summary>
     public class CameraRig : MonoBehaviour
     {
         public const string ModePref = "LacrosseCamMode";
-        public const int ModeBroadcast = 0, ModeBehind = 1;
+        public const int ModeBroadcast = 0, ModeBehind = 1, ModeSolo = 2; // solo is not a choice in the settings
         public static readonly string[] ModeNames = { "BROADCAST", "BEHIND PLAYER" };
         public static int SavedMode { get { return Mathf.Clamp(PlayerPrefs.GetInt(ModePref, 0), 0, ModeNames.Length - 1); } }
+
+        static int ModeNow { get { return LacrosseMatch.Solo ? ModeSolo : SavedMode; } }
+        static float Fov(int m) { return m == ModeSolo ? 60f : m == ModeBehind ? 62f : 50f; }
 
         public Camera Cam;
         public LacrosseMatch match;
@@ -26,7 +30,7 @@ namespace Crosse
         float shakeMag;
 
         /// <summary>Camera heading in degrees (0 = looking down +Z).</summary>
-        public bool Behind { get { return mode == ModeBehind; } }
+        public bool Behind { get { return mode != ModeBroadcast; } }
         public float Yaw { get { return yaw; } }
 
         /// <summary>Turns a stick / WASD input (x = right, y = up the screen) into a world direction for the current view.</summary>
@@ -38,15 +42,15 @@ namespace Crosse
         /// <summary>Picks up a camera view changed in the pause menu.</summary>
         public void ApplyMode()
         {
-            mode = SavedMode;
-            Cam.fieldOfView = mode == ModeBehind ? 62f : 50f;
+            mode = ModeNow;
+            Cam.fieldOfView = Fov(mode);
         }
 
         public void Shake(float seconds)
         {
             if (!GameSettings.ScreenShake) return;
             shakeUntil = Time.time + seconds;
-            shakeMag = 0.3f;
+            shakeMag = mode == ModeSolo ? 0.18f : 0.3f; // up close the same shake looks bigger
         }
 
         public static CameraRig Create(LacrosseMatch m)
@@ -55,11 +59,11 @@ namespace Crosse
             go.tag = "MainCamera";
             var rig = go.AddComponent<CameraRig>();
             rig.match = m;
-            rig.mode = SavedMode;
+            rig.mode = ModeNow;
             rig.Cam = go.AddComponent<Camera>();
             rig.Cam.clearFlags = CameraClearFlags.SolidColor;
             rig.Cam.backgroundColor = new Color(0.55f, 0.75f, 0.95f);
-            rig.Cam.fieldOfView = rig.mode == ModeBehind ? 62f : 50f;
+            rig.Cam.fieldOfView = Fov(rig.mode);
             rig.Cam.nearClipPlane = 0.3f;
             rig.Cam.farClipPlane = 200f;
             go.AddComponent<AudioListener>();
@@ -70,10 +74,10 @@ namespace Crosse
 
         void LateUpdate()
         {
-            if (match == null || match.ball == null) return;
+            if (match == null || match.ball == null || match.Replaying) return; // a replay has its own camera
             if (match.controlled == null) { if (!LacrosseMatch.Sim) return; Broadcast(); return; } // bot-vs-bot: nobody to follow, so follow the ball
             if (match.Loading) { focusVel = Vector3.zero; turnSpeed = turnAccel = 0f; } else LookAround();
-            if (mode == ModeBehind) BehindPlayer(); else Broadcast();
+            if (mode == ModeSolo) Solo(); else if (mode == ModeBehind) BehindPlayer(8.5f, 5.4f, 7f, 1.0f); else Broadcast();
             if (Time.time < shakeUntil && Time.timeScale > 0f)
                 transform.position += Random.insideUnitSphere * shakeMag * ((shakeUntil - Time.time) / 0.4f);
         }
@@ -106,14 +110,23 @@ namespace Crosse
             transform.LookAt(focus + Vector3.up * 0.5f);
         }
 
-        void BehindPlayer()
+        void Solo()
         {
-            Vector3 pp = match.controlled.Pos; pp.y = 0f;
-            focus = match.Loading ? pp : Vector3.SmoothDamp(focus, pp, ref focusVel, 0.10f);
+            // nothing to see in the box: watch the ball from farther back until he is let out
+            if (match.controlled.Out) Follow(match.ball.transform.position, 0.35f, 9.5f, 6f, 7f, 1.0f);
+            else BehindPlayer(5.6f, 3.2f, 6f, 1.3f);
+        }
+
+        void BehindPlayer(float back, float up, float ahead, float lookUp) { Follow(match.controlled.Pos, 0.10f, back, up, ahead, lookUp); }
+
+        void Follow(Vector3 pp, float lag, float back, float up, float ahead, float lookUp)
+        {
+            pp.y = 0f;
+            focus = match.Loading ? pp : Vector3.SmoothDamp(focus, pp, ref focusVel, lag);
             Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
             // no clamping to the field edges: clamping one axis would twist the view near the lines
-            transform.position = focus - fwd * 8.5f + Vector3.up * 5.4f;
-            transform.LookAt(focus + fwd * 7f + Vector3.up * 1.0f);
+            transform.position = focus - fwd * back + Vector3.up * up;
+            transform.LookAt(focus + fwd * ahead + Vector3.up * lookUp);
         }
     }
 }

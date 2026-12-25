@@ -18,6 +18,7 @@ Includes new ideas and implemented prototypes that still need work.
 
 ### Offense
 - [~] **Right-stick dodges and fakes:** (face, split, roll, toe drag and fake-to-dodge built 2026-12-23 on L1 + right stick, needs play-testing; bull and swim still to do) split, face, roll, bull, swim dodges, an L1 modifier, combos, fake taps, and bots that react to them.
+- [~] **Arcing pass, dead-ball drop back and cuts:** (built 2026-12-25, needs play-testing) a high lob on a light R2 or L1 + pass; defenders run back on a whistle; bots pass to you when you're open and cut in front of or behind the cage.
 - [~] **Pass strength on R2, open men and double teams:** (built 2026-12-25, needs play-testing) light press lobs, half passes, full zips; bots get open, feed the better shot and get out of double teams; missed checks cost stamina; good checks show; double teams knock the ball loose; defenders stop following out to the two-point arch.
 - [ ] **"To and through" passing:** pass quality depends on how the passer and receiver are moving, planted passes are telegraphed, the left stick picks the receiver, bots cut toward the carrier, and the receiver is highlighted.
 - [ ] **D-pad play calling (offense):** call a simple play with the D-pad and the bots run it. Plays are defined by roles in priority order so they scale from 3v3 to 6v6. Draft: Up = isolation/clear-out, Right = two-man game (screen and roll), Left = motion/backdoor, Down = reset. Reference sets: 2-2-2 from X with scissor cuts, 4-2 umbrella, 3 high pairs, motion triggers (dodge-and-read), man-up 4-man wheel. Formations: 6v6 2-2-2, 5v5 1-4-1 or 2-2-1, 4v4 2-2, 3v3 triangle.
@@ -63,7 +64,7 @@ Includes new ideas and implemented prototypes that still need work.
 - [ ] **Cinematic pregame introductions:** quick, skippable player/team introductions and stadium camera shots.
 
 ### Presentation (suggested 2026-12-17)
-- [ ] Goal replays, announcer and crowd reactions to chances, a box score after the game, goal celebrations.
+- [ ] ~~Goal replays~~ (built, see Slow-mo replays), announcer and crowd reactions to chances, a box score after the game, goal celebrations.
 - [ ] More camera angles (sideline, top-down), and framing the offense better in the behind-player view.
 
 ### Art briefs for ChatGPT (graphics)
@@ -71,7 +72,9 @@ Includes new ideas and implemented prototypes that still need work.
 
 ### Modes and tools
 - [ ] **Bot-vs-bot simulation mode** (top tool): both teams are bots; plays full games without a human, can run faster than real time, and logs stats to the Console and a file: goals per game, shots, shot quality (distance, open or covered), saves, turnovers, how often each play (V-cut, backdoor, clear-out) ran and led to a shot, possession lengths, shot-clock violations. Optional debug overlay for spots, lanes and defense roles. Used to tune the offense and defense between play sessions.
-- [ ] **Instant replays:** replay goals and standout plays from useful camera angles.
+- [~] ~~**Solo or team:** play as one locked player with a closer pro-style camera, or the team as before.~~ (built 2026-12-25, needs play-testing)
+- [~] ~~**Slow-mo replays:** goals and penalties replayed in slow motion in the dead time before play restarts, optional.~~ (built 2026-12-25, needs play-testing)
+- [ ] **More instant replays:** standout plays (saves, big hits, steals) and more camera angles.
 - [ ] **Automatic gameplay screenshots:** capture real Unity gameplay from broadcast and behind-player cameras for sharing and progress comparisons; keep separate from Blender renders and concept art.
 - [ ] **Shareable browser-based game demo:** evaluate a Unity WebGL build with controller and keyboard support, suitable performance and a simple shareable link for friends.
 - [ ] **Practice mode dummies:** a dummy defender and teammate in the practice field, so passes and dodges can be practiced too.

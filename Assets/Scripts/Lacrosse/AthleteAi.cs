@@ -299,6 +299,8 @@ namespace Crosse
             Vector3 fwd = AttackDir;
 
             if (!(holder != null && holder.team == team && holder != this)) { screenActive = false; rollUntil = 0f; }
+            if ((match.Recouping || match.AwardActive) && b.holder == null && match.ballAward != null && match.ballAward.team != team && hasStick)
+                return DropBack();
             if (match.Recouping && match.ballAward != null && match.ballAward != this && b.holder == null)
             {
                 // dead ball: give the restart some room and wait for the whistle
@@ -415,7 +417,14 @@ namespace Crosse
                 }
 
                 bool inFront = Vector3.Dot(enemyGoal - Pos, fwd) > 1.5f; // never shoot at the back of the net
-                if (orders.active)
+                Athlete mine = pendingThrow || Time.time < nextDecisionAt ? null : OpenHuman(heldFor);
+                bool myShot = inFront && dGoal < 7f && threatDist > 3.2f; // nobody gives up a clean one in close
+                if (mine != null && !myShot)
+                {
+                    PassTo(mine); // you're open: you get it
+                    nextDecisionAt = Time.time + 0.5f;
+                }
+                else if (orders.active)
                 {
                     if (Time.time >= nextDecisionAt && heldFor > 0.35f) RunPlayWithBall(sets, orders, enemyGoal, dGoal, inFront);
                 }
@@ -455,6 +464,16 @@ namespace Crosse
                     else if (cutter != null && Random.value < 0.85f && !match.PassWouldBeOverAndBack(team, Pos, cutter.Pos))
                     {
                         PassTo(cutter); // a teammate has cut open: hit him in stride
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                    else if ((swing = OpenCutThrough()) != null && Random.value < 0.8f)
+                    {
+                        PassTo(swing); // he has cut through and come open
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                    else if (heldFor > 3f && !clockLow && (swing = BestSwingMate()) != null)
+                    {
+                        PassTo(swing); // never just stand on it
                         nextDecisionAt = Time.time + 0.5f;
                     }
                     else if (roller != null && Random.value < 0.8f && LaneOpenTo(roller) && !match.PassWouldBeOverAndBack(team, Pos, roller.Pos))
@@ -511,6 +530,7 @@ namespace Crosse
                         }
                     }
                 }
+                else if (match.offense != null && match.offense[team].CutThrough(this, holder, out spot)) { sprint = true; }
                 else if (match.offense != null && RunPlayOffBall(match.offense[team].sets, holder, out spot, out sprint)) { }
                 else if (AiScreenWork(holder, enemyGoal, fwd, out spot)) { }
                 else if (match.offense != null)
@@ -679,6 +699,13 @@ namespace Crosse
                     move = rp.magnitude > 0.45f ? rp.normalized : Vector3.zero;
                     faceBall = true;
                 }
+                else if (myPass && match.offense != null && match.offense[team].CutThrough(this, null, out Vector3 cutSpot))
+                {
+                    Vector3 cs = cutSpot - Pos;
+                    cs.y = 0f;
+                    move = cs.normalized;
+                    wantSprint = stamina > 0.3f;
+                }
                 else if (myPass && match.offense != null && RunPlayOffBall(match.offense[team].sets, null, out Vector3 playSpot, out bool playSprint))
                 {
                     // the play goes on while the ball is in the air
@@ -724,6 +751,64 @@ namespace Crosse
             return Vector3.ClampMagnitude(move, 1f);
         }
 
+        const float RestartRoom = 5.5f; // metres a defender gives the man restarting
+
+        /// <summary>A whistle: the side without the ball hustles back and picks up its men, goal-side.</summary>
+        Vector3 DropBack()
+        {
+            TeamDefense.Role role = match.defense[team].Get(this, match.ballAward);
+            Vector3 ball = match.ball.transform.position;
+            ball.y = 0f;
+            Vector3 goal = match.GoalPos(team);
+            Vector3 spot = role.onBall ? ball + (goal - ball).normalized * RestartRoom : role.spot;
+            Vector3 off = spot - ball;
+            off.y = 0f;
+            if (off.magnitude < RestartRoom) spot = ball + (off.sqrMagnitude > 0.01f ? off.normalized : (goal - ball).normalized) * RestartRoom;
+            Vector3 to = spot - Pos;
+            to.y = 0f;
+            Vector3 move = to.magnitude > 2f ? to.normalized : Arrive(Pos, spot);
+            if (to.magnitude > 6f && stamina > 0.4f) wantSprint = true;
+            Vector3 look = move.sqrMagnitude > 0.1f ? move : ball - Pos;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f) facing = look.normalized;
+            return move;
+        }
+
+        // ---- the player at the controls ---------------------------------------------------------------------
+
+        float humanOpenAt = -1f;
+
+        /// <summary>The player at the controls, once they have stood open for half a second and a pass would get there (else null).</summary>
+        Athlete OpenHuman(float heldFor)
+        {
+            Athlete me = null;
+            foreach (var o in match.athletes)
+                if (o != this && o.team == team && o.isControlled && !o.isGoalie) me = o;
+            if (me == null || match.offense == null || !match.offense[team].sets.CanFeed(this, me, 3f, 0.3f))
+            {
+                humanOpenAt = -1f;
+                return null;
+            }
+            if (humanOpenAt < 0f || humanOpenAt < pickupTime) humanOpenAt = Time.time;
+            // straight back to the one who just threw it looks silly: hold it a moment longer
+            float wait = me == receivedFrom ? 1.4f : 0.4f;
+            return heldFor >= wait && Time.time - humanOpenAt >= 0.4f ? me : null;
+        }
+
+        /// <summary>A teammate cutting through who can be hit right now, in front of the cage.</summary>
+        Athlete OpenCutThrough()
+        {
+            if (match.offense == null) return null;
+            OffenseBrain brain = match.offense[team];
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.team != team || !brain.IsCuttingThrough(o)) continue;
+                if (Vector3.Dot(match.GoalPos(1 - team) - o.Pos, AttackDir) < 2f) continue; // still behind it
+                if (brain.sets.CanFeed(this, o, 2.6f, 0.5f)) return o;
+            }
+            return null;
+        }
+
         /// <summary>
         /// Bot carrier inside a set play: take a good shot, find a free man in front of the cage, make the next pass of the play when
         /// it is there, or swing it to somebody else when the defense has taken it away.
@@ -748,9 +833,14 @@ namespace Crosse
                 Feed(free);
                 think = 0.5f;
             }
-            else if ((free = sets.FreeInFront(this)) != null)
+            else if ((free = sets.FreeInFront(this)) != null || (free = OpenCutThrough()) != null)
             {
                 PassTo(free);
+                think = 0.5f;
+            }
+            else if (o.passTo == null && Time.time - pickupTime > 3f && (free = BestSwingMate()) != null && sets.CanFeed(this, free, 2f, 0.2f))
+            {
+                PassTo(free); // the play has nothing for him: keep it moving
                 think = 0.5f;
             }
             else if (o.passTo != null)
@@ -883,7 +973,7 @@ namespace Crosse
             Vector3 best = new Vector3(p.x, 0f, p.z);
             float bestD = 1e9f;
             Vector3 land = best;
-            for (int i = 1; i <= 40; i++)
+            for (int i = 1; i <= 60; i++) // long enough for a lob
             {
                 float t = i * 0.05f;
                 Vector3 q = new Vector3(p.x + v.x * t, p.y + v.y * t - 0.5f * g * t * t, p.z + v.z * t);

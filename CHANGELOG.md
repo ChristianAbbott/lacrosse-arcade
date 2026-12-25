@@ -10,6 +10,17 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Tested in Unity 6000.7 in a separate copy: 60 scripted body checks (knockdowns, recoil), walking, leaning and hitting a carrier at the crease, and three bot games. No errors or warnings from the game; the one Console error is the Unity editor's own search code, as before. Bots themselves rarely throw body checks (about one every other game).
 - New file: AthleteCrease.cs.
 
+## 2026-12-25 · Solo play and slow-mo replays
+- PLAY AS on the Play Now and Season screens: the team (as before) or one player. Solo locks you to your own player for the whole game with a closer camera behind him. Circle and passes never switch you. While you sit out a penalty the camera follows the ball and the bots take any face-off.
+- Goals and penalties are shown again in slow motion from the side while everyone waits, for 4 to 5 seconds. Clocks stand still. Cross skips it, and SLOW-MO REPLAYS in Settings turns them off.
+- With replays on, a goal goes cheer, replay, face-off, and a foul plays out for 0.7 s after the whistle before the replay and the walk to the box. With replays off both waits are as they were.
+
+## 2026-12-25 · Arcing pass, dead balls and cuts
+- The lob now arcs: about 4 to 4.5 m high instead of about 3 m. It is easier to get (R2 up to three quarters) and L1 + any pass button always lobs.
+- On a whistle the team without the ball hustles back and picks up its men goal-side, instead of standing still.
+- The bot with the ball passes to you when you stand open. A bot that finds you cuts on through, and off-ball bots take turns cutting in front of or behind the cage. A carrier with nothing on moves the ball after about 3 s.
+- Tested in Unity 6000.7 in a separate copy with bot games, forced lobs (8 of 10 caught by the target) and a forced out of bounds. Not yet played with a controller.
+
 ## 2026-12-25 · Ball, stick and sprint feel
 - The stick and the ball have a small cel shade that matches the players: three light steps, a hard glint and a dark outline. The strings have no outline. Your gear colours still apply.
 - The ball stretches with its speed, squashes on a catch, a bounce or a hit, and rides a little loose in the pocket (3 cm at most).

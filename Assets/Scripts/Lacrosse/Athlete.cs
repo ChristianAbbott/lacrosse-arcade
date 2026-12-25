@@ -342,7 +342,12 @@ namespace Crosse
             AnimateLimbs(dt);
             if (match.phase != LacrosseMatch.Phase.Playing)
             {
-                velocity = Vector3.zero;
+                if (match.phase == LacrosseMatch.Phase.Penalty) // the whistle just went: he runs out of steam instead of freezing
+                {
+                    velocity = Vector3.MoveTowards(velocity, Vector3.zero, 14f * dt);
+                    cc.Move(velocity * dt);
+                }
+                else velocity = Vector3.zero;
                 if (isGoalie) { goalieStickActive = false; TickSave(dt); } // gets back up while everyone waits
                 ApplyFacing(dt);
                 return;
