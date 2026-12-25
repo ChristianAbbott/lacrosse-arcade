@@ -365,3 +365,15 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Main menu, practice mode, team sizes 3v3-6v6 with growing field, bigger arch (9.5 m).
 - Out-of-bounds fix, goal guard after kickoff, input event fix.
 - Visual upgrades: player models, stands, crowd, ad boards, pylons, fog.
+
+## 2026-12-25 — ChatGPT ground-ball scoop art preview (pending approval)
+- Authored three scoop motions on the existing player/stick rig: running, stationary/whistle and contested. Added editable Blender timeline, data exporter, optional visual reader with separate contact/seated markers, and integration notes. No gameplay code or physics changes. Preview only; Unity import and field playtest pending.
+
+## 2026-12-25 — ChatGPT scoop V2 correction (pending approval)
+- Reauthored the stick path around a guide-hand hip anchor. Butt stays on the stick-hand side through the active scoop; head-hand drops toward the throat; lift clears the helmet before returning to cradle. Revised art data retains reader format V1. No gameplay code changed; no Unity test or push.
+
+## 2026-12-25 — ChatGPT scoop V3 correction (pending approval)
+- Corrected the guide glove to its own hip, opposite the head hand, and reauthored the rigid shaft path in front of the player. Widened the glove clearance and refined the recovery lift. Preserved V1 reader schema and the three clip timings. Art-only local preview; no gameplay code change, Unity test or push.
+
+## 2026-12-25 — ChatGPT ground-ball scoop V4 (approved art)
+- Final requested deeper bend at the hips and back, neck compensation for helmet clearance, and an outward recovery arc. Keeps the guide glove beside its own hip, the two rigid-shaft grips, and V1 contact/seated timings. Includes source, exporter, JSON and optional sampler. Claude owns gameplay integration, pickup legality, state transitions and ball synchronization. Unity import/playtesting pending. No gameplay scripts changed.
