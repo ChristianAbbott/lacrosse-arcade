@@ -29,7 +29,7 @@ Field, goals, shooting, passing, checks, basic goalie/bot/face-off prototypes, s
 - Zone and man-down defenses
 
 ## Milestone 4b: goalie and defense polish
-- Defensive controls and motion V1 (owner-approved control design; art prepared, gameplay integration pending): L1 alone raises the stick, L1 + fresh right-stick flick chooses a poke, lift or directional slap, R1 bumps, and right stick alone continues to turn the camera. L2 works together with L1 and checks. Use the 15 authored clips and handoff in [ART_DIRECTION.md](ART_DIRECTION.md#approved-defensive-controls-and-integration-handoff-2026-12-24). Preserve the existing offensive controls and both camera modes. Arcing passes and their interception behavior remain future work.
+- Defensive controls and motion V1 (owner-approved control design; connected to gameplay, Unity test and playtest pending): L1 alone raises the stick, L1 + fresh right-stick flick chooses a poke, lift or directional slap, R1 bumps, and right stick alone continues to turn the camera. L2 works together with L1 and checks. Uses the 15 authored clips and handoff in [ART_DIRECTION.md](ART_DIRECTION.md#approved-defensive-controls-and-integration-handoff-2026-12-24). The offensive controls and both camera modes are unchanged. Arcing passes and their interception behavior remain future work.
 - Leg/body blocks, five-hole gap, short steps, hip turns, leaving the crease
 - Penalty box / man-up, more fouls
 - Fast-break outlet after saves

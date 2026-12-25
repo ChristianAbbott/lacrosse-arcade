@@ -4,6 +4,7 @@ Pull the right stick back to wind up, then push forward to shoot. || Pull the ri
 After you shoot, use the left stick to pick your spot in the goal. || After you shoot, use the left stick to pick your spot in the goal. || After you shoot, use W A S D to pick your spot in the goal.
 Hold L1 during a shot to bounce it. Goalies take longer to read it. || Hold LB during a shot to bounce it. Goalies take longer to read it. || Hold V during a shot to bounce it. Goalies take longer to read it.
 Hold L2 on defense to stay square to the ball carrier. || Hold LT on defense to stay square to the ball carrier. || Hold Ctrl on defense to stay square to the ball carrier.
+On defense, hold L1 and flick the right stick to poke, lift or slap. || On defense, hold LB and flick the right stick to poke, lift or slap. || On defense, hold V and tap an arrow key to poke, lift or slap.
 Get open, then press Square to call for the ball. || Get open, then press X to call for the ball. || Get open, then press X to call for the ball.
 Circle during a wind-up is a fake. Make the defender bite. || B during a wind-up is a fake. Make the defender bite. || G during a wind-up is a fake. Make the defender bite.
 Shots from outside the arch are worth two.

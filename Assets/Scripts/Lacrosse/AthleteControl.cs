@@ -100,8 +100,11 @@ namespace Crosse
 
             bool teamHasBall = match.ball.holder != null && match.ball.holder.team == team && !HasBall;
             screening = Controls.UpHeld() && teamHasBall && hasStick;           // L1 / V while your team has the ball = set a screen
-            sticksUp = Controls.UpHeld() && !HasBall && hasStick && !stance && !teamHasBall; // ... and on defense it's sticks up
+            sticksUp = Controls.UpHeld() && !HasBall && hasStick && !teamHasBall && (!stance || Defending); // ... and on defense it's sticks up
             if (Controls.CheckPressed() && !HasBall && hasStick) TryStickCheck(facing);
+            bool modifier = DefenseModifier;
+            Vector2 flick = Controls.CheckFlick(modifier);
+            if (flick != Vector2.zero) FlickCheck(flick);
 
             // ---------------- shooting: right stick (pull back = wind up, push forward = shoot) or hold left click ----------------
             Vector2 rs = Controls.SkillStick();
@@ -112,6 +115,7 @@ namespace Crosse
             if (rs.magnitude < 0.3f) lastNeutralAt = Time.time;
             if (padPull) lastPullAt = Time.time;
             bool stickBusy = HasBall && StickMoves(rs);
+            if (modifier && rs.magnitude >= 0.35f) { stickLock = true; gestureReady = false; } // win the ball mid-flick: no shot or dodge until it is let go
 
             if (!HasBall)
             {

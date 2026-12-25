@@ -2,7 +2,7 @@
 
 The playtest art uses the toon player, fitted helmet, V6 field stick and Woodland Field V2. The V7 forward cycles, closed gloves and goalie additions await Unity review. Earlier animation versions remain available for comparison.
 
-## Defender motion V1 (2026-12-24, ready for integration and playtesting)
+## Defender motion V1 (2026-12-24, connected to gameplay 2026-12-25, Unity test pending)
 
 The red defender in [the footwork drill](https://www.youtube.com/shorts/0VNIh8BzfZw) plants before changing direction and opens the hips while tracking the dodger. The [checking demonstration](https://www.youtube.com/watch?v=KCH7T5UQnM0) informed glove height, lift direction and the shorter trailing reach. Both were reviewed from Christian’s recordings. These are hand-authored poses on the V4.1 field player. The stick and both closed gloves share one shaft.
 
@@ -24,7 +24,7 @@ The red defender in [the footwork drill](https://www.youtube.com/shorts/0VNIh8Bz
 
 ### Approved defensive controls and integration handoff (2026-12-24)
 
-Christian approved the following design for Claude to implement. These are planned gameplay changes; the art files themselves do not change input or gameplay behavior.
+Christian approved the following design for Claude to implement. These are now in the game code. `DefensePoser` picks the clips, `AthleteDefense` reads the checks, and `DefenderMotion` samples stick and body at one frame. The art files themselves do not change input or gameplay behavior. The authored shuffle steps play only at slow speed. Above about 3 m/s the V7 stride runs or backpedals under open hips, because a 0.431 m step cannot cover that ground without sliding.
 
 | Defensive input | Action |
 | --- | --- |

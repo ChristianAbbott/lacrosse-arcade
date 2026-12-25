@@ -115,7 +115,7 @@ Includes new ideas and implemented prototypes that still need work.
 
 ## Controls (PlayStation first)
 
-Left stick move and aim passes. Right stick shoot: pull back to wind up, push forward to release, flick for a quick stick, then the left stick places the shot in the goal during the short aim window. R2 pass (or switch player when you don't have the ball), Square pass, R1 or Triangle stick check, L1 sticks up on defense, set a screen on offense without the ball, or the bounce-shot modifier when releasing, L2 stance, Cross dash, Circle fake, L3 or R3 stick hand, Options restart, Share or Create back to the menu, D-pad up cycles team size.
+Left stick move and aim passes. Right stick shoot: pull back to wind up, push forward to release, flick for a quick stick, then the left stick places the shot in the goal during the short aim window. R2 pass (or switch player when you don't have the ball), Square pass, R1 or Triangle bump check, L1 sticks up on defense (with a right-stick flick: poke, lift or slap), set a screen on offense without the ball, or the bounce-shot modifier when releasing, L2 stance, Cross dash, Circle fake, L3 or R3 stick hand, Options restart, Share or Create back to the menu, D-pad up cycles team size.
 Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V sticks up, screen or bounce, F check, Q or Tab switch, Ctrl or C stance, Space dash, G fake, E hand, P or Esc menu, T team size, R restart.
 
 ## Done
@@ -140,6 +140,7 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, V
 
 ### Defense
 - Defensive stance, manual stick checks, sticks-up blocks
+- Directional checks (poke, lift, slaps, bump) and custom defender animations (not yet run in Unity)
 - Team defense: the on-ball defender plays press, force or soft depending on the carrier's distance to goal; teammates pick up the nearest uncovered attacker, slide and rotate; a screened defender switches with a teammate; when defenders are short the least dangerous attacker is left open
 - The HUD shows the defense mode
 

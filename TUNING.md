@@ -54,6 +54,11 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 |---|---|---|---|
 | Stick check strength (normal, from stance) | `AthleteAi.cs` | `stance ? 0.52f : 0.40f` | 0.40, 0.52 (the hit angle, your build and bot skill also change the odds) |
 | Time between stick checks | `AthleteAi.cs` | `checkReadyAt = Time.time +` | 1 s |
+| How soon a check can land, and when it no longer can | `DefensePoser.cs` | `ContactAt =`, `WindowEnds =` | 0.12, 0.28 s (picture only: keep the same as `ResolveStickCheck`) |
+| How fast the stick goes up and comes down | `DefensePoser.cs` | `RaiseSecs =` | 0.2, 0.24 s |
+| How fast a check blends in and out | `DefensePoser.cs` | `CheckInSecs =` | 0.09, 0.12 s |
+| Speed where a defender stops using short shuffle steps, and where he fully runs | `DefensePoser.cs` | `OwnFeetBelow =` | 1.6, 3 m/s |
+| How fast a drop step plays, and the wait before another | `DefensePoser.cs` | `TurnSpeed =` | 75 frames a second, 0.45 s |
 | Dropped-stick chance on a check (normal, from stance) | `AthleteActions.cs` | `by.stance ? 0.35f : 0.22f` | 22%, 35% |
 | How hard a hit must be to knock someone down (softest, hardest) | `AthleteHits.cs` | `SoftestKnockdown =` | 9.5, 19 (a sprinting check is 10, head-on 16 or more) |
 | How often it does (at those two; half as often into his shielded side) | `AthleteHits.cs` | `SoftKnockChance =` | 12%, 80% |

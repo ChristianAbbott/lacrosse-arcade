@@ -77,12 +77,12 @@ namespace Crosse
             if (carryShoot == null || isGoalie) return false;
 
             float check = Time.time - checkStartAt;
-            bool busy = drawSet || !hasStick || Stunned || (check >= 0f && check < 0.28f);
+            bool busy = drawSet || !hasStick || Stunned || (check >= 0f && check < 0.28f && !HasBall); // winning the ball cuts the swing short
             bool ownShot = release == ShotRelease.Sidearm || release == ShotRelease.BetweenLegs; // these keep their own poses
             bool winding = !busy && !ownShot && shotPhase != ShotPhase.None;
             bool throwing = !busy && !ownShot && pendingThrow && pKind == Ball.ThrowKind.Shot;
             // L1 is still down after a bounce shot: finish the swing before the stick goes up
-            bool following = !busy && !stance && (!sticksUp || Time.time - v41ReleaseAt < LookAfterShot) && FollowingShot;
+            bool following = !busy && !defenseOn && !stance && (!sticksUp || Time.time - v41ReleaseAt < LookAfterShot) && FollowingShot;
             bool carrying = !busy && !winding && !pendingThrow && HasBall && !stance && !DragShowing && !FaceDodging && !Spinning
                             && Time.time >= pressuredUntil && Time.time - pickupTime >= 0.18f;
 
@@ -151,19 +151,24 @@ namespace Crosse
 
             v41On = shooting || carrying;
             v41Shooting = shooting;
-            level = Mathf.MoveTowards(level, v41On ? 1f : 0f, dt / 0.1f);
-            if (was && !v41On) leftV41At = Time.time - dt;
+            level = Mathf.MoveTowards(level, v41On || defenseOn ? 1f : 0f, dt / 0.1f);
+            if (was && !v41On && !defenseOn) leftV41At = Time.time - dt;
             if (!v41On) return false;
 
-            if (!was)
-            {
-                enterC = stickC; enterD = stickD; enterRoll = stickRoll;
-                enterAt = Time.time - dt;
-                enterSecs = aimT0 >= 0f ? Mathf.Min(0.14f, Mathf.Max(0.02f, aimSecs * 0.7f)) : 0.14f;
-            }
-            TakeV41Pose(Mathf.SmoothStep(0f, 1f, (Time.time - enterAt) / enterSecs));
+            if (!was) EnterPose(dt, aimT0 >= 0f ? Mathf.Min(0.14f, Mathf.Max(0.02f, aimSecs * 0.7f)) : 0.14f);
+            TakeV41Pose(EnteredPose);
             return true;
         }
+
+        /// <summary>Authored poses take over from wherever the stick is now, over this many seconds.</summary>
+        void EnterPose(float dt, float secs)
+        {
+            enterC = stickC; enterD = stickD; enterRoll = stickRoll;
+            enterAt = Time.time - dt;
+            enterSecs = secs;
+        }
+
+        float EnteredPose { get { return Mathf.SmoothStep(0f, 1f, (Time.time - enterAt) / enterSecs); } }
 
         /// <summary>From the wind-up frame to 52, arriving at the speed the shot was made at.</summary>
         static float IntoRelease(float from, float u, float frames)
@@ -175,10 +180,19 @@ namespace Crosse
         void TakeV41Pose(float k)
         {
             v41Sample = carryShoot.StickPose(mix);
-            Vector3 d = v41Sample.shaft;
-            Vector3 c = v41Sample.pocket - d * RigPocket.magnitude;
+            TakeSample(v41Sample, k);
+            // with a defender on him the ball left early: the head starts there and swings back onto the authored path
+            if (HasBall) crowded = Vector3.zero;
+            else stickC += crowded * (1f - Mathf.SmoothStep(0f, 1f, (Time.time - v41ReleaseAt) / CrowdedSecs));
+        }
+
+        /// <summary>Put the stick on an authored pose, or this far (0 to 1) of the way there from where it was.</summary>
+        void TakeSample(in FieldStickV3.Sample s, float k)
+        {
+            Vector3 d = s.shaft;
+            Vector3 c = s.pocket - d * RigPocket.magnitude;
             Vector3 face = Quaternion.FromToRotation(RigShaft, d) * RigFace;
-            float roll = Vector3.SignedAngle(face, Vector3.ProjectOnPlane(v41Sample.face, d), d);
+            float roll = Vector3.SignedAngle(face, Vector3.ProjectOnPlane(s.face, d), d);
             if (k < 1f)
             {
                 // both ends of the grip travel round the body, so the bottom hand does not cut through it either
@@ -187,9 +201,6 @@ namespace Crosse
                 if ((c - low).sqrMagnitude > 0.0025f) d = c - low;
                 roll = Mathf.LerpAngle(enterRoll, roll, k);
             }
-            // with a defender on him the ball left early: the head starts there and swings back onto the authored path
-            if (HasBall) crowded = Vector3.zero;
-            else c += crowded * (1f - Mathf.SmoothStep(0f, 1f, (Time.time - v41ReleaseAt) / CrowdedSecs));
             stickC = c; stickD = d.normalized; stickRoll = roll;
         }
 

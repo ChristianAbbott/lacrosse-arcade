@@ -274,6 +274,7 @@ namespace Crosse
             checkResolved = true;
             pressuredUntil = 0f;
             if (isGoalie) ResetSave();
+            ResetDefense();
             shotFollows = false;
             shotIn = level = 0f;
             faceFrom = dragFrom = jumpFrom = spinFrom = -9f;

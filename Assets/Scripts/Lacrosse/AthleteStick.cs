@@ -36,7 +36,7 @@ namespace Crosse
             {
                 c = new Vector3(0.1f, 0.72f, 0.55f); d = new Vector3(0.8f, -0.5f, 0.33f);
             }
-            else if (t >= 0f && t < 0.28f)
+            else if (t >= 0f && t < 0.28f && !HasBall)
             {
                 // stick check: lift, then chop across at the other stick
                 if (t < 0.09f) { c = new Vector3(0.28f, 1.48f, 0.28f); d = new Vector3(0.7f, 0.7f, 0.15f); }
@@ -155,7 +155,9 @@ namespace Crosse
             float studyRoll, studyRate;
             if (StudyPose(speed, out studyC, out studyD, out studyRoll, out studyRate)) { c = studyC; d = studyD; roll = studyRoll; rate = studyRate; }
 
+            TickDefense(dt);
             if (PoseCarryShoot(dt, speed)) { ApplyStick(); return; }
+            if (defenseOn) { TakeDefensePose(); ApplyStick(); return; }
 
             float ease = 1f - Mathf.Exp(-rate * dt);
             ease *= Mathf.Clamp01((Time.time - leftV41At) / 0.08f); // get going out of a V4.1 carry instead of jumping

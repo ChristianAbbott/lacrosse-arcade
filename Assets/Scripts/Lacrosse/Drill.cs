@@ -56,7 +56,9 @@ namespace Crosse
             "HANDS: click a stick (L3 / R3) to switch hands",
             "SHUFFLE: hold L2 and side-step",
             "WIND UP: pull the right stick back",
-            "SCORE: push forward to shoot, then aim with the left stick" };
+            "SCORE: push forward to shoot, then aim with the left stick",
+            "STICK UP: shoot the ball away, then hold L1 to raise your stick",
+            "CHECKS: without the ball, hold L1 and flick the right stick (up poke, down lift, sideways slap)" };
         static readonly string[] KeyLessons = {
             "MOVE: run around with W A S D",
             "DASH: press Space",
@@ -64,7 +66,9 @@ namespace Crosse
             "HANDS: press E to switch hands",
             "SHUFFLE: hold Ctrl or C and side-step",
             "WIND UP: hold the left mouse button",
-            "SCORE: release to shoot, then aim with W A S D" };
+            "SCORE: release to shoot, then aim with W A S D",
+            "STICK UP: shoot the ball away, then hold V to raise your stick",
+            "CHECKS: without the ball, hold V and press an arrow key (up poke, down lift, sideways slap)" };
 
         bool Done { get { return kind == Course ? finishedTime >= 0f : step >= PadLessons.Length; } }
 
@@ -144,7 +148,7 @@ namespace Crosse
                     break;
                 case 1: pass = Controls.DashPressed(); break;
                 case 2:
-                    if (Mathf.Abs(Controls.CameraTurn(p.HasBall)) > 0.1f) meter += Time.deltaTime;
+                    if (!p.DefenseModifier && Mathf.Abs(Controls.CameraTurn(p.HasBall)) > 0.1f) meter += Time.deltaTime;
                     pass = meter > 0.6f;
                     break;
                 case 3: pass = Controls.HandSwitchPressed(); break;
@@ -154,6 +158,11 @@ namespace Crosse
                     break;
                 case 5: pass = p.shotPhase == Athlete.ShotPhase.Winding; break;
                 case 6: pass = scored; break;
+                case 7:
+                    if (p.sticksUp) meter += Time.deltaTime;
+                    pass = meter > 0.6f;
+                    break;
+                case 8: pass = p.FlickChecked; break;
             }
             lastPos = p.Pos;
             scored = false;

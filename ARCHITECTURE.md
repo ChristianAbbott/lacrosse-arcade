@@ -39,6 +39,9 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `FlyingStick` | The throw of a knocked-out stick to the spot where it will lie |
 | `AthleteSprint` | Sprint, stamina and the gassed marker |
 | `AthleteCarryShoot` | Picks the V4.1 carry and the frame of a shot, poses the stick, sets where an overhand shot leaves from, and submits it all to `CarryShootV41` for the body |
+| `AthleteDefense` | Defense for a field player: which check a flick or R1 throws, and handing the defender's pose to the stick and the body |
+| `DefensePoser` | Picks and blends the Defender V1 clips from what the defender is doing (stance, steps, drop step, stick up, check). Plain class, no Unity objects |
+| `DefenderMotion` | Samples `DefenderV1` for the stick, hands and body from that blend. `FieldPlayerLocomotion` lays it over the stride |
 | `AthleteMotion` | The passing motion (`FieldStickV3`), and the older carries and shots if the V4.1 art is missing. Visual only |
 | `FootDust` | Small dust puffs where a foot plants in a hard cut. Visual only |
 | `StickMarker` | Pulsing ring around a dropped stick |

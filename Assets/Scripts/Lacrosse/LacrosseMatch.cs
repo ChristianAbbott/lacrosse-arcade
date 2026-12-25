@@ -995,14 +995,14 @@ namespace Crosse
                 if (Controls.IsPlayStation())
                 {
                     line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    Cross in the wind-up: Jump shot    L1 in the wind-up: Bounce    Circle: Fake    R2: Pass"
-                        : "L Stick: Move    R1: Check    L2: Shuffle / stance    L1: Sticks up / screen";
+                        : "L Stick: Move    R1: Bump check    L1: Sticks up / screen    L1 + R Stick: Poke (up) / lift (down) / slap (side)    L2: Shuffle / stance";
                     line2 = carrying ? "L1 + R Stick: Face / split / roll / toe drag    L1 + R3: Between the legs    L2: Protect    Cross: Dash    R3: Hand    Options: Pause"
                         : "Circle: Switch    R2 / Square: Call for the ball    Cross: Dash    L3/R3: Hand    Options: Pause";
                 }
                 else
                 {
                     line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    A in the wind-up: Jump shot    LB in the wind-up: Bounce    B: Fake    RT: Pass"
-                        : "L Stick: Move    RB: Check    LT: Shuffle / stance    LB: Sticks up / screen";
+                        : "L Stick: Move    RB: Bump check    LB: Sticks up / screen    LB + R Stick: Poke (up) / lift (down) / slap (side)    LT: Shuffle / stance";
                     line2 = carrying ? "LB + R Stick: Face / split / roll / toe drag    LB + R3: Between the legs    LT: Protect    A: Dash    R3: Hand    Start: Pause"
                         : "B: Switch    RT / X: Call for the ball    A: Dash    L3/R3: Hand    Start: Pause";
                 }
@@ -1010,7 +1010,7 @@ namespace Crosse
             else
             {
                 line1 = carrying ? "Left click: hold and release to shoot (tap = quick, Z = sidearm)    Space in the wind-up: Jump shot    V: Bounce    G: Fake    Right click: Pass"
-                    : "WASD: Move    F: Check    Ctrl: Shuffle / stance    V: Sticks up / screen";
+                    : "WASD: Move    F: Bump check    V: Sticks up / screen    V + Arrows: Poke (up) / lift (down) / slap (side)    Ctrl: Shuffle / stance";
                 line2 = carrying ? "V + Arrows: Face / split / roll / toe drag    V + E: Between the legs    Ctrl: Protect    Space: Dash    E: Hand    Esc: Pause"
                     : "Q: Switch    X / Right click: Call for the ball    Space: Dash    E: Hand    Esc: Pause";
             }

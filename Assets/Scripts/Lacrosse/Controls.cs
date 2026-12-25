@@ -11,6 +11,7 @@ namespace Crosse
     ///   L2 / Ctrl           : defensive stance (two hands, back-pedal and shuffle)
     ///   R1 / Triangle / F   : stick check
     ///   L1 / V / RMB        : sticks up (block high throws)
+    ///   L1 + right stick    : on defense, a check: up poke, down lift, sideways slap (V + arrow keys): see AthleteDefense.cs
     ///   L1 + right stick    : with the ball, stick moves (V + arrow keys): see AthleteMoves.cs
     ///   L2 with the ball    : protect the stick
     ///   Cross in a wind-up  : jump shot
@@ -125,6 +126,27 @@ namespace Crosse
             if (k.leftArrowKey.wasPressedThisFrame) return Vector2.left;
             if (k.rightArrowKey.wasPressedThisFrame) return Vector2.right;
             return Vector2.zero;
+        }
+
+        static bool flickReady;
+        static int flickFrame = -1;
+
+        /// <summary>
+        /// L1 on defense: a fresh flick of the right stick (or an arrow key), zero if there is none. One per flick: the stick has
+        /// to come back to the middle first, also when it was already pushed over as L1 went down. Ask every frame.
+        /// </summary>
+        public static Vector2 CheckFlick(bool modifier)
+        {
+            Vector2 rs = SkillStick();
+            float mag = rs.magnitude;
+            bool gap = flickFrame < Time.frameCount - 1; // nobody was asking: the stick may have been held all along
+            flickFrame = Time.frameCount;
+            if (mag < 0.35f) flickReady = true;
+            else if (!modifier || gap) flickReady = false;
+            if (!modifier) return Vector2.zero;
+            if (mag <= 0.75f || !flickReady) return KeyFlick();
+            flickReady = false;
+            return rs;
         }
 
         /// <summary>Keyboard only: hold Z while winding up for a sidearm (a pad pulls the right stick back to the stick side).</summary>

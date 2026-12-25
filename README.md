@@ -21,9 +21,10 @@ Menu **Lacrosse -> Practice Field - Open And Play** skips the menu.
 | Call for the ball (teammate has it) | Square or R2 | X, right click |
 | Switch player (without the ball) | Circle | Q, Tab |
 | Fake a shot | Circle | G |
-| Stick check | R1 or Triangle | F |
+| Bump check | R1 or Triangle | F |
+| Poke / lift / slap left or right (on defense) | Hold L1, flick right stick up / down / left or right | Hold V + arrow keys |
 | Sticks up (block high throws) / set a screen when your team has the ball | L1 | V |
-| Defensive stance (back-pedal, shuffle) | L2 | Ctrl / C |
+| Defensive stance (back-pedal, shuffle; works with L1 and checks) | L2 | Ctrl / C |
 | Dash | Cross | Space |
 | Switch stick hand | L3 / R3 | E |
 | Reset (practice) / back to menu | Options / Share | R / Esc |

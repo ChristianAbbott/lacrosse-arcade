@@ -84,6 +84,7 @@ namespace Crosse
         {
             Athlete p = match.controlled;
             if (p.shotPhase != Athlete.ShotPhase.None) { turnSpeed = turnAccel = 0f; return; } // the right stick is the shooting stick right now
+            if (p.DefenseModifier) { turnSpeed = turnAccel = 0f; return; } // ... or it is throwing checks
             if (Time.deltaTime <= 0f) return;
             float want = Controls.CameraTurn(p.HasBall) * GameSettings.TurnRate;
             // ease into the turn, settle a little quicker when the stick is let go

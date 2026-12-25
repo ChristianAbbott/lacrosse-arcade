@@ -2,6 +2,16 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Defender motion V1 in the game (not yet run in Unity)
+- Field players without the ball use the 15 authored defense clips on defense: guard, close-out, shuffle, hip-opening drop steps, stick raise and hold, bump, poke, lift, both slaps and the trailing check. Bots use them too.
+- New defense controls: L1 alone raises the stick, and L1 with a right-stick flick throws a check. Up pokes, down lifts, left and right slap that way. One check per flick. R1 bumps, or throws the trailing check when you chase the carrier from behind. L2 can be held through all of it.
+- While L1 is held on defense the right stick no longer turns the camera. Let go of L1 to look around again. Offense uses of L1 and the right stick are unchanged.
+- Winning the ball in the middle of a flick does not start a shot or a dodge. The right stick has to come back to the middle first.
+- Strip odds, reach, cooldown and fouls are the same for every check.
+- The authored shuffle covers 0.43 m a step, so it plays at slow speed. Faster than about 3 m/s the hips open and the legs run or backpedal, with the chest still on the carrier.
+- The tutorial has two new steps (stick up, checks). The menu control lists, on-screen hints and loading tips cover the new controls.
+- Checked outside Unity with a motion simulation and Blender renders, for both hands.
+
 ## 2026-12-25 · Shot charge, aim target and release (not yet run in Unity)
 - A full wind-up takes 0.72 s (was 0.9 s).
 - The aim ring shrinks as you charge; a full wind-up is the most precise. Quick sticks stay fairly tight up close. No more penalty for a full charge.

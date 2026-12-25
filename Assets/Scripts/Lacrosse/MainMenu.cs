@@ -254,7 +254,7 @@ namespace Crosse
             if (page == Page.Controls)
             {
                 var lines = MenuUi.ControlLines;
-                for (int i = 0; i < lines.Length; i++) ui.Line(h * 0.32f + i * h * 0.05f, lines[i]);
+                for (int i = 0; i < lines.Length; i++) ui.Line(h * 0.32f + i * h * 0.045f, lines[i]);
                 y0 = h * 0.8f;
                 area = h * 0.1f;
             }

@@ -142,7 +142,8 @@ namespace Crosse
             "Shot types: pull back to the stick side = sidearm, Cross in the wind-up = jump shot, L1 in the wind-up = bounce",
             "Stick moves: hold L1, right stick forward = face, side = split, back corner = roll, back = toe drag, R3 = between the legs",
             "Pass: R2 or Square        Switch player (no ball): Circle        Call for the ball: Square or R2",
-            "L2: protect the stick with the ball, shuffle / stance without it        Stick check: R1 or Triangle        Sticks up / screen: L1",
+            "L2: protect the stick with the ball, shuffle / stance without it        Sticks up / screen: L1",
+            "Checks: R1 or Triangle = bump. Hold L1, right stick up = poke, down = lift, left / right = slap",
             "Dash: Cross (with the ball: push sideways = split dodge, back = roll dodge)",
             "Face-off: after the whistle, Cross to stop the marker (mash if close), left stick to aim        Fake: Circle        Switch hands: L3 / R3",
             "Turn camera: right stick left / right        Pause: Options or Share" };
@@ -152,7 +153,8 @@ namespace Crosse
             "Shot types: Z in the wind-up = sidearm, Space in the wind-up = jump shot, V in the wind-up = bounce",
             "Stick moves: hold V, Up = face, Left / Right = split, Down + side = roll, Down = toe drag, E = between the legs",
             "Pass: right click        Switch player: Q or Tab        Call for the ball: X or right click",
-            "Ctrl or C: protect the stick with the ball, shuffle / stance without it        Stick check: F        Sticks up / screen: V",
+            "Ctrl or C: protect the stick with the ball, shuffle / stance without it        Sticks up / screen: V",
+            "Checks: F = bump. Hold V, Up = poke, Down = lift, Left / Right = slap",
             "Dash: Space (with the ball: push sideways = split dodge, back = roll dodge)",
             "Face-off: after the whistle, Space to stop the marker (mash if close), W A S D to aim        Fake: G        Switch hands: E",
             "Turn camera: Left / Right arrows        Pause: Esc or P" };

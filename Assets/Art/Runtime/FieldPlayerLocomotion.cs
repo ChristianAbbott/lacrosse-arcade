@@ -179,12 +179,17 @@ namespace Crosse
             filteredVelocity = Vector3.zero; hasVelocity = false;
         }
 
-        public void Apply(Athlete a, CarryShootV41 carryShoot = null)
+        public void Apply(Athlete a, CarryShootV41 carryShoot = null, DefenderMotion defender = null)
         {
             CarryShootV41.Mix mix = default;
             bool layered = carryShoot != null && carryShoot.ReadThisFrame(out mix) && (mix.shot > .001f || mix.carryBody > .001f);
             // a running shot keeps the distance-driven stride, turned to the way he is really going
             float warp = layered ? mix.shot * (1f - mix.plant) : 0f;
+            DefenderMotion.Mix def = default;
+            bool defending = defender != null && defender.ReadThisFrame(out def) && def.body > .001f;
+            // a defender keeps his chest on his man too: past the pace of his own short steps the hips open and the legs run
+            // or backpedal the way he is going
+            float open = defending ? def.guard : 0f, turnLegs = Mathf.Max(warp, open);
             // Use actual world displacement, not requested velocity (which can remain nonzero
             // against another player or a boundary). This also follows acceleration and braking.
             float dt = Time.deltaTime;
@@ -218,7 +223,7 @@ namespace Crosse
             float speed = v.magnitude;
             float lateral = Mathf.Abs(v.x) / Mathf.Max(speed, .15f) * (1f - warp);
             float forwardFraction = Mathf.Lerp(v.z / Mathf.Max(speed, .15f), 1f, warp);
-            if (warp > .001f && speed > .6f)
+            if (turnLegs > .001f && speed > .6f)
             {
                 float going = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
                 if (Mathf.Abs(going) > 115f) legsBack = true;
@@ -226,13 +231,18 @@ namespace Crosse
                 if (legsBack) going -= 180f * Mathf.Sign(going);
                 legYaw = Mathf.MoveTowards(legYaw, going, 720f * dt);
             }
-            else if (warp <= .001f) { legYaw = 0f; legsBack = false; }
-            float turnedLegs = legYaw * warp;
+            else if (turnLegs <= .001f) { legYaw = 0f; legsBack = false; }
+            float turnedLegs = legYaw * turnLegs;
             stanceMix = Ease(stanceMix, a.stance ? 1f : 0f, dt, .080f);
-            float desiredShuffle = stanceMix * Ramp(.32f, .88f, lateral) * Ramp(.10f, .75f, speed);
+            float desiredShuffle = stanceMix * (1f - open) * Ramp(.32f, .88f, lateral) * Ramp(.10f, .75f, speed);
             // In the defensive stance, do not leak the forward-leaning run into the shuffle.
             float runEligible = (1f - stanceMix) * Ramp(.02f, .65f, forwardFraction);
             float forwardBurst = (1f - stanceMix) * Ramp(.25f, .75f, forwardFraction);
+            if (open > 0f)
+            {
+                runEligible = Mathf.Max(runEligible, open);
+                if (!legsBack) forwardBurst = Mathf.Max(forwardBurst, open);
+            }
             float forwardMix = data.version == 7 ? Ramp(5.35f, 7.65f, speed) : Ramp(7.8f, 13.5f, speed);
             float sprintTarget = data.sprint != null ? forwardBurst * forwardMix : 0f;
             sprintMix = Ease(sprintMix, sprintTarget, dt, sprintTarget > sprintMix ? .065f : .10f);
@@ -253,7 +263,7 @@ namespace Crosse
             }
             // Keep applying the planted ready pose with L2 held, even at zero travel.
             bool moving = weight > .001f || (data.ready != null && stanceMix > .001f);
-            if (!moving && !layered) { if (carryShoot != null) carryShoot.Step = phase; return; }
+            if (!moving && !layered && !defending) { if (carryShoot != null) carryShoot.Step = phase; return; }
             float runDuration = data.sprint == null ? data.run.duration :
                 Mathf.Lerp(data.run.duration, data.sprint.duration, sprintMix);
             float duration = Mathf.Lerp(runDuration, data.shuffle.duration, shuffleMix);
@@ -271,7 +281,7 @@ namespace Crosse
                     // the pose blend, never the distance covered by a planted foot.
                     float stride = Mathf.Lerp(5.35f * data.run.duration, 7.8f * data.sprint.duration, sprintMix);
                     float distance = Vector3.Dot(travel, yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward);
-                    if (!(legsBack && warp > .5f)) distance = Mathf.Max(0f, distance); // backpedalling runs the stride backwards
+                    if (!(legsBack && (warp > .5f || open > .5f))) distance = Mathf.Max(0f, distance); // backpedalling runs the stride backwards
                     advance = Mathf.Lerp(distance / stride, advance, shuffleMix);
                 }
                 phase = Mathf.Repeat(phase + advance, 1f);
@@ -340,8 +350,28 @@ namespace Crosse
                 pos[i] = Vector3.Lerp(basePos, runPos, weight);
                 rot[i] = Quaternion.Slerp(baseRot, runRot, weight);
             }
+            if (defending) Defend(defender, def, yaw, ground, turnedLegs);
             if (layered) Layer(carryShoot, mix, yaw, ground);
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
+        }
+
+        // ---------------------------------------------------------------- Defender V1 over the stride
+
+        /// <summary>The defender's hips, chest and head, with the feet his clips give him when he stands or steps slowly and the
+        /// stride's feet when he covers ground.</summary>
+        void Defend(DefenderMotion clips, in DefenderMotion.Mix m, Quaternion yaw, Vector3 ground, float turnedLegs)
+        {
+            for (int i = 0; i < 4; i++) To(i, m.body, m, i == 0 ? yaw * Quaternion.Euler(0f, turnedLegs * .5f * (1f - m.turnIn), 0f) : yaw, yaw);
+            float feet = m.body * m.feet;
+            if (feet > .001f) for (int i = 4; i < bones.Length; i++) To(i, feet, m, yaw, yaw);
+            Leg(4); Leg(7); // a check moves the hips over feet that stay where they are
+
+            void To(int i, float w, in DefenderMotion.Mix at, Quaternion turn, Quaternion level)
+            {
+                clips.Body(at, i, side, out var dp, out var dq);
+                pos[i] = Vector3.Lerp(pos[i], ground + level * (bindPos[i] + dp * height), w);
+                rot[i] = Quaternion.Slerp(rot[i], turn * dq * bindRot[i], w);
+            }
         }
 
         // ---------------------------------------------------------------- V4.1 carries and shots over the stride

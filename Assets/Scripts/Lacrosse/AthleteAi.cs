@@ -117,7 +117,7 @@ namespace Crosse
 
         // ---- manual stick check -------------------------------------------------------------------------------------
 
-        public bool TryStickCheck(Vector3 dir, bool bait = false)
+        public bool TryStickCheck(Vector3 dir, bool bait = false, DefenderV1.Move? kind = null)
         {
             if (Time.time < checkReadyAt || Stunned || !hasStick || HasBall) return false;
             dir.y = 0f;
@@ -130,6 +130,7 @@ namespace Crosse
             checkReadyAt = Time.time + 1.0f;
             checkResolved = bait; // a bait swing plays out but can never connect (the defender bit on a fake)
             checkHit = false;
+            if (poser != null) poser.Check(kind ?? FittingCheck());
             return true;
         }
 
