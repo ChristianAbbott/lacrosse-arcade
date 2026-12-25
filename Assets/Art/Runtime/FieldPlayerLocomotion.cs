@@ -122,7 +122,21 @@ namespace Crosse
         bool hasVelocity;
         Vector3 lastPosition;
         bool hasLastPosition;
-        public Transform Spine => bones[1];
+        /// <summary>What the arms hang from.</summary>
+        public Transform Chest => shoulders != null ? shoulders : bones[1];
+        Transform shoulders;
+        Transform[] back;    // joints from waist to neck, above Spine; null = an older model with a stiff back
+        Vector3[] backRest;
+
+        public void BindBack(Dictionary<string, Transform> nodes)
+        {
+            var found = new Transform[ToonPlayerModel.BackJoints];
+            for (int i = 0; i < found.Length; i++)
+                if (!nodes.TryGetValue(ToonPlayerModel.BackName(i + 1), out found[i])) return;
+            if (!nodes.TryGetValue(ToonPlayerModel.Shoulders, out shoulders)) return;
+            back = found;
+            backRest = Array.ConvertAll(found, t => t.localPosition);
+        }
         // the pose being built this frame, in world space
         readonly Vector3[] pos = new Vector3[Names.Length], restPos = new Vector3[Names.Length];
         readonly Quaternion[] rot = new Quaternion[Names.Length], restTurn = new Quaternion[Names.Length];
@@ -159,6 +173,9 @@ namespace Crosse
                 bones[i].localPosition = localPos[i];
                 bones[i].localRotation = localRot[i];
             }
+            if (back == null) return;
+            shoulders.localPosition = Vector3.zero; shoulders.localRotation = Quaternion.identity;
+            for (int i = 0; i < back.Length; i++) { back[i].localPosition = backRest[i]; back[i].localRotation = Quaternion.identity; }
         }
 
         // Reflect around the sagittal plane by swapping leg channels and reflecting the
@@ -541,8 +558,52 @@ namespace Crosse
         {
             if (!source.ReadThisFrame(out var m) || (m.body <= 0f && m.legs <= 0f) || PlayerPrefs.GetInt(Preference, 1) == 0) return;
             for (int i = 0; i < bones.Length; i++) source.Body(m, i, side, out overPos[i], out overRot[i]);
-            LayOver(a, m.body, m.legs, m.turn);
+            if (LayOver(a, m.body, m.legs, m.turn)) RoundBack();
         }
+
+        const float BackCurl = 100f;                      // degrees the back curls from waist to armpits, fully bent over
+        const float HipTip = 22f;                         // degrees the hips tip forward on top of the pose
+        const float ArchFrom = 8f, ArchAt = 50f;          // bend at the waist, degrees, where that starts and is all there
+
+        /// <summary>Bending over, the back rounds from hips to shoulders instead of tipping like a board. Waist, neck and head
+        /// stay where the pose has them, so the helmet and the reach to the ball do not change.</summary>
+        void RoundBack()
+        {
+            if (back == null) return;
+            Vector3 from = pos[1], line = pos[2] - from;
+            Quaternion hips = rot[0] * Quaternion.Inverse(bindRot[0]), chest = rot[1] * Quaternion.Inverse(bindRot[1]);
+            Vector3 axis = Vector3.ProjectOnPlane(hips * Vector3.right, line).normalized;
+            float bend = Vector3.SignedAngle(Vector3.ProjectOnPlane(hips * Vector3.up, axis), Vector3.ProjectOnPlane(chest * Vector3.up, axis), axis);
+            float much = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ArchFrom, ArchAt, bend)), curl = BackCurl * much;
+            if (curl < .1f || line.sqrMagnitude < 1e-6f) return;
+
+            rot[0] = Quaternion.AngleAxis(HipTip * much, axis) * rot[0];
+            Leg(4); Leg(7);
+
+            // walk up the back in small steps, turning a little more each time, then fit the curve between waist and neck
+            const int Steps = 24;
+            const float Top = ToonPlayerModel.BackTop;
+            Vector3 along = line / Steps, end = Vector3.zero;
+            for (int s = 0; s < Steps; s++) end += Quaternion.AngleAxis(curl * Mathf.Min(1f, (s + .5f) / Steps / Top), axis) * along;
+            float lead = Vector3.SignedAngle(end, line, axis), fit = line.magnitude / end.magnitude;
+            Vector3 p = Vector3.zero;
+            for (int s = 0, i = 0; s < Steps && i < back.Length; s++)
+            {
+                p += Quaternion.AngleAxis(lead + curl * Mathf.Min(1f, (s + .5f) / Steps / Top), axis) * along * fit;
+                if (s + 1 < Mathf.RoundToInt(Steps * Top * (i + 1) / back.Length)) continue;
+                backPos[i] = from + p;
+                backRot[i] = Quaternion.AngleAxis(lead + curl * (i + 1f) / back.Length, axis) * rot[1];
+                i++;
+            }
+            Quaternion straight = rot[1];
+            rot[1] = Quaternion.AngleAxis(lead, axis) * rot[1];
+            for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
+            for (int i = 0; i < back.Length; i++) back[i].SetPositionAndRotation(backPos[i], backRot[i]);
+            shoulders.SetPositionAndRotation(from, straight);
+        }
+
+        readonly Vector3[] backPos = new Vector3[ToonPlayerModel.BackJoints];
+        readonly Quaternion[] backRot = new Quaternion[ToonPlayerModel.BackJoints];
 
         readonly Vector3[] overPos = new Vector3[Names.Length];
         readonly Quaternion[] overRot = new Quaternion[Names.Length];

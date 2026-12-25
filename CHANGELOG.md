@@ -9,6 +9,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 - You keep steering at 85% speed while he scoops, and your path bends up to 1.4 m/s to line the head up. A throw waits until the ball is seated (at most about a quarter second).
 - Bots run past a ground ball on their stick side instead of standing on it.
 - On the run the feet keep the live stride; the clip's own footwork shows when he is set or slow. The body no longer leans with acceleration during a scoop, which put the stick in the ground.
+- His back rounds when he bends for the ball: the hips tip forward, the back curves and the shoulders come over it. It used to tip flat like a board, because the art has one stiff joint from waist to neck. The player model now gets extra joints along the back when it loads (`ToonPlayerModel`), used only by the scoop (`FieldPlayerLocomotion.RoundBack`). Head, hands and stick stay where V4 has them.
 - Tested in Unity 6000.7 in a separate copy: 74 scripted scoops, 37 per hand, all three animations in both hands, set, jogging, sprinting, off to the side, rolling balls, dead balls, R3 during a scoop and a ball taken away. All passed: the head was at most 0.22 m from the ball when he got it, the stick never went below the turf and lefty and righty matched within 3 cm. In bot games every ground ball a field player won was a scoop. The only Console error was the known one from the Unity editor's own search. Not yet played with a controller.
 - New files: AthleteScoop.cs, ScoopMotion.cs.
 

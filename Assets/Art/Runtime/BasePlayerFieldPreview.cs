@@ -492,6 +492,7 @@ namespace Crosse
                         UnityEngine.Object.Destroy(instance);
                         return null;
                     }
+                    motion?.BindBack(nodes);
                     foreach (var r in old) r.enabled = false;
                     instance.SetActive(true);
                     return new Visual(a, instance, old, la, ra, ll, rl, null, look, motion, goalieMotion, v41, defender);
@@ -536,7 +537,7 @@ namespace Crosse
                 saves?.Reset();
                 float sit = athlete.isGoalie ? 22f + 10f * athlete.goalieSet : 0f;
                 leftLeg.Pose(sit); rightLeg.Pose(sit);
-                Transform chest = motion != null ? motion.Spine : saves?.Spine;
+                Transform chest = motion != null ? motion.Chest : saves?.Spine;
                 Vector3 before = chest != null ? chest.position : Vector3.zero;
                 Quaternion beforeTurn = chest != null ? chest.rotation : Quaternion.identity;
                 motion?.Apply(athlete, carryShoot, defense);

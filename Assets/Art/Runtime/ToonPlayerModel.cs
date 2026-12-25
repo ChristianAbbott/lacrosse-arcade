@@ -317,6 +317,82 @@ namespace Crosse
             return offset;
         }
 
+        // ---- a back that can round. The art has one stiff joint from waist to neck; these sit along it, ride with it, and
+        // only turn against it when FieldPlayerLocomotion rounds the back, so every other pose looks as it did.
+        internal const int BackJoints = 3;
+        internal const float BackTop = .75f; // the highest one, just under the arms: from there up the chest stays one piece
+        internal const string Shoulders = "Back_Shoulders"; // arms and sleeves hang from this one, which does not curl: they fit the art's own chest
+        internal static string BackName(int i) => "Back_" + i;
+        readonly List<Vector3> backAt = new List<Vector3>(); // where they sit, in the space of Spine
+
+        /// <summary>Shares what hangs on the one back joint out over the joints along it, by height.</summary>
+        static BoneWeight[] AlongBack(Vector3[] vertices, BoneWeight[] from, Matrix4x4 toRoot, int spine, int first, Vector3 start, Vector3 line)
+        {
+            var result = (BoneWeight[])from.Clone();
+            var bone = new int[5];
+            var weight = new float[5];
+            for (int v = 0; v < result.Length; v++)
+            {
+                BoneWeight w = from[v];
+                bone[0] = w.boneIndex0; bone[1] = w.boneIndex1; bone[2] = w.boneIndex2; bone[3] = w.boneIndex3;
+                weight[0] = w.weight0; weight[1] = w.weight1; weight[2] = w.weight2; weight[3] = w.weight3;
+                float share = 0f;
+                for (int i = 0; i < 4; i++) if (bone[i] == spine) { share += weight[i]; weight[i] = 0f; }
+                if (share <= 0f) continue;
+                float at = Mathf.Clamp01(Vector3.Dot(toRoot.MultiplyPoint3x4(vertices[v]) - start, line) / (line.sqrMagnitude * BackTop)) * BackJoints;
+                int low = Mathf.Min(BackJoints - 1, Mathf.FloorToInt(at));
+                int least = 0;
+                for (int i = 1; i < 4; i++) if (weight[i] < weight[least]) least = i;
+                bone[least] = low == 0 ? spine : first + low - 1;
+                weight[4] = share * (at - low);
+                bone[4] = first + low;
+                weight[least] = share * (1f - (at - low)); // at most three others share a point with the back
+                Array.Sort(weight, bone);
+                float sum = weight[1] + weight[2] + weight[3] + weight[4];
+                w.boneIndex0 = bone[4]; w.weight0 = weight[4] / sum;
+                w.boneIndex1 = bone[3]; w.weight1 = weight[3] / sum;
+                w.boneIndex2 = bone[2]; w.weight2 = weight[2] / sum;
+                w.boneIndex3 = bone[1]; w.weight3 = weight[1] / sum;
+                result[v] = w;
+            }
+            return result;
+        }
+
+        /// <summary>Draws the top of the arm, hidden in the sleeve, in toward its own middle, so no skin shows through the jersey when he bends over.</summary>
+        static Vector3[] SlimShoulder(Mesh mesh, BoneWeight[] weights, int spine)
+        {
+            var vertices = mesh.vertices;
+            var share = new float[vertices.Length];
+            Vector3 middle = Vector3.zero;
+            float sum = 0f;
+            for (int v = 0; v < share.Length; v++)
+            {
+                BoneWeight w = weights[v];
+                share[v] = (w.boneIndex0 == spine ? w.weight0 : 0f) + (w.boneIndex1 == spine ? w.weight1 : 0f)
+                    + (w.boneIndex2 == spine ? w.weight2 : 0f) + (w.boneIndex3 == spine ? w.weight3 : 0f);
+                middle += vertices[v] * share[v];
+                sum += share[v];
+            }
+            var offset = new Vector3[vertices.Length];
+            if (sum <= 0f) return offset;
+            middle /= sum;
+            for (int v = 0; v < share.Length; v++) offset[v] = (middle - vertices[v]) * (.6f * Mathf.SmoothStep(0f, 1f, share[v] / .35f));
+            return offset;
+        }
+
+        static BoneWeight[] OnShoulders(BoneWeight[] from, int spine, int shoulders)
+        {
+            var result = (BoneWeight[])from.Clone();
+            for (int v = 0; v < result.Length; v++)
+            {
+                if (result[v].boneIndex0 == spine) result[v].boneIndex0 = shoulders;
+                if (result[v].boneIndex1 == spine) result[v].boneIndex1 = shoulders;
+                if (result[v].boneIndex2 == spine) result[v].boneIndex2 = shoulders;
+                if (result[v].boneIndex3 == spine) result[v].boneIndex3 = shoulders;
+            }
+            return result;
+        }
+
         bool Build(GameObject player, GameObject helmet)
         {
             Matrix4x4 rootInverse = player.transform.worldToLocalMatrix;
@@ -343,6 +419,23 @@ namespace Crosse
                     bindposes.Add(b.worldToLocalMatrix * player.transform.localToWorldMatrix);
                 }
             if (!boneIndex.TryGetValue("Head", out int headBone)) return Fail("no head bone");
+            Transform spine = Find(player, "Spine"), neck = Find(player, "Neck");
+            Vector3 backFrom = Vector3.zero, backLine = Vector3.zero; // root space, waist to neck
+            if (spine != null && neck != null && boneIndex.TryGetValue("Spine", out int spineBone))
+            {
+                backFrom = rootInverse.MultiplyPoint3x4(spine.position);
+                backLine = rootInverse.MultiplyPoint3x4(neck.position) - backFrom;
+                for (int i = 1; i <= BackJoints; i++)
+                {
+                    Vector3 at = spine.InverseTransformPoint(Vector3.Lerp(spine.position, neck.position, i * BackTop / BackJoints));
+                    backAt.Add(at);
+                    boneNames.Add(BackName(i));
+                    bindposes.Add((spine.localToWorldMatrix * Matrix4x4.Translate(at)).inverse * player.transform.localToWorldMatrix);
+                }
+                boneNames.Add(Shoulders);
+                bindposes.Add(bindposes[spineBone]);
+            }
+            else spineBone = -1;
 
             Merge goalieMerge = new Merge(height);
             // Preserve the original full body for the menu, goalies and optional asset fallback.
@@ -389,9 +482,12 @@ namespace Crosse
                     var fieldPart = sourceL ? left : sourceR ? right : field;
                     // The import retains the Blender object name "Shorts"; its two separate leg pieces stay intact.
                     Vector3[] tuck = r.name == "Shorts" && waistForward.sqrMagnitude > .99f
-                        ? TuckedWaist(mesh, toRoot, waistOrigin, waistUp, waistForward, height) : null;
-                    fieldPart.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, tuck);
-                    bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, tuck);
+                        ? TuckedWaist(mesh, toRoot, waistOrigin, waistUp, waistForward, height)
+                        : spineBone >= 0 && r.name.StartsWith("Arm", StringComparison.Ordinal) ? SlimShoulder(mesh, bw, spineBone) : null;
+                    var curved = spineBone < 0 ? bw : r.name.StartsWith("Arm", StringComparison.Ordinal) || r.name.StartsWith("Sleeve", StringComparison.Ordinal)
+                        ? OnShoulders(bw, spineBone, boneNames.Count - 1) : AlongBack(mesh.vertices, bw, toRoot, spineBone, boneNames.Count - 1 - BackJoints, backFrom, backLine);
+                    fieldPart.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck);
+                    bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck);
                     goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, tuck);
                 }
             }
@@ -513,6 +609,18 @@ namespace Crosse
         /// <summary>Replaces the imported parts on one spawned copy of the prefab with the merged meshes.</summary>
         internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, Color team, bool custom, bool goalie = false, bool fieldMatch = false, bool sourceRIsRight = true)
         {
+            if (backAt.Count > 0 && nodes.TryGetValue("Spine", out var spine))
+            {
+                for (int i = 1; i <= backAt.Count; i++) Joint(BackName(i), backAt[i - 1]);
+                Joint(Shoulders, Vector3.zero);
+            }
+            void Joint(string name, Vector3 at)
+            {
+                var joint = new GameObject(name).transform;
+                joint.SetParent(spine, false);
+                joint.localPosition = at;
+                nodes[name] = joint;
+            }
             var bones = new Transform[boneNames.Count];
             for (int i = 0; i < bones.Length; i++)
                 if (!nodes.TryGetValue(boneNames[i], out bones[i]) || bones[i] == null) return null;

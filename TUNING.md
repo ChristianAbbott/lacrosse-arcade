@@ -135,6 +135,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Slower than this he sets his feet (stationary scoop) | `AthleteScoop.cs` | `SetBelow =` | 2.5 m/s |
 | Speed he keeps while he scoops | `AthleteScoop.cs` | `ScoopPace =` | 0.85 |
 | Help lining up: drift to the side on the run, step when set | `AthleteScoop.cs` | `SideStep =`, `StepSpeed =` | 1.4 and 2.2 m/s |
+| How much the back rounds in a scoop, and how far the hips tip (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `BackCurl =`, `HipTip =` | 100 and 22 degrees |
 | Wait after a missed scoop | `AthleteScoop.cs` | `ScoopAgain =` | 0.2 s |
 | How long a ball just knocked loose can't be caught | `AthleteScoop.cs` | `KnockedLoose =` | 0.7 s |
 | How high a hopping ball must be to catch it without a scoop | `AthleteScoop.cs` | `CatchAgainAt =` | 0.9 m |
