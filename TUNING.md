@@ -94,6 +94,9 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How often a bot carrier slips a body check (worst bots, added by skill) | `AthleteAi.cs` | `LungeDodge =` | 15%, 35% |
 | R1 is a body check: how close, and from what speed | `AthleteHits.cs` | `BodyReach =` | 1.5 m, 6.5 m/s |
 | How long the crease line does not hold a man who was hit | `AthleteCrease.cs` | `CreaseOpenSecs =` | 0.55 s |
+| Shoving the carrier near a goal: how far out, how close, share of the drive, slowest and fastest | `AthleteCrease.cs` | `PushZone =`, `LeanReach =`, `PushShare =`, `PushLeast =` | 6.5 m, 1.45 m, 0.6, 1.8 and 3.5 m/s |
+| Lob: how high it climbs (short, long), how near you must aim | `AthleteActions.cs` | `LobRiseShort =`, `LobCone =` | 3.2 and 5 m, 0.5 (60 degrees) |
+| Slashing: chance from behind, how near the stick must come to his body | `AthleteAi.cs` | `SlashChance =`, `TouchBody =` | 0.15, 0.65 m |
 | Leaning a carrier into the crease: how close, how hard, how long he holds, how fast he goes in | `AthleteCrease.cs` | `LeanReach =`, `LeanAfter =` | 1.35 m, 1.5 m/s, 0.3 s, 2.6 m/s |
 | How far a knocked-out stick lands (stick check, big hit) | `AthleteActions.cs` | `DropStick(away, Random.Range` | 2.4 to 3.4, 4.2 to 6 m |
 | How fast the stick flies and how much it spins | `FlyingStick.cs` | `FlatSpeed =`, `SpinTurns =` | 6.5, 2 turns |

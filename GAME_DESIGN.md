@@ -11,7 +11,7 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 ## Rules (PLL-style, simplified)
 - First to 7 wins, sudden death if tied at the end.
 - Shot clock 30 s. Two-point arch (radius 13.5 m): goals from behind it count two.
-- Square goal 2.4 m x 2.4 m with a crease. Nobody walks into the crease. A carrier who is hit or leaned over the line loses the ball: whistle, and the other team starts just outside it.
+- Square goal 2.4 m x 2.4 m with a crease. Nobody walks into the crease. A defender driving into a carrier near the goal shoves him along; a carrier who is hit or pushed onto the line loses the ball: whistle, and the other team starts just outside it.
 - Out of bounds: a pass out is a turnover; a shot or loose ball out goes to the nearest player at the end line; a carrier who runs out gives up a dead ball. A player is placed on the field beside the spot.
 - Fouls: a check from behind stops the checker for 1.5 s. (Penalty box is planned.)
 - Face-offs start each period and after goals.
@@ -100,7 +100,7 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 - **Shot types:** overhand is the most accurate. Sidearm is a little weaker but goes under raised sticks. A jump shot goes over sticks close by and is harder for the goalie to read, but it is less accurate and a hit in the air flattens the shooter. Between the legs only works within 9 m.
 - **Stick moves:** a face dodge beats a rushing defender for longer than a plain dash. A toe drag makes a swinging defender miss and leaves him beaten for 0.9 s. A fake chains into a dodge, with a 2.5 s limit so it cannot be spammed.
 - **Stick protection:** L2 puts the body between the ball and the checker. The counter is to circle to the stick side, which bot defenders do.
-- **Passing:** a pass travels with a short release delay so the stick animation reads. How far you squeeze R2 picks the pass: a light press is a slow, high arcing lob where you aim (a teammate runs on to it), a firmer press is the normal pass to the man, all the way is a zip to the man. Holding L1 (V) with any pass button always lobs it. "To and through" passing is planned.
+- **Passing:** a pass travels with a short release delay so the stick animation reads. How far you squeeze R2 picks the pass: a light press is a slow, high arcing lob to the teammate you aim nearest to, near or far, a firmer press is the normal pass to the man, all the way is a zip to the man. Holding L1 (V) with any pass button always lobs it. "To and through" passing is planned.
 - **Finding you:** when you stand open and a pass would get there, the bot with the ball throws it to you unless he has a clean shot inside 7 m. A bot that passes to you runs on through, and every few seconds one off-ball bot cuts from one side of the cage to the other, in front of it or behind it. A bot carrier with nothing else on moves the ball after about 3 s.
 - **Dead ball:** during the whistle pause the team without the ball runs back and picks up its men goal-side, leaving the restart 5.5 m.
 - **Missed checks:** a swing that finds nothing costs some of the sprint tank, so checks are picked, not spammed.

@@ -15,6 +15,7 @@ namespace Crosse
         public void Throw(Vector3 dirH, float speed, float targetDist, float targetHeight, Ball.ThrowKind kind = Ball.ThrowKind.Pass)
         {
             if (pendingThrow) return;
+            pLobSecs = 0f;
             float delay = kind == Ball.ThrowKind.Pass ? (isGoalie ? 0.3f : 0.11f) : ((shotQuick || !isControlled) ? SnapDelay : 0f); // charged shots are already cocked
             if (delay <= 0f) { ThrowNow(dirH, speed, targetDist, targetHeight, kind); return; }
             dirH.y = 0f;
@@ -104,6 +105,15 @@ namespace Crosse
             float t = Mathf.Max(0.15f, targetDist / speed);
             float g = 9.81f * b.gravityScale;
             float vy = (targetHeight - startY) / t + 0.5f * g * t;
+            float lobSecs = kind == Ball.ThrowKind.Pass ? pLobSecs : 0f;
+            pLobSecs = 0f;
+            if (lobSecs > 0f)
+            {
+                // a lob hangs long enough for the air to shorten it a lot: solve for the speed that still gets there
+                float k = b.rb.linearDamping, reach = (1f - Mathf.Exp(-k * lobSecs)) / k;
+                speed = targetDist / reach;
+                vy = (targetHeight - startY + g * lobSecs / k) / reach - g / k;
+            }
 
             cantPickupUntil = Time.time + 0.45f;
             facing = dirH;
@@ -112,6 +122,8 @@ namespace Crosse
             if (kind == Ball.ThrowKind.Pass && passTarget != null && passTarget.team == team)
             {
                 b.intended = passTarget;
+                b.lob = lobSecs > 0f;
+                passTarget.lobStickRested = false;
                 if (match.offense != null) match.offense[team].OnPass(passTarget); // his cut is over: he catches now
             }
             passTarget = null;
@@ -146,30 +158,67 @@ namespace Crosse
         {
             aim.y = 0f;
             aim.Normalize();
+            if (power == Controls.PassPower.Lob) { Lob(aim, FindLobTarget(aim)); return; }
             Athlete best = FindPassTarget(aim);
-            if (power == Controls.PassPower.Lob) Lob(aim, best);
-            else if (best != null) PassTo(best, power);
+            if (best != null) PassTo(best, power);
             else Throw(aim, power == Controls.PassPower.Zip ? 24f : 15f, 12f, 1.2f);
         }
 
-        /// <summary>
-        /// A light press: a slow, high ball that goes where you aim, not at the man. A teammate in that direction runs on to it,
-        /// and it clears the sticks of defenders in between.
-        /// </summary>
+        // ---- the lob: a soft, high rainbow that goes to the man however far across he is ----
+        const float LobCone = 0.5f;                        // how close to him you have to aim (0.5 = 60 degrees either side)
+        const float LobRiseShort = 3.2f, LobRiseLong = 5f; // metres it climbs above the stick, for a short one and a cross-field one
+        const float LobShort = 8f, LobLong = 35f;          // and the distances those two are for
+        const float LobLead = 1f, LobLeadMost = 6f;        // seconds of his running it is thrown ahead of him, and no farther than this
+        const float LobNoMan = 16f;                        // how far it goes with nobody that way
+        float pLobSecs;                                    // hang time of the lob being thrown (0 = not a lob)
+
+        /// <summary>The teammate a lob is for: the one you are aiming at most nearly, near or far.</summary>
+        Athlete FindLobTarget(Vector3 aim)
+        {
+            Athlete best = null;
+            float bestDot = LobCone;
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.team != team || o.isGoalie || o.Out || !o.hasStick) continue;
+                Vector3 to = o.Pos - Pos;
+                to.y = 0f;
+                if (to.magnitude < 4f) continue;
+                float dot = Vector3.Dot(aim, to.normalized);
+                if (dot > bestDot) { bestDot = dot; best = o; }
+            }
+            return best;
+        }
+
+        /// <summary>L1 + pass, or a light squeeze: a slow, high ball that clears everybody in between and drops to your man.</summary>
         void Lob(Vector3 aim, Athlete mate)
         {
-            float dist = 14f;
+            if (pendingThrow) return;
+            Vector3 spot = Pos + aim * LobNoMan;
             if (mate != null)
             {
-                Vector3 to = mate.Pos - Pos;
-                to.y = 0f;
-                dist = Mathf.Clamp(Vector3.Dot(to, aim), 6f, 24f); // as deep as he is, along your aim
+                Vector3 lead = mate.velocity * LobLead;
+                lead.y = 0f;
+                spot = mate.Pos + Vector3.ClampMagnitude(lead, LobLeadMost);
+                spot.x = Mathf.Clamp(spot.x, -LacrosseMatch.HalfWid + 1.5f, LacrosseMatch.HalfWid - 1.5f);
+                spot.z = Mathf.Clamp(spot.z, -LacrosseMatch.HalfLen + 1.5f, LacrosseMatch.HalfLen - 1.5f);
+                for (int t = 0; t < 2; t++) // never into a crease: he could not go and get it
+                {
+                    Vector3 off = spot - match.GoalPos(t);
+                    off.y = 0f;
+                    float min = LacrosseMatch.CreaseR + 1.4f;
+                    if (off.magnitude < min) spot = match.GoalPos(t) + (off.sqrMagnitude > 0.01f ? off.normalized : (t == 0 ? Vector3.forward : Vector3.back)) * min;
+                }
                 passTarget = mate;
                 if (!isGoalie) match.NotePass(team);
             }
-            float secs = Mathf.Clamp(1.6f + dist * 0.05f, 1.9f, 2.5f); // hang time makes the arc: a high, clear rainbow
-            float reach = dist * 0.12f * secs / (1f - Mathf.Exp(-0.12f * secs)); // the ball's air drag would leave it short
-            Throw(aim, reach / secs, reach, 1.4f);
+            Vector3 way = spot - Pos;
+            way.y = 0f;
+            float dist = Mathf.Max(6f, way.magnitude);
+            float g = 9.81f * match.ball.gravityScale;
+            float rise = Mathf.Lerp(LobRiseShort, LobRiseLong, Mathf.InverseLerp(LobShort, LobLong, dist));
+            float secs = Mathf.Sqrt(2f * rise / g) + Mathf.Sqrt(2f * (rise + 0.6f) / g); // up, then down to chest height
+            Throw(way, dist / secs, dist, 1.4f);
+            pLobSecs = secs;
             if (mate != null && isControlled && team == 0 && match.FollowPass) match.SwitchTo(mate);
         }
 

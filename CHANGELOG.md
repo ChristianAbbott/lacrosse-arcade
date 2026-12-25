@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Lob to your man, fairer slashing, pushing into the crease
+- The lob (L1 + pass, or a light R2) now goes to the teammate you aim nearest to, however far across the field (it stopped at 24 m and landed where you aimed, often well short of him). It climbs about 6 to 7 m, so nobody can stick it on the way up.
+- After a lob your new player runs under it by himself. Let the left stick go and push it again to take over.
+- Slashing from behind is only called when your stick really reaches him. A swing from behind that would have drawn the flag and never gets there is just a miss.
+- Within 6.5 m of a goal a defender who drives into the carrier shoves him along, so he can be pushed over the crease line. The keeper no longer holds him out, and a foot on the line counts. A dodge slips the shove. Practice shows "IN THE CREASE".
+
 ## 2026-12-25 · Smoother movement, cradle, camera and goalie
 - Shuffling backwards with the ball keeps the normal cradle going. It used to freeze, because the cradle kept time with a stride that stands still in a back-pedal.
 - While you shuffle with the ball the camera leans gently toward the cage: up to 16 degrees behind the player, 7 in the wide view. You face that way a little too in the behind-player view. The right stick still turns the camera, and the view you set comes back when you let go of L2. No lean when you are looking away from the cage.

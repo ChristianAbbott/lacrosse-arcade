@@ -141,11 +141,29 @@ namespace Crosse
             checkReadyAt = Time.time + 1.0f;
             checkResolved = bait; // a bait swing plays out but can never connect (the defender bit on a fake)
             checkHit = false;
+            slashRolled = slashComing = false;
             if (bait) MissedCheck(); // he bit on a fake: that is a miss
             DefenderV1.Move move = kind ?? FittingCheck();
             checkDrives = !bait && move == DefenderV1.Move.Bump && Vector3.Dot(velocity, dir) >= BodyFrom;
             if (poser != null) poser.Check(move);
             return true;
+        }
+
+        const float SlashChance = 0.15f;                   // a swing from behind that lands can draw the flag
+        const float TouchBody = 0.65f, TouchStick = 0.45f; // how near the stick has to come to his body, or to his stick
+        bool slashRolled, slashComing;
+
+        /// <summary>Is the stick on him right now, going by where it is drawn (the shaft from the hands to the head).</summary>
+        bool StickTouches(Athlete h)
+        {
+            Vector3 head = pocket.position, hands = Pos + Vector3.up * 1.1f;
+            for (int i = 2; i <= 6; i++)
+            {
+                Vector3 p = Vector3.Lerp(hands, head, i / 6f);
+                Vector3 body = h.Pos + Vector3.up * Mathf.Clamp(p.y - h.Pos.y, 0.3f, 1.8f);
+                if ((p - body).magnitude < TouchBody || (p - h.pocket.position).magnitude < TouchStick) return true;
+            }
+            return false;
         }
 
         /// <summary>The active part of a swing (after a short wind-up) hits a carrier within reach in front of the swing.</summary>
@@ -168,11 +186,16 @@ namespace Crosse
 
             if (DriveThrough(h, to, d, t)) return;
             if (h.ToeDragging) { MissedTheDrag(); return; }
+            // hacking at a man from behind is a gamble: it can be called a slash, but only if the stick really gets to him
+            if (!slashRolled && Vector3.Dot(-to / d, h.heading) < -0.75f && !h.Spinning)
+            {
+                slashRolled = true;
+                slashComing = Random.value < SlashChance;
+            }
+            if (slashComing && !StickTouches(h)) return; // not there yet: if it never is, the swing just misses
             checkResolved = true;
             checkHit = true;
-            // hacking at a man from behind is a gamble: it can be called a slash
-            if (Vector3.Dot(-to / d, h.heading) < -0.75f && !h.Spinning && Random.value < 0.15f
-                && match.CallPenalty(this, h, "SLASHING", 15f)) return;
+            if (slashComing && match.CallPenalty(this, h, "SLASHING", 15f)) return;
             h.GetChecked(this, stance ? 0.52f : 0.40f, true); // set in the stance = a better check
         }
 
@@ -194,6 +217,7 @@ namespace Crosse
             if (flat.magnitude > 1.5f) return;
             Vector3 bv = b.Velocity;
             if (bv.magnitude < 5f) return;
+            if (b.lob && bv.y > 0f) return; // a lob is over him while it climbs
 
             blockReadyAt = Time.time + 0.6f;
             float chance = b.lastKind == Ball.ThrowKind.Shot ? 0.45f : 0.65f;

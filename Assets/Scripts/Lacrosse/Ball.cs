@@ -171,6 +171,8 @@ namespace Crosse
         public bool hitIron;
         /// <summary>The teammate a pass was thrown to (null for shots, loose balls and passes with no target). Receivers use it to come to the ball.</summary>
         public Athlete intended;
+        /// <summary>A high lob: nobody on the other team can stick it on the way up.</summary>
+        public bool lob;
 
         void OnCollisionEnter(Collision c)
         {
@@ -194,6 +196,7 @@ namespace Crosse
             holder = a;
             shownAt = false;
             intended = null;
+            lob = false;
             hitIron = false;
             bounceShot = false;
             hasBounced = false;
@@ -214,6 +217,7 @@ namespace Crosse
             lastThrower = thrower;
             lastKind = kind;
             intended = null;
+            lob = false;
             release = Athlete.ShotRelease.Overhand;
             readDelay = 0f;
             hitIron = false;
@@ -247,6 +251,7 @@ namespace Crosse
         {
             SimStats.ShotEnded();
             holder = null;
+            lob = false;
             bounceShot = false;
             hasBounced = false;
             lastThrower = null;

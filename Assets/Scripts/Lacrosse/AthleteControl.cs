@@ -28,6 +28,7 @@ namespace Crosse
         const float FullChargeSecs = 0.72f; // right stick all the way back: this long to full power
         const float TapSecs = 0.16f;  // let go within this and it was a tap
         float dashWantedUntil, tapFrom = -1f;
+        internal bool lobStickRested; // he has let the left stick go since the lob was thrown to him: it is his again
         bool sprintHeld;
 
         Vector3 HumanControl(float dt)
@@ -238,6 +239,20 @@ namespace Crosse
                     sprintHeld = false;
                 }
                 if (sprintHeld) wantSprint = true;
+            }
+
+            // a lob hangs long enough that control has already moved to the man it is for: he runs under it by himself.
+            // Let the stick go and push it again to take over.
+            Ball air = match.ball;
+            if (air.holder == null && air.lob && air.intended == this)
+            {
+                if (m.magnitude < 0.2f) lobStickRested = true;
+                if (!lobStickRested || m.magnitude < 0.5f)
+                {
+                    Vector3 to = ReceivePoint(air) - Pos;
+                    to.y = 0f;
+                    dir = to.magnitude > 0.45f ? to.normalized : Vector3.zero;
+                }
             }
             if (shotPhase == ShotPhase.None && !Airborne && Time.time < dashWantedUntil && Time.time >= dashReadyAt)
             {
