@@ -142,23 +142,45 @@ namespace Crosse
             return best;
         }
 
-        public void PassBest(Vector3 aim)
+        public void PassBest(Vector3 aim, Controls.PassPower power = Controls.PassPower.Firm)
         {
             aim.y = 0f;
             aim.Normalize();
             Athlete best = FindPassTarget(aim);
-            if (best != null) PassTo(best);
-            else Throw(aim, 15f, 12f, 1.2f);
+            if (power == Controls.PassPower.Lob) Lob(aim, best);
+            else if (best != null) PassTo(best, power);
+            else Throw(aim, power == Controls.PassPower.Zip ? 24f : 15f, 12f, 1.2f);
+        }
+
+        /// <summary>
+        /// A light press: a slow, high ball that goes where you aim, not at the man. A teammate in that direction runs on to it,
+        /// and it clears the sticks of defenders in between.
+        /// </summary>
+        void Lob(Vector3 aim, Athlete mate)
+        {
+            float dist = 14f;
+            if (mate != null)
+            {
+                Vector3 to = mate.Pos - Pos;
+                to.y = 0f;
+                dist = Mathf.Clamp(Vector3.Dot(to, aim), 6f, 24f); // as deep as he is, along your aim
+                passTarget = mate;
+                if (!isGoalie) match.NotePass(team);
+            }
+            float secs = Mathf.Clamp(1f + dist * 0.045f, 1.25f, 2f); // the longer in the air, the higher it goes
+            Throw(aim, dist / secs, dist, 1.4f);
+            if (mate != null && isControlled && team == 0 && !GameSettings.StayOffBall) match.SwitchTo(mate);
         }
 
         Athlete passTarget;
 
-        public void PassTo(Athlete mate)
+        public void PassTo(Athlete mate, Controls.PassPower power = Controls.PassPower.Firm)
         {
             if (mate == null || !mate.hasStick) return; // nobody throws to a man without his stick
             passTarget = mate;
             if (!isGoalie) match.NotePass(team);
-            Vector3 lead = mate.Pos + mate.velocity * Mathf.Clamp(Vector3.Distance(Pos, mate.Pos) / 18f, 0f, 0.8f);
+            bool zip = power == Controls.PassPower.Zip;
+            Vector3 lead = mate.Pos + mate.velocity * Mathf.Clamp(Vector3.Distance(Pos, mate.Pos) / (zip ? 26f : 18f), 0f, 0.8f);
             Vector3 to = lead - Pos;
             to.y = 0f;
             float dist = to.magnitude;
@@ -168,7 +190,7 @@ namespace Crosse
             if (!isControlled) errDeg *= Mathf.Lerp(1.6f, 0.8f, match.botSkill);
             if (isGoalie && !isControlled) errDeg += Random.Range(0f, 2.5f) * (1.3f - match.botSkill); // a keeper's clear is not always on the money
             to = Quaternion.AngleAxis(Random.Range(-errDeg, errDeg), Vector3.up) * to;
-            Throw(to, Mathf.Clamp(10f + dist * 0.7f, 12f, 24f), dist, 1.4f);
+            Throw(to, zip ? Mathf.Clamp(18f + dist * 0.6f, 22f, 30f) : Mathf.Clamp(10f + dist * 0.7f, 12f, 24f), dist, 1.4f);
             if (isControlled && team == 0 && !GameSettings.StayOffBall) match.SwitchTo(mate);
         }
 
@@ -423,12 +445,14 @@ namespace Crosse
 
             // Shielding: a check that comes from the side opposite the stick hits the carrier's body, not the stick. He keeps the
             // ball unless it is hard enough to put him down, which is half as likely from there.
-            bool shielded = carrier && toChecker.sqrMagnitude > 0.01f && Vector3.Dot(toChecker.normalized, ExposedSide) < (stickCheck && Protecting ? ProtectCover : -0.3f);
+            bool doubled = carrier && DoubleTeamed; // two men on him: he cannot hide the stick from both
+            bool shielded = carrier && !doubled && toChecker.sqrMagnitude > 0.01f && Vector3.Dot(toChecker.normalized, ExposedSide) < (stickCheck && Protecting ? ProtectCover : -0.3f);
             bool knockdown = !stickCheck && (Airborne || Random.value < KnockdownChance(impact) * (shielded ? 0.5f : 1f));
             if (shielded && !knockdown)
             {
                 if (stickCheck)
                 {
+                    CheckFx.Tap(this);
                     by.stunUntil = Time.time + 0.35f; // the checker bounces off
                     by.velocity = Vector3.zero;
                     by.dashUntil = 0f;
@@ -438,9 +462,10 @@ namespace Crosse
             }
 
             // Players have good stick skills: most checks don't pop the ball out, and stick-side hits are the dangerous ones.
-            if (carrier && !knockdown && Random.value > StripChance(by, baseChance) + (Airborne ? 0.25f : 0f)) // nothing to brace with in the air
+            if (carrier && !knockdown && Random.value > StripChance(by, baseChance) + (Airborne ? 0.25f : 0f) + (doubled ? DoubleStripBonus : 0f)) // nothing to brace with in the air
             {
                 if (!stickCheck) { BounceOff(by, away, 4.5f, 24f); return; } // knocked about, but he keeps the ball
+                CheckFx.Tap(this);
                 by.velocity = by.velocity * 0.2f;
                 velocity += away * 3f;
                 return;
@@ -450,6 +475,7 @@ namespace Crosse
             charge = 0f;
             charging = false;
             Sfx.Play(stickCheck ? Sfx.Crack : Sfx.Hit);
+            if (carrier) CheckFx.Strip(this, by);
             if (carrier) match.ball.Release(away * 5f + Vector3.up * 3.5f);
 
             // yard sale off a stick check: more likely from a defender who is set in the stance

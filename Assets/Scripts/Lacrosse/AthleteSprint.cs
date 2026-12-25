@@ -16,6 +16,7 @@ namespace Crosse
         const float RefillPause = 0.6f;       // breather before it starts to come back
         const float TiredSecs = 3f, TiredSpeed = 0.6f;
         const float SprintAgainAt = 0.3f;     // after being gassed he needs this much back before he can sprint
+        const float MissCost = 0.12f;         // share of the tank a missed stick check uses
 
         const float DigEvery = 20f;           // how often a team's bot sells out on the carrier
         float digUntil, digAt = -100f;
@@ -67,6 +68,14 @@ namespace Crosse
                 if (Time.time >= refillAt) stamina = Mathf.Min(1f, stamina + dt / StaminaRefill);
                 if (winded && stamina >= SprintAgainAt) winded = false;
             }
+        }
+
+        /// <summary>A stick check that found nothing costs a bit of the tank, so swinging all the time leaves no legs.</summary>
+        void MissedCheck()
+        {
+            stamina = Mathf.Max(0f, stamina - MissCost);
+            refillAt = Time.time + RefillPause;
+            if (stamina <= 0f) winded = true; // no sprint until some of it is back
         }
 
         /// <summary>A whistle or a new line-up: fresh legs.</summary>

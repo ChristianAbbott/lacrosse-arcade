@@ -374,6 +374,7 @@ namespace Crosse
             ResolveStickCheck();
             BlockBalls();
             CheckStrip();
+            TickCrowd(dt);
             ApplyFacing(dt);
             ShowTired();
         }

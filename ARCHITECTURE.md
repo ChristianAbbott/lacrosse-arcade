@@ -39,6 +39,8 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Tumble` | Shows a big hit on the player model. Runs after `BasePlayerFieldPreview` has posed the bones (order 2100), finds them by name, and blends back to the normal pose. Also leans the body into cuts and dips it on a plant. Visual only |
 | `RagdollBody` | The loose body itself: points and fixed-length links with their own gravity and grass, no rigidbodies |
 | `FlyingStick` | The throw of a knocked-out stick to the spot where it will lie |
+| `AthleteCrowd` | Double teams: who is on the carrier, the extra strip chance and the ball squeezed loose |
+| `CheckFx` | The star, tick and sounds when a stick check connects |
 | `AthleteSprint` | Sprint, stamina and the gassed marker |
 | `AthleteCarryShoot` | Picks the V4.1 carry and the frame of a shot, poses the stick, sets where an overhand shot leaves from, and submits it all to `CarryShootV41` for the body |
 | `AthleteDefense` | Defense for a field player: which check a flick or R1 throws, and handing the defender's pose to the stick and the body |

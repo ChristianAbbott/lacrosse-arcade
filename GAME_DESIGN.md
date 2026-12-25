@@ -31,6 +31,7 @@ Left stick move / aim passes (WASD, mouse). Right stick shoot: pull back to wind
 - **Backdoor cut:** if his defender is watching the ball (between him and the ball) or nobody picked him up after a slide, he sells a step toward the ball, slips behind the defender and finishes at the doorstep.
 - **Clear-out cut:** if the carrier is pressed and a teammate is in his path, that teammate runs through the front of the crease to the weak side, taking his defender (and help) with him so the carrier has room to dodge.
 - **Passing:** the carrier passes to a cutter who has made his move, has no defender within about 2.3 m and a clean lane. The pass leads the cutter.
+- **The open man:** a teammate with a clearly better shot (closer, unmarked, clear line) gets the ball first. A covered player looks all around his spot and runs to get free. Under a double team the carrier gets rid of it and backs out.
 - Screens and rolls (see Core mechanics) still run first for the nearest support player.
 
 ### Planned: play calling on the D-pad (not built)
@@ -96,10 +97,12 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 - **Shot types:** overhand is the most accurate. Sidearm is a little weaker but goes under raised sticks. A jump shot goes over sticks close by and is harder for the goalie to read, but it is less accurate and a hit in the air flattens the shooter. Between the legs only works within 9 m.
 - **Stick moves:** a face dodge beats a rushing defender for longer than a plain dash. A toe drag makes a swinging defender miss and leaves him beaten for 0.9 s. A fake chains into a dodge, with a 2.5 s limit so it cannot be spammed.
 - **Stick protection:** L2 puts the body between the ball and the checker. The counter is to circle to the stick side, which bot defenders do.
-- **Passing:** a pass travels with a short release delay so the stick animation reads. "To and through" passing is planned.
+- **Passing:** a pass travels with a short release delay so the stick animation reads. How far you squeeze R2 picks the pass: a light press is a slow, high lob where you aim (a teammate runs on to it), half way is the normal pass to the man, all the way is a zip to the man. "To and through" passing is planned.
+- **Missed checks:** a swing that finds nothing costs some of the sprint tank, so checks are picked, not spammed.
+- **Double teams:** two opponents on the carrier can take the ball: checks get it more often, the body no longer shields the stick, and driving into both can knock it loose. One defender alone changes nothing.
 - **Checks and sticks-up:** timed stick check can strip the ball (40%, 52% from the stance). Poke, lift, slaps and bump share the same odds, reach and cooldown. Sticks-up blocks high throws.
 - **Screens:** an offensive player without the ball sets a screen that slows and blocks defenders. Screener can roll to the cage.
-- **Defense (bots):** on-ball defender plays press, force or soft by carrier distance to goal; others cover the nearest uncovered attacker, slide, rotate and switch on screens; the least dangerous attacker is left open when defenders are short.
+- **Defense (bots):** on-ball defender waits 11.5 m from the cage (sometimes pressing out to 15 m, and always closing a long wind-up) and plays press, force or soft by carrier distance to goal; others cover the nearest uncovered attacker, slide, rotate and switch on screens; the least dangerous attacker is left open when defenders are short.
 - **Goalie:** fixed dominant hand (80% right). Reads the ball path (gravity, drag, bounce) with a reaction time and noise. Steps out to cut the angle and plays the pipe at sharp angles. Dominant side is easier to save than the off side. **Recovery:** a save commits his body, so a quick second shot the other way (high after low, or the opposite corner) is harder for him until he has got back up: up to about 2 seconds after a missed full lunge, well under a second after a small save. The counter for shooters is to follow the rebound and go the other way.
 
 ## Feel targets

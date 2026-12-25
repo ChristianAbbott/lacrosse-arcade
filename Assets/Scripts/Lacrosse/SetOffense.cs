@@ -103,6 +103,7 @@ namespace Crosse
         readonly List<Step> script = new List<Step>();
         readonly Dictionary<Athlete, Vector3> openSpot = new Dictionary<Athlete, Vector3>();
         readonly Dictionary<Athlete, float> openAt = new Dictionary<Athlete, float>();
+        readonly HashSet<Athlete> working = new HashSet<Athlete>(); // covered, and running to get free
         float mirror = 1f, phaseAt, stepAt, lastTick = -99f, labelUntil;
         int at, ballJob, frame = -1, runs;
         bool breakaway;
@@ -170,6 +171,7 @@ namespace Crosse
             screens.Clear();
             openSpot.Clear();
             openAt.Clear();
+            working.Clear();
             for (int j = 0; j < play.spots.Length; j++)
             {
                 men.Add(best[j] < 0 ? holder : P[best[j]]);
@@ -441,29 +443,45 @@ namespace Crosse
             if (!openAt.TryGetValue(a, out at0) || Time.time >= at0)
             {
                 openAt[a] = Time.time + 0.25f;
-                openSpot[a] = GetOpen(home, holder, phase == Phase.Run && at < script.Count && script[at].what == Do.Pass && script[at].to == j);
+                Vector3 last;
+                if (!openSpot.TryGetValue(a, out last)) last = home;
+                bool covered;
+                openSpot[a] = GetOpen(a, home, last, holder, phase == Phase.Run && at < script.Count && script[at].what == Do.Pass && script[at].to == j, out covered);
+                if (covered) working.Add(a);
+                else working.Remove(a);
             }
+            // marked: he runs to shake his man instead of strolling there
+            sprint = working.Contains(a) && Flat(a.Pos, openSpot[a]) > 1.2f;
             return openSpot[a];
         }
 
-        Vector3 GetOpen(Vector3 home, Athlete holder, bool next)
+        /// <summary>
+        /// Where to stand to be there for the man with the ball. A player who is unmarked with a clear lane barely moves; one who
+        /// is covered looks all around his spot, farther out, for room and a lane, without crowding a teammate.
+        /// </summary>
+        Vector3 GetOpen(Athlete a, Vector3 home, Vector3 last, Athlete holder, bool next, out bool covered)
         {
+            covered = false;
             if (holder == null) return home;
-            Vector3 dir = home - Cage; dir.y = 0f;
-            dir = dir.sqrMagnitude > 0.01f ? dir.normalized : -Fwd;
-            Vector3 lat = Vector3.Cross(Vector3.up, dir);
-            // the next man on the list works harder for it, and pops out farther when his man denies him
-            float reach = !next ? 1.4f : (Time.time - stepAt > 0.8f ? 3.6f : 2.4f);
-            Vector3 toBall = holder.Pos - home; toBall.y = 0f; toBall.Normalize();
+            float mine;
+            NearestDefender(home, out mine);
+            covered = mine < 2.6f || LaneRoom(holder.Pos, home) < 0.3f;
+            // the next man on the list works harder for it, and pops out farther the longer his man denies him
+            float reach = covered ? (next && Time.time - stepAt > 0.8f ? 4.2f : 3.2f) : (next ? 2.4f : 1.4f);
             Vector3 best = home;
             float bestScore = -99f;
-            for (int i = 0; i < (next ? 5 : 4); i++)
+            for (int i = 0; i < 9; i++)
             {
-                Vector3 s = home + (i == 1 ? dir * reach : (i == 2 ? lat * reach : (i == 3 ? -lat * reach : (i == 4 ? (dir + toBall).normalized * reach : Vector3.zero))));
+                Vector3 s = i == 0 ? home : home + Quaternion.AngleAxis(i * 45f, Vector3.up) * Fwd * reach;
                 s.x = Mathf.Clamp(s.x, -(LacrosseMatch.HalfWid - 2f), LacrosseMatch.HalfWid - 2f);
+                if (i > 0 && Flat(s, Cage) < 4.5f) continue; // not into the crease
                 float d;
                 NearestDefender(s, out d);
                 float score = Mathf.Min(d, 4f) * 0.5f + Mathf.Min(LaneRoom(holder.Pos, s), 2.5f) - (i == 0 ? 0f : 0.5f);
+                foreach (var mate in men)
+                    if (mate != a && Flat(mate.Pos, s) < 4f) { score -= 1f; break; }
+                if (Front(s) > 3f && Flat(s, Cage) < 11f) score += 0.4f; // open where he can shoot from
+                if (Flat(s, last) < 1.5f) score += 0.35f;                // stick with a choice so he does not dither
                 if (score > bestScore) { bestScore = score; best = s; }
             }
             return best;

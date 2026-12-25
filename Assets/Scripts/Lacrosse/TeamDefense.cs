@@ -23,7 +23,13 @@ namespace Crosse
             public Athlete man;      // who he is covering (may be null)
             public Mode mode;        // how the on-ball defender plays the carrier
             public float forceX;     // Force: the side (+1 / -1 in x) the carrier is being pushed toward
+            public float pickUp;     // on the ball: how far from the cage he goes out to meet the carrier
         }
+
+        const float PickUpAt = 11.5f;  // usually he waits here, well inside the two-point arch
+        const float PressUpAt = 15f;   // some possessions he goes out past the arch
+        const float PressUpShare = 0.7f; // aggression (-1..1) above this does that: about one possession in seven
+        const float ShellOut = 11f;    // off-ball defenders never stand farther from the cage than this
 
         /// <summary>
         /// How the man on the ball plays the carrier.
@@ -137,7 +143,7 @@ namespace Crosse
             }
 
             // roles for the ball defenders
-            Role r = new Role { onBall = true, sliding = false, man = holder, spot = hp, mode = behind ? Mode.Soft : curMode, forceX = forceX };
+            Role r = new Role { onBall = true, sliding = false, man = holder, spot = hp, mode = behind ? Mode.Soft : curMode, forceX = forceX, pickUp = aggr > PressUpShare ? PressUpAt : PickUpAt };
             roles[primary] = r;
             if (slider != null) { r.sliding = true; r.mode = Mode.Press; roles[slider] = r; } // the slide comes hard
 
@@ -205,9 +211,7 @@ namespace Crosse
                     if (!ride)
                     {
                         Vector3 fromGoal = spot - goal; fromGoal.y = 0f;
-                        float maxOut = Mathf.Max(13f, dm - 1.5f);
-                        if (dm > 14f) maxOut = 13f;
-                        if (fromGoal.magnitude > maxOut) spot = goal + fromGoal.normalized * maxOut;
+                        if (fromGoal.magnitude > ShellOut) spot = goal + fromGoal.normalized * ShellOut;
                     }
                 }
                 // his man is behind the cage: wait for him in front of it, on the side he is on, where he can also help on cutters

@@ -130,6 +130,7 @@ namespace Crosse
             checkReadyAt = Time.time + 1.0f;
             checkResolved = bait; // a bait swing plays out but can never connect (the defender bit on a fake)
             checkHit = false;
+            if (bait) MissedCheck(); // he bit on a fake: that is a miss
             if (poser != null) poser.Check(kind ?? FittingCheck());
             return true;
         }
@@ -140,7 +141,7 @@ namespace Crosse
             if (checkResolved) return;
             float t = Time.time - checkStartAt;
             if (t < 0.12f) { facing = checkDir; return; }
-            if (t > 0.28f) { checkResolved = true; return; }
+            if (t > 0.28f) { checkResolved = true; MissedCheck(); return; }
             if (!hasStick || Stunned) { checkResolved = true; return; }
 
             Athlete h = match.ball.holder;
@@ -157,6 +158,7 @@ namespace Crosse
             // hacking at a man from behind is a gamble: it can be called a slash
             if (Vector3.Dot(-to / d, h.heading) < -0.75f && !h.Spinning && Random.value < 0.15f
                 && match.CallPenalty(this, h, "SLASHING", 15f)) return;
+            if (h.Spinning) MissedCheck(); // rolled off it
             h.GetChecked(this, stance ? 0.52f : 0.40f, true); // set in the stance = a better check
         }
 
@@ -209,6 +211,7 @@ namespace Crosse
                 }
                 float edge = LacrosseMatch.HalfWid - Mathf.Abs(end.x);
                 float score = Mathf.Cos(ang * Mathf.Deg2Rad) * 1.2f + clear * 0.6f + (edge < 2f ? -1f : 0f);
+                if (DefendersNear(Pos + dir * 3f, 2.8f) >= 2) score -= 2f; // not into two of them
                 if (score > bestScore) { bestScore = score; best = dir; }
             }
             laneDir = Vector3.Lerp(laneDir, best, 1f - Mathf.Exp(-9.75f * Time.deltaTime)); // same turn rate at any frame rate or sim speed
@@ -378,6 +381,18 @@ namespace Crosse
                     }
                 }
 
+                // two of them closing in: protect possession, get the ball out and back away from the crowd
+                if (DefendersNear(Pos, 3f) >= 2)
+                {
+                    move = AwayFromCrowd(3f);
+                    Athlete bail = pendingThrow || heldFor < 0.2f || Time.time < nextDecisionAt ? null : EscapeMate();
+                    if (bail != null)
+                    {
+                        PassTo(bail);
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                }
+
                 // sidestep a defender who is lunging in
                 if (lunger != null && Time.time >= dodgeReadyAt && Random.value < 0.35f + 0.55f * match.botSkill)
                 {
@@ -403,6 +418,7 @@ namespace Crosse
                     Athlete free = setPlay && onMe < 3f ? sets.FreeInFront(this) : null;
                     bool forced = setPlay && ((!clockLow && dGoal > 6.5f && onMe < 1.9f) || (dGoal > 4f && match.shotClock > 3f && !LaneClearToCage(enemyGoal)));
                     Athlete cutter = match.offense != null ? match.offense[team].CutterOpen(this) : null;
+                    Athlete open = setPlay ? OpenMan() : null;
                     Athlete swing; // picked once: the score has a random part, so asking twice can give nobody
                     if (free != null && Vector3.Distance(free.Pos, enemyGoal) < dGoal + 2f)
                     {
@@ -417,6 +433,11 @@ namespace Crosse
                     else if (!forced && inFront && dGoal < shootDist && Mathf.Abs(Pos.x) < 9f && (patient || (dGoal < 7f && threatDist > 3.2f)))
                     {
                         AiShoot(enemyGoal);
+                        nextDecisionAt = Time.time + 0.5f;
+                    }
+                    else if (open != null)
+                    {
+                        Feed(open); // somebody has a clearly better shot than mine
                         nextDecisionAt = Time.time + 0.5f;
                     }
                     else if (cutter != null && Random.value < 0.85f && !match.PassWouldBeOverAndBack(team, Pos, cutter.Pos))
@@ -536,7 +557,7 @@ namespace Crosse
                         move = Arrive(Pos, hp - fwd * 3.8f);
                         facing = (hp - Pos).sqrMagnitude > 0.01f ? (hp - Pos).normalized : facing;
                     }
-                    else if (dh > (role.mode == TeamDefense.Mode.Soft ? 7f : 4.5f))
+                    else if (dh > (role.mode == TeamDefense.Mode.Soft ? 7f : 4.5f) && !HoldsBack(holder, role.pickUp, myGoal))
                     {
                         move = toH.normalized;                      // close the gap at full speed
                         if (move.sqrMagnitude > 0.01f) facing = move.normalized;
@@ -557,6 +578,13 @@ namespace Crosse
                             Vector3 lat = new Vector3(-gd.z, 0f, gd.x); // flips with the end being defended, so pick the sign against it
                             spot = hp + gd * 1.5f + lat * (Vector3.Dot(Pos - hp, lat) >= 0f ? 1.3f : -1.3f);
                         }
+                        // he does not chase out to the arch: he waits on the line between the carrier and the cage
+                        if (HoldsBack(holder, role.pickUp, myGoal))
+                        {
+                            Vector3 fromCage = spot - myGoal;
+                            fromCage.y = 0f;
+                            if (fromCage.magnitude > role.pickUp) spot = myGoal + fromCage.normalized * role.pickUp;
+                        }
                         move = Arrive(Pos, spot);
                         if (toH.sqrMagnitude > 0.01f)
                             facing = Vector3.RotateTowards(facing, toH.normalized, Mathf.Lerp(240f, 480f, match.botSkill) * Mathf.Deg2Rad * Time.deltaTime, 0f); // reads him, but not instantly
@@ -565,6 +593,7 @@ namespace Crosse
                         if (Time.time >= nextDecisionAt && holder.HasBall)
                         {
                             float checkP = role.mode == TeamDefense.Mode.Press ? 0.42f : (role.mode == TeamDefense.Mode.Force ? 0.26f : 0.05f);
+                            if (stamina < 0.35f) checkP *= 0.4f; // low on legs: stop hacking
                             bool lunges = role.mode != TeamDefense.Mode.Soft;
                             if (Time.time < beatenUntil) { }
                             else if (dh < 2.1f && Random.value < checkP * (0.5f + match.botSkill)) TryStickCheck(toH);
@@ -677,6 +706,11 @@ namespace Crosse
                 AiShoot(enemyGoal);
                 think = 0.5f;
             }
+            else if ((free = OpenMan()) != null)
+            {
+                Feed(free);
+                think = 0.5f;
+            }
             else if ((free = sets.FreeInFront(this)) != null)
             {
                 PassTo(free);
@@ -698,6 +732,84 @@ namespace Crosse
                 }
             }
             nextDecisionAt = Time.time + think;
+        }
+
+        // ---- finding the open man ------------------------------------------------------------------------------
+
+        const float BetterBy = 0.45f; // how much better a teammate's shot has to be before the ball goes to him
+
+        /// <summary>How good a shot this player would have from where he stands: close, unmarked and a clear line. 0 = none.</summary>
+        float ShotLook(Athlete a)
+        {
+            Vector3 cage = match.GoalPos(1 - team);
+            Vector3 to = cage - a.Pos;
+            to.y = 0f;
+            float d = to.magnitude;
+            if (Vector3.Dot(to, AttackDir) < 1.5f || d > 13f || Mathf.Abs(a.Pos.x) > 9f) return 0f;
+            float open = 4f;
+            bool blocked = false;
+            foreach (var e in match.athletes)
+            {
+                if (e.team == team || e.isGoalie || e.Out) continue;
+                open = Mathf.Min(open, Vector3.Distance(e.Pos, a.Pos));
+                if (DistToSegment(e.Pos, a.Pos, cage) < 1f) blocked = true;
+            }
+            return (13f - d) / 10f + open / 4f + (blocked ? 0f : 0.6f);
+        }
+
+        /// <summary>The teammate a pass can reach who has a clearly better shot than this player (null = nobody).</summary>
+        Athlete OpenMan()
+        {
+            if (match.offense == null) return null;
+            SetOffense sets = match.offense[team].sets;
+            Athlete best = null;
+            float bestLook = ShotLook(this) + BetterBy;
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.team != team || o.isGoalie || o.Out || !o.hasStick) continue;
+                float look = ShotLook(o);
+                if (look <= bestLook || !sets.CanFeed(this, o, 2.4f, 0.5f)) continue;
+                bestLook = look;
+                best = o;
+            }
+            return best;
+        }
+
+        // the pass that sets up a shot: fizzed in when it has some way to go
+        void Feed(Athlete mate)
+        {
+            PassTo(mate, Vector3.Distance(Pos, mate.Pos) > 9f ? Controls.PassPower.Zip : Controls.PassPower.Firm);
+        }
+
+        /// <summary>Under a double team: the safest teammate to get rid of it to.</summary>
+        Athlete EscapeMate()
+        {
+            if (match.offense == null) return BestSwingMate();
+            SetOffense sets = match.offense[team].sets;
+            Athlete best = null;
+            float bestOpen = 0f;
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.team != team || o.isGoalie || o.Out || !o.hasStick) continue;
+                if (!sets.CanFeed(this, o, 2f, 0f)) continue;
+                float open = 8f;
+                foreach (var e in match.athletes)
+                    if (e.team != team && !e.isGoalie && !e.Out) open = Mathf.Min(open, Vector3.Distance(e.Pos, o.Pos));
+                if (open > bestOpen) { bestOpen = open; best = o; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// The man on the ball holds his pick-up line. A carrier winding up a shot is closed down wherever he is, so a long
+        /// one is not free.
+        /// </summary>
+        static bool HoldsBack(Athlete carrier, float pickUp, Vector3 cage)
+        {
+            Vector3 d = carrier.Pos - cage;
+            d.y = 0f;
+            float far = d.magnitude;
+            return far > pickUp && !(carrier.charging && far < 19f);
         }
 
         /// <summary>No defender (the keeper aside) stands in the shooting lane.</summary>

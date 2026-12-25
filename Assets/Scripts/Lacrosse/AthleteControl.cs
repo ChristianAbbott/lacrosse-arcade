@@ -201,10 +201,11 @@ namespace Crosse
                     if (toGoal.sqrMagnitude > 0.01f) facing = toGoal.normalized;
                 }
 
-                if (Controls.PassPressed() && !Airborne)
+                Controls.PassPower power;
+                if (Controls.PassRequested(out power) && !Airborne)
                 {
                     CancelShot(false);
-                    PassBest(stance ? passDir : facing);
+                    PassBest(stance ? passDir : facing, power);
                 }
             }
             prevRsY = rs.y;

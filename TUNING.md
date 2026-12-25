@@ -55,6 +55,13 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 |---|---|---|---|
 | Stick check strength (normal, from stance) | `AthleteAi.cs` | `stance ? 0.52f : 0.40f` | 0.40, 0.52 (the hit angle, your build and bot skill also change the odds) |
 | Time between stick checks | `AthleteAi.cs` | `checkReadyAt = Time.time +` | 1 s |
+| Sprint tank a missed check costs | `AthleteSprint.cs` | `MissCost =` | 0.12 |
+| Double team: how close, and what it adds to a check | `AthleteCrowd.cs` | `DoubleReach =`, `DoubleStripBonus =` | 2.4 m, +0.2 |
+| Double team: losing it without a check (how close, chance a second driving in, standing) | `AthleteCrowd.cs` | `SqueezeReach =`, `SqueezeInto =` | 2 m, 0.7, 0.2 (L2 halves) |
+| How far out bot defenders meet the carrier, and how often they press past the arch | `TeamDefense.cs` | `PickUpAt =`, `PressUpShare =` | 11.5 m (15 m), 0.7 |
+| How far out off-ball defenders may stand | `TeamDefense.cs` | `ShellOut =` | 11 m |
+| R2 pass: below this is a lob, above this a zip | `Controls.cs` | `LobBelow =` | 0.55, 0.92 of the trigger |
+| How much better a teammate's shot must be for a bot to feed him | `AthleteAi.cs` | `BetterBy =` | 0.45 |
 | How soon a check can land, and when it no longer can | `DefensePoser.cs` | `ContactAt =`, `WindowEnds =` | 0.12, 0.28 s (picture only: keep the same as `ResolveStickCheck`) |
 | How fast the stick goes up and comes down | `DefensePoser.cs` | `RaiseSecs =` | 0.2, 0.24 s |
 | How fast a check blends in and out | `DefensePoser.cs` | `CheckInSecs =` | 0.09, 0.12 s |

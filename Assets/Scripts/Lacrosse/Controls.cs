@@ -8,6 +8,7 @@ namespace Crosse
     ///   Left stick / WASD   : move; also aims passes and, during a shot, the target in the goal
     ///   Right stick         : pull back = wind up, push forward = shoot (power = how long/far you pull); quick flick forward = quick stick
     ///   R2 / Square / RMB   : pass (with the ball) - call for it (without it, when a teammate has it)
+    ///                         R2 light = lob where you aim, half = normal pass, all the way = zip to the man
     ///   L2 / Ctrl           : defensive stance (two hands, back-pedal and shuffle)
     ///   R1 / Triangle / F   : stick check
     ///   L1 / V / RMB        : sticks up (block high throws)
@@ -237,12 +238,54 @@ namespace Crosse
             return k != null && k.xKey.wasPressedThisFrame;
         }
 
-        public static bool PassPressed()
+        /// <summary>How hard a pass was asked for: a light squeeze of R2 lobs it, half way is the normal pass, all the way zips it.</summary>
+        public enum PassPower { Lob, Firm, Zip }
+
+        const float TriggerOn = 0.12f, TriggerOff = 0.08f;   // a pass starts above the first, and the trigger is let go below the second
+        const float LobBelow = 0.55f, ZipAbove = 0.92f;      // how far it went picks the pass
+        const float ReadSecs = 0.18f, ReadMaxSecs = 0.3f;    // how long we watch a squeeze that has not reached the end
+
+        static float squeezeFrom = -1f, squeezePeak, squeezeLast;
+        static bool squeezeArmed;
+        static int passFrame = -1;
+
+        /// <summary>
+        /// Did the player ask for a pass this frame, and how hard? Ask every frame he has the ball. Square and right click are
+        /// always the normal pass.
+        /// </summary>
+        public static bool PassRequested(out PassPower power)
         {
+            power = PassPower.Firm;
             var g = Gamepad.current;
-            if (g != null && (g.rightTrigger.wasPressedThisFrame || g.buttonWest.wasPressedThisFrame)) return true;
             var m = Mouse.current;
-            return m != null && m.rightButton.wasPressedThisFrame;
+            bool gap = passFrame < Time.frameCount - 1; // just got the ball: a trigger already held down is not a pass
+            passFrame = Time.frameCount;
+            float v = g != null ? g.rightTrigger.ReadValue() : 0f;
+            if (gap) { squeezeFrom = -1f; squeezeArmed = false; }
+            if (v < TriggerOff && squeezeFrom < 0f) squeezeArmed = true;
+
+            if ((g != null && g.buttonWest.wasPressedThisFrame) || (m != null && m.rightButton.wasPressedThisFrame))
+            {
+                squeezeFrom = -1f;
+                return true;
+            }
+            if (squeezeFrom < 0f)
+            {
+                if (!squeezeArmed || v <= TriggerOn) return false;
+                squeezeArmed = false;
+                squeezeFrom = Time.time;
+                squeezePeak = squeezeLast = 0f;
+            }
+
+            squeezePeak = Mathf.Max(squeezePeak, v);
+            float t = Time.time - squeezeFrom;
+            bool rising = v > squeezeLast + 0.02f;
+            squeezeLast = v;
+            bool letGo = v < TriggerOff || v < squeezePeak - 0.15f;
+            if (squeezePeak < ZipAbove && !letGo && (t < ReadSecs || (rising && t < ReadMaxSecs))) return false;
+            power = squeezePeak >= ZipAbove ? PassPower.Zip : squeezePeak < LobBelow ? PassPower.Lob : PassPower.Firm;
+            squeezeFrom = -1f;
+            return true;
         }
 
         /// <summary>The same button, still down: hold to sprint.</summary>
