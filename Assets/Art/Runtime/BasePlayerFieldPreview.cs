@@ -24,6 +24,7 @@ namespace Crosse
         GameObject helmetPrefab;
         FieldPlayerLocomotion.Data locomotion;
         CarryShootV41.Library carryShoot; // null = the earlier stick studies
+        FaceoffV1 faceoff;                // null = the game's own crouch
         DefenderV1 defender;              // null = the game's own defensive poses
         float nextScan;
 
@@ -45,6 +46,7 @@ namespace Crosse
             helmetPrefab = Resources.Load<GameObject>(FieldPlayerHelmetPreview.ResourcePath);
             locomotion = FieldPlayerLocomotion.Load();
             carryShoot = CarryShootV41.Load();
+            faceoff = FaceoffV1.Load();
             if (carryShoot != null) defender = DefenderV1.Load();
             if (carryShoot == null) Debug.Log("V4.1 carries and shots unavailable; using the earlier stick motions.");
             if (model == null) Debug.Log("Base player art preview: model unavailable; keeping original players.");
@@ -98,6 +100,7 @@ namespace Crosse
                     Debug.Log("Base player art preview: could not bind " + athlete.name + "; keeping primitives.");
                     continue;
                 }
+                visual.SetFaceoff(faceoff);
                 visuals.Add(athlete, visual);
                 visual.Pose(showHelmet);
                 if (match.Loading) { nextScan = 0f; return; } // one player a frame, so the loading bar moves
@@ -342,6 +345,7 @@ namespace Crosse
             readonly GoaliePoseV1 saves;
             readonly FieldStickV3 reference;
             readonly CarryShootV41 carryShoot;
+            FaceoffMotion faceoff;
             readonly DefenderMotion defense;
             Transform fitted;
 
@@ -363,6 +367,11 @@ namespace Crosse
                     if (v41 != null && motion != null) (carryShoot = instance.AddComponent<CarryShootV41>()).library = v41;
                     if (carryShoot != null && defender != null) (defense = instance.AddComponent<DefenderMotion>()).clips = defender;
                 }
+            }
+
+            public void SetFaceoff(FaceoffV1 clips)
+            {
+                if (clips != null && motion != null && reference != null) (faceoff = Model.AddComponent<FaceoffMotion>()).clips = clips;
             }
 
             static Transform Node(Dictionary<string, Transform> nodes, string name)
@@ -524,6 +533,7 @@ namespace Crosse
                 Vector3 before = chest != null ? chest.position : Vector3.zero;
                 Quaternion beforeTurn = chest != null ? chest.rotation : Quaternion.identity;
                 motion?.Apply(athlete, carryShoot, defense);
+                if (faceoff != null) motion.ApplyFaceoff(athlete, faceoff);
                 saves?.Apply(athlete);
                 Vector3 after = chest != null ? chest.position : before;
                 Quaternion turn = chest != null ? chest.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;

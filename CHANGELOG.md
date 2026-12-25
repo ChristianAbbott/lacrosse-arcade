@@ -2,6 +2,19 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Faceoff V1 in the game (tested in Unity)
+- The two players on the draw use the authored faceoff clips: ready, down, set, clamp, scrum, winner's rake and rise, loser's recovery. They replace the old procedural lean, which is kept only for when the art files are missing.
+- They line up staggered, as the art was staged (0.756 m to the side and 1.064 m back from the ball each), so the helmets stay apart.
+- Body, hands and stick follow the faceoff stages. The clamp lands on the button press, the two heads meet edge to edge over the ball, and the scrum pushes them toward whoever is losing it. The ball sits under the winning head and leaves with the rake.
+- A bot's clamp does not show until you have pressed, so it can't be used as a cue.
+- After the draw, running takes over the legs first and then the upper body. Picking up the ball, checking or dodging takes over faster. Movement never waits for the animation.
+- While he gets up the crouch keeps facing the way he drew, and his head comes back quicker when the other helmet is near, so a quick turn does not swing one helmet through the other.
+- Both players draw right-handed, because the pair was authored that way. A lefty goes back to left when he gets up.
+- Controls, timing, violations, who wins and the ball's speed and direction off the rake are unchanged.
+- Fixed: since the last shot change the ball you see had been drawn at full size. It is back to the approved half size. The physics ball never changed.
+- Tested in Unity 6000.7: ten draw situations in each camera mode and a 400-second bot game with six faceoffs, three won by each team. No errors or warnings from the game; the one Console error is the Unity editor's own search window code, as before. Helmets stay about 0.5 m apart through the draw. When a bot rakes the ball across the other player, the helmets can still brush for about a tenth of a second as they get up.
+- New files: FaceoffMotion.cs, AthleteFaceoff.cs.
+
 ## 2026-12-25 · Defender motion V1 in the game (tested in Unity)
 - Field players without the ball use the 15 authored defense clips on defense: guard, close-out, shuffle, hip-opening drop steps, stick raise and hold, bump, poke, lift, both slaps and the trailing check. Bots use them too.
 - New defense controls: L1 alone raises the stick, and L1 with a right-stick flick throws a check. Up pokes, down lifts, left and right slap that way. One check per flick. R1 bumps, or throws the trailing check when you chase the carrier from behind. L2 can be held through all of it.

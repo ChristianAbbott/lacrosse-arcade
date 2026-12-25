@@ -251,6 +251,7 @@ namespace Crosse
 
         public void Teleport(Vector3 pos, Vector3 face)
         {
+            EndDraw();
             cc.enabled = false;
             transform.position = pos;
             cc.enabled = true;
@@ -635,12 +636,14 @@ namespace Crosse
             Quaternion twist = Quaternion.AngleAxis(-14f * cock * (handT >= 0f ? 1f : -1f), Vector3.up); // rotate the body into the throw
             Quaternion spin = Spinning ? Quaternion.AngleAxis(360f * spinSign * Mathf.Clamp01((Time.time - spinFrom) / SpinSecs), Vector3.up) : Quaternion.identity;
             Quaternion reach = Quaternion.AngleAxis(-15f * saveSide, Vector3.forward);
-            if (drawSet) lean = Quaternion.AngleAxis(34f, Vector3.right);
+            bool plainDraw = drawSet && !FaceoffArt; // the authored clips bring their own crouch
+            if (plainDraw) lean = Quaternion.AngleAxis(34f, Vector3.right);
             // shoulders: round with a face dodge, and into the defender while protecting
             Quaternion shoulders = Quaternion.AngleAxis(ProtectTurn(dt) - FaceTurn * FaceSweep * (handT >= 0f ? 1f : -1f), Vector3.up);
             facingRoot.rotation = fall * ReelTilt() * yawRot * shoulders * spin * reach * twist * lean;
-            float drop = drawSet ? 0.28f : 0.3f * Mathf.Max(0f, saveLow) - 0.1f * Mathf.Max(0f, -saveLow);
+            float drop = plainDraw ? 0.28f : 0.3f * Mathf.Max(0f, saveLow) - 0.1f * Mathf.Max(0f, -saveLow);
             facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance
+            if (draw != DrawState.Off) { TurnDraw(); PresentFaceoff(); }
             if (level > 0f) ApplyStick(); // the body has moved under a stick that is posed level
         }
     }

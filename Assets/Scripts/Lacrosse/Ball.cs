@@ -29,7 +29,7 @@ namespace Crosse
             Object.Destroy(skin.GetComponent<Collider>());
             skin.GetComponent<Renderer>().sharedMaterial = Mats.Get(Mats.BallColor, 0.5f);
             skin.transform.SetParent(parent, false);
-            skin.transform.localScale = go.transform.localScale;
+            skin.transform.localScale = go.transform.localScale * 0.5f; // the approved look: half the size of the real one
             Object.Destroy(go.GetComponent<MeshRenderer>());
             Object.Destroy(go.GetComponent<MeshFilter>());
 
@@ -97,6 +97,11 @@ namespace Crosse
         Transform skin;
         Vector3 flowOff, drawnAt;     // drawnAt = where the ball you see was last frame
         float flowAt = -9f;
+        bool shownAt;                 // the ball you see is held at a spot (under the sticks of a face-off)
+        Vector3 showSpot;
+
+        /// <summary>Draw the ball here until it is next moved or picked up. The real one stays where it is.</summary>
+        public void ShowAt(Vector3 spot) { shownAt = true; showSpot = spot; }
 
         void LateUpdate()
         {
@@ -118,6 +123,7 @@ namespace Crosse
         public void DrawSkin()
         {
             if (skin == null) return;
+            if (shownAt && holder == null) { drawnAt = showSpot; skin.SetPositionAndRotation(drawnAt, transform.rotation); return; }
             float left = holder != null ? 0f : Mathf.Clamp01(1f - (Time.time - flowAt) / FlowSecs);
             drawnAt = transform.position + flowOff * (left * left);
             skin.SetPositionAndRotation(drawnAt, transform.rotation);
@@ -162,6 +168,7 @@ namespace Crosse
         public void Pickup(Athlete a)
         {
             holder = a;
+            shownAt = false;
             intended = null;
             hitIron = false;
             bounceShot = false;
@@ -203,8 +210,9 @@ namespace Crosse
         public void MoveTo(Vector3 position)
         {
             // moved out of a stick to its release spot: the one you see starts where it was in the pocket
-            if (holder != null) { flowOff = drawnAt - position; flowAt = Time.time; } // the body's own pose can lag the pocket
+            if (holder != null || shownAt) { flowOff = drawnAt - position; flowAt = Time.time; } // the body's own pose can lag the pocket
             else flowAt = -9f;
+            shownAt = false;
             rb.interpolation = RigidbodyInterpolation.None;
             rb.position = position;
             transform.position = position;

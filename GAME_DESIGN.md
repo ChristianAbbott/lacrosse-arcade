@@ -84,6 +84,7 @@ More angles (sideline, top-down) were considered and can be added later.
   2. **Scrum, only if the clamp is close:** both mash the same button for 1.5 s; most taps wins.
   3. **Rake:** the winner points the left stick to choose where the ball goes (no input: back toward his own end).
   Bots clamp truer and mash faster on harder settings.
+  Both men line up right-handed and offset to each side, so the helmets pass each other and the stick heads meet at the ball; a lefty gets his left hand back when he gets up. Your press is his clamp. The other man's clamp shows only after yours, so it can't be copied. In a scrum the head that is ahead pushes over the ball.
 - Penalties are arcade length (15 to 20 s, releasable). At most one man in the box per team (two at 5v5 and 6v6). Real PLL times are 30 s for technicals and 1 to 3 minutes for personal fouls.
 
 ## Stick poses

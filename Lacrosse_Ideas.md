@@ -14,7 +14,7 @@ Add to this list whenever you think of something. Mark things done by moving the
 Includes new ideas and implemented prototypes that still need work.
 
 ### Field and rules
-- [~] **Competitive face-offs (rework):** (first version built 2026-12-23: clamp bar, scrum, rake; needs play-testing, wing play still to do) a basic face-off restart exists, but the two players do not yet meaningfully battle for possession. Design a responsive, skill-based contest inspired by real lacrosse (clamp, counter, rake and release, simplified for controller play), with wing players reacting to loose balls. Play-test fairness, timing and possession outcomes.
+- [~] **Competitive face-offs (rework):** (first version built 2026-12-23: clamp bar, scrum, rake; needs play-testing, wing play still to do; Faceoff V1 animations in since 2026-12-25) a basic face-off restart exists, but the two players do not yet meaningfully battle for possession. Design a responsive, skill-based contest inspired by real lacrosse (clamp, counter, rake and release, simplified for controller play), with wing players reacting to loose balls. Play-test fairness, timing and possession outcomes.
 
 ### Offense
 - [~] **Right-stick dodges and fakes:** (face, split, roll, toe drag and fake-to-dodge built 2026-12-23 on L1 + right stick, needs play-testing; bull and swim still to do) split, face, roll, bull, swim dodges, an L1 modifier, combos, fake taps, and bots that react to them.

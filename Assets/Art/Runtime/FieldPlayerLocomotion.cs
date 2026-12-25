@@ -450,6 +450,29 @@ namespace Crosse
             }
         }
 
+        // ---------------------------------------------------------------- the draw
+
+        /// <summary>Lay the face-off pose over whatever the body is doing now. Runs last, so running shows through as it lets go.</summary>
+        public void ApplyFaceoff(Athlete a, FaceoffMotion source)
+        {
+            if (!source.ReadThisFrame(out var m) || (m.body <= 0f && m.legs <= 0f) || PlayerPrefs.GetInt(Preference, 1) == 0) return;
+            Vector3 forward = Vector3.ProjectOnPlane(facing.forward, Vector3.up);
+            if (forward.sqrMagnitude < .01f) return;
+            Quaternion yaw = Quaternion.LookRotation(forward, Vector3.up);
+            yaw *= Quaternion.Euler(0f, m.turn, 0f);
+            Vector3 ground = a.Ground;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                float w = Mathf.SmoothStep(0f, 1f, i < 4 ? m.body : m.legs);
+                source.Body(m, i, side, out var p, out var q);
+                pos[i] = Vector3.Lerp(bones[i].position, ground + yaw * (bindPos[i] + p * height), w);
+                rot[i] = Quaternion.Slerp(bones[i].rotation, yaw * q * bindRot[i], w);
+            }
+            if (m.body < 1f || m.legs < 1f) { Leg(4); Leg(7); }
+            source.Head = pos[3];
+            for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
+        }
+
         /// <summary>The hips have moved: hang the thigh from them again and bend the knee so the foot stays where it was.</summary>
         void Leg(int thigh)
         {

@@ -22,6 +22,13 @@ namespace Crosse
         const float ScrumLead = 0.4f, ScrumSecs = 1.5f;
         const float RakeMin = 0.25f, RakeMax = 0.8f;    // the short minimum also soaks up leftover mashing
         const float RakeSpeed = 5.5f, RakeLift = 2.2f;
+        const float DownSecs = 0.9f;
+
+        // ---- how it looks (no effect on who wins)
+        const float Drive = 0.18f, DriveRate = 2f;      // metres the winning head pushes the other one back over the ball, and how fast
+        const float ClampRoom = 0.10f;                  // a head turned flat over the ball is wider: this much back keeps the two edge to edge
+        const float BallOnGrass = 0.1f;                 // the ball you see is half the size of the real one
+        const float RakeWait = 8f;                      // the frame of the rake he holds until the ball really goes
 
         readonly LacrosseMatch match;
         readonly Athlete[] centre = new Athlete[2];
@@ -40,6 +47,11 @@ namespace Crosse
         readonly float[] taps = new float[2];
         readonly float[] tapRate = new float[2];
         int winner;
+
+        // what is showing
+        readonly float[] clampAt = new float[2]; // when each man's stick is seen to clamp, -1 = not yet
+        float push;                              // how far the heads have been driven off centre, + = toward team 1
+        float wait;                              // the winner's rake, frame 0 to RakeWait
 
         public string Banner { get; private set; }
 
@@ -68,6 +80,7 @@ namespace Crosse
                 centre[t] = null;
                 pressed[t] = false;
                 taps[t] = 0f;
+                clampAt[t] = -1f;
                 foreach (var a in match.athletes)
                     if (a.team == t && !a.isGoalie && !a.Out) { centre[t] = a; break; }
                 if (centre[t] == null) continue;
@@ -79,9 +92,14 @@ namespace Crosse
                     centre[t].Teleport(you.homePos, you.AttackDir);
                     centre[t] = you;
                 }
-                centre[t].Teleport(new Vector3(0f, 0f, t == 0 ? -0.95f : 0.95f), centre[t].AttackDir);
-                centre[t].drawSet = true;
+                // off to each side, so the helmets pass each other and the two stick heads meet at the ball
+                float s = t == 0 ? -1f : 1f;
+                centre[t].Teleport(new Vector3(s * FaceoffV1.PairHalfLateral, 0f, s * FaceoffV1.PairHalfDepth), centre[t].AttackDir);
             }
+            for (int t = 0; t < 2; t++)
+                if (centre[t] != null) centre[t].StartDraw(centre[1 - t]);
+            push = wait = 0f;
+            Show();
             if (Human && match.controlled == null) match.SwitchTo(centre[0]); // first face-off of a match
         }
 
@@ -94,13 +112,20 @@ namespace Crosse
         /// <summary>Returns true once the ball is live.</summary>
         public bool Tick()
         {
+            bool live = Step();
+            if (!live) Show();
+            return live;
+        }
+
+        bool Step()
+        {
             float since = Time.time - stageAt;
             switch (stage)
             {
                 case Stage.Ready:
                     if (Time.time < next) return false;
                     Go(Stage.Down);
-                    next = Time.time + 0.9f;
+                    next = Time.time + DownSecs;
                     Banner = "DOWN";
                     return false;
 
@@ -166,13 +191,16 @@ namespace Crosse
         void ClampTick(float since)
         {
             float end = sweep * 2f;
+            // his clamp shows once yours is in, like his mark on the bar, so it can't be copied
             for (int t = 0; t < 2; t++)
             {
                 if (pressed[t]) continue;
                 if (IsHuman(t)) { if (Pressed() && since < end) Press(t, since); }
                 else if (since >= planAt[t]) Press(t, planAt[t]);
             }
+            for (int t = 0; t < 2; t++) if (pressed[t] && clampAt[t] < 0f && (pressed[0] || !Human)) clampAt[t] = Time.time;
             if (!(pressed[0] && pressed[1]) && since < end) return;
+            for (int t = 0; t < 2; t++) if (clampAt[t] < 0f) clampAt[t] = Time.time;
 
             for (int t = 0; t < 2; t++) if (!pressed[t]) off[t] = 1f; // never pressed
             if (Mathf.Abs(off[0] - off[1]) >= CloseCall) { Won(off[0] < off[1] ? 0 : 1); return; }
@@ -218,7 +246,7 @@ namespace Crosse
             }
             dir.y = 0f;
 
-            Release();
+            Release(true);
             Athlete w = centre[winner], l = centre[1 - winner];
             Ball ball = match.ball;
             ball.ResetTo(new Vector3(0f, 0.45f, 0f));
@@ -245,15 +273,58 @@ namespace Crosse
             foreach (var c in a.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(ball.col, c, on);
         }
 
-        void Release()
+        void Release(bool raked)
         {
             Banner = "";
-            foreach (var c in centre) if (c != null) c.drawSet = false;
+            for (int t = 0; t < 2; t++)
+            {
+                if (centre[t] == null) continue;
+                if (raked) centre[t].LeaveDraw(t == winner); else centre[t].StandFromDraw();
+            }
         }
+
+        // ---------------------------------------------------------------- what you see
+
+        /// <summary>Put both men on the clip and frame that go with the stage, and the ball under their sticks.</summary>
+        void Show()
+        {
+            float since = Time.time - stageAt, to = 0f;
+            if (stage == Stage.Rake) to = winner == 0 ? 1f : -1f;
+            else if (stage == Stage.Scrum) to = Mathf.Clamp((taps[0] - taps[1]) / 6f, -1f, 1f);
+            else if (stage == Stage.Clamp) to = (Clamped(0) ? 1f : 0f) - (Clamped(1) ? 1f : 0f);
+            push = Mathf.MoveTowards(push, to * Drive, DriveRate * Time.deltaTime);
+            if (stage == Stage.Rake && since > 0.08f) wait = RakeWait * (1f - Mathf.Exp(-(since - 0.08f) / 0.06f));
+
+            for (int t = 0; t < 2; t++)
+            {
+                if (centre[t] == null) continue;
+                var move = FaceoffV1.Move.Set;
+                float frame = since * FaceoffV1.Fps;
+                if (stage == Stage.Ready) move = FaceoffV1.Move.Ready;
+                else if (stage == Stage.Down) { move = FaceoffV1.Move.Down; frame = since / DownSecs * 54f; }
+                else if (stage == Stage.Rake && t == winner && wait > 0f) { move = FaceoffV1.Move.Win; frame = wait; }
+                else if (clampAt[t] >= 0f)
+                {
+                    move = FaceoffV1.Move.Clamp;
+                    frame = (Time.time - clampAt[t]) * FaceoffV1.Fps;
+                    if (frame >= 15f) { move = FaceoffV1.Move.Scrum; frame -= 15f; }
+                }
+                float flat = clampAt[t] < 0f ? 0f : Mathf.Clamp01((Time.time - clampAt[t]) * FaceoffV1.Fps / 5f);
+                centre[t].ShowDraw(move, frame, (t == 0 ? push : -push) - ClampRoom * flat);
+            }
+
+            // it lies between the heads, is dragged a little by the one on top, and comes up with the winner's rake
+            Vector3 at = new Vector3(0f, BallOnGrass, push * 0.2f);
+            Athlete w = stage == Stage.Rake ? centre[winner] : null;
+            if (w != null) at = Vector3.Lerp(at, w.pocket.position, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f, RakeWait, wait)));
+            match.ball.ShowAt(at);
+        }
+
+        bool Clamped(int t) { return clampAt[t] >= 0f && Time.time - clampAt[t] >= 5f / FaceoffV1.Fps; }
 
         void Violation()
         {
-            Release();
+            Release(false);
             Sfx.Play(Sfx.Whistle);
             Athlete other = centre[1];
             match.ball.ResetTo(new Vector3(0f, 0.45f, 0f));

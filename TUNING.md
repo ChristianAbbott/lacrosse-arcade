@@ -72,6 +72,15 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How far a knocked-out stick lands (stick check, big hit) | `AthleteActions.cs` | `DropStick(away, Random.Range` | 2.4 to 3.4, 4.2 to 6 m |
 | How fast the stick flies and how much it spins | `FlyingStick.cs` | `FlatSpeed =`, `SpinTurns =` | 6.5, 2 turns |
 
+## Face-off
+| What | File | Search for | Now |
+|---|---|---|---|
+| Timing of the clamp bar, close calls, scrum and rake | `FaceOff.cs` | `SweepMin =` | 0.55 to 0.75 s a trip; 0.08; 1.5 s; 5.5 m/s |
+| How far the winning stick head pushes the other back (looks only) | `FaceOff.cs` | `Drive =` | 0.18 m |
+| Gap that keeps two clamped heads edge to edge (looks only) | `FaceOff.cs` | `ClampRoom =` | 0.10 m |
+| How fast he comes out of the crouch when he runs: legs, then body (looks only) | `AthleteFaceoff.cs` | `LegsGoSecs =` | 0.14, 0.36 s |
+| Helmets this near each other as they get up: he pulls his head back quicker (looks only) | `AthleteFaceoff.cs` | `HeadsFar =` | from 1.5 m, fully at 1.25 m |
+
 ## Goalie
 | What | File | Search for | Now |
 |---|---|---|---|

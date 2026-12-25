@@ -24,6 +24,7 @@ namespace Crosse
 
         void PoseStick(float dt, float speed)
         {
+            if (PoseFaceoff(dt, speed)) { ApplyStick(); return; }
             Vector3 c, d;
             float roll = 0f, rate = 12f;
             float since = Time.time - lastReleaseAt;

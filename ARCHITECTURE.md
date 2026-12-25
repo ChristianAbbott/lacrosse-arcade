@@ -29,7 +29,9 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `GameSettings` (also `TeamSetup`) | Saved settings; team, player, build and gear colour choices |
 | `Season` | Saved five-game season and title game |
 | `Drill` | Tutorial and skills course, run on top of practice mode |
-| `FaceOff` | The face-off after each goal and at the start |
+| `FaceOff` | The face-off after each goal and at the start: stages, input, who wins, and which clip and frame each man shows |
+| `AthleteFaceoff.cs` | The rest of `Athlete`: puts the stick and hands on the Faceoff V1 pose, then lets go of it as he runs or does anything with the stick. Visual only |
+| `FaceoffMotion` | Hands the Faceoff V1 pose to the body driver (`FieldPlayerLocomotion.ApplyFaceoff`, laid over the running pose) |
 | `AthleteGoalie.cs` | The rest of `Athlete`: what a save costs the goalie (commitment, recovery, stick and foot drive) and the calls to the save art |
 | `AthleteStick.cs` | The rest of `Athlete`: stick poses, split and roll dodges, goalie save body language, penalty box |
 | `HudMarkers` | "YOU" marker and off-screen arrows |
