@@ -2,7 +2,7 @@
 
 The playtest art uses the toon player, fitted helmet, V6 field stick and Woodland Field V2. The V7 forward cycles, closed gloves and goalie additions await Unity review. Earlier animation versions remain available for comparison.
 
-## Defender motion V1 (2026-12-24, pending visual approval)
+## Defender motion V1 (2026-12-24, ready for integration and playtesting)
 
 The red defender in [the footwork drill](https://www.youtube.com/shorts/0VNIh8BzfZw) plants before changing direction and opens the hips while tracking the dodger. The [checking demonstration](https://www.youtube.com/watch?v=KCH7T5UQnM0) informed glove height, lift direction and the shorter trailing reach. Both were reviewed from Christian’s recordings. These are hand-authored poses on the V4.1 field player. The stick and both closed gloves share one shaft.
 
@@ -22,11 +22,30 @@ The red defender in [the footwork drill](https://www.youtube.com/shorts/0VNIh8Bz
 | SlapIn, SlapOut | 466–502, 503–539 | Local frame 14. Sweep from the stick side inward or from across the body outward. |
 | Trail | 540–588 | Local frame 22. Open the hips, reach from behind and reset. |
 
-### Gameplay handoff for Claude after approval
+### Approved defensive controls and integration handoff (2026-12-24)
 
-Sample only for eligible field defenders. Keep both gameplay hands and the authoritative stick target aligned with the existing pocket. Blend upper-body gestures over moving legs, using distance to drive the shuffle. Never apply the reference travel to the gameplay root. Preserve stance targeting, the defensive `sticksUp` gate, offensive screens, the R3 hand swap and existing check windows. Match Raise and Lower to the live state, including fast release. The visual contact cues are for retiming to existing events. The current single swing has no separate check selector. Leave unselected variants dormant until Christian approves the control design. Arcing passes and any change to interception reach require separate gameplay work.
+Christian approved the following design for Claude to implement. These are planned gameplay changes; the art files themselves do not change input or gameplay behavior.
 
-Review both hands in Unity at approach, reversal and check recovery. Test L1 tap, hold, movement, L2 overlap and possession changes. Confirm the live stick, block range, player speed and possession outcomes are unchanged. The preview uses a moving field to show reference travel. No Unity playtest has been run for these clips.
+| Defensive input | Action |
+| --- | --- |
+| L2 | Athletic stance and shuffle; can remain held through L1 and checks. |
+| L1 alone | Raise, hold sticks up to cover a passing lane, and lower when released. |
+| L1 + right stick up | Poke. |
+| L1 + right stick down | Lift. |
+| L1 + right stick left | Leftward slap. |
+| L1 + right stick right | Rightward slap. |
+| R1 | Bump check. |
+| Right stick without L1 | Existing look-around in both camera modes. |
+| R3 (and existing L3 equivalent) | Existing hand switch. |
+
+Implement defensive input only for an eligible field player on the defending team. Preserve all existing offensive uses of L1 (screens, dodges, bounce shots and the R3 trick shot), offensive shots, and the sprint / tap-body-check controls. Preserve face-off, goalie and menu inputs. Update the existing controller and keyboard mappings, HUD, control help and tutorial together.
+
+- **Input and camera:** one directional check per deliberate right-stick flick while L1 is held. Require a return to neutral to rearm, including when entering the modifier with the stick already deflected. A held stick must not keep throwing checks. Suppress camera turn and its accumulated turn speed/acceleration during the defensive modifier in both camera modes; release L1 to restore look-around without jumping the view. Keep left-stick movement available throughout.
+- **L1 and L2 together:** the current defensive `sticksUp` condition excludes stance. Allow the two held states to coexist. While actively checking, the check pose takes priority over the raised stick. If L1 remains held after recovery, blend back to raised; otherwise return to guard, locomotion or the new possession state. Keep stance footwork when L2 is held.
+- **Pose selection:** load one `DefenderV1` reader and sample body and stick at the same fractional 60 Hz frame. Use the existing shared authoritative stick and pocket path; synchronize the two grip targets to it. No animation root motion or independent visual stick. Blend upper-body checks on top of the live leg motion when moving. Use displacement to advance the shuffle; use the drop-step clips for hip-opening changes of direction and smoothly transition into pursuit. For a right-handed player use `SlapIn` for a sweeping left check and `SlapOut` for a sweeping right check. Swap those choices for a left-handed player. Verify the physical swing direction in both camera modes. `Trail` is a situational check from a trailing position; selection and legal contact are gameplay decisions.
+- **Transitions and contact:** all checks begin and end near guard in the source. Blend from the current raised or moving pose to the check, reaching its local contact cue when the gameplay check resolves. Map the existing check window to the clip; do not delay gameplay contact until a clip has finished. Return through a safe arm path around the helmet and jersey. Interrupt cleanly when a player gains possession, loses the stick, is stunned, is knocked down, is substituted or enters a face-off. The sampler never changes rates, colliders, scoring or possession. Retain current check eligibility, cooldown, reach and foul rules during the first integration. The approved directional variants and R1 bump require selection in gameplay; no art-side automatic hit detection. Save interception-height and arcing-pass mechanics for subsequent gameplay work.
+
+**Validation before calling the update playable:** run Unity 6000.7 with zero new Console errors and warnings. Check both grips and camera modes; right-stick look alone; L1 tap, hold, release and all four fresh flicks; L1+L2 while shuffling; R1 bump; sprint-to-check; possession changes with L1 still held; no repeated checks from a held stick. Verify both gloves, helmet clearance, hips and foot planting at gameplay speed. Regress existing offense L1 inputs and R3 hand switching. The art preview uses a moving field to show reference travel. The Blender samples and standalone sampler have been checked; no Unity playtest was performed for these clips by the art agent.
 
 ## Carries and shots V4.1 (approved, 2026-12-24)
 

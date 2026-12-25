@@ -6,6 +6,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 
 - Added 15 in-place field defender clips, an editable Blender scene, exporter and optional pose reader. Includes the defensive L1 raise, hold and recovery, shuffle and hip turns, bump, poke, lift, both slap directions and a trailing check.
 - Preview only. Gameplay, input, stick collision and the live animation drivers are unchanged. Blender and standalone sampling checks completed. Unity review pending.
+- Approved defense control plan recorded in ART_DIRECTION.md and ROADMAP.md: L1 sticks up, L1 + directional right-stick flick checks, L2 stance can overlap, R1 bump, right stick alone turns the camera. Claude will connect these to gameplay and validate in Unity.
 
 ## 2026-12-24 · Knockdowns match the new speeds (not yet run in Unity)
 - A knockdown now starts at a hit of 9.5 m/s (was 14), so a sprinting check can flatten someone; hardest hit 19 (was 24).
