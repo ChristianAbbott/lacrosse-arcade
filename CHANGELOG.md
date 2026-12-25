@@ -388,3 +388,6 @@ Newest first. Add a line for every change that affects play, code structure or a
 
 ## 2026-12-25 — ChatGPT ground-ball scoop V4 (approved art)
 - Final requested deeper bend at the hips and back, neck compensation for helmet clearance, and an outward recovery arc. Keeps the guide glove beside its own hip, the two rigid-shaft grips, and V1 contact/seated timings. Includes source, exporter, JSON and optional sampler. Claude owns gameplay integration, pickup legality, state transitions and ball synchronization. Unity import/playtesting pending. No gameplay scripts changed.
+
+## 2026-12-25 — ChatGPT natural back curvature
+- Added a restrained posture-dependent bend to existing visual-only back joints across ordinary field-player poses and the goalie jersey, fading out during the existing deep scoop arch. No animation timing, grip, limb target, equipment or gameplay changes. Offline reference-assembly compilation passed; live Unity clearance and visual review pending.

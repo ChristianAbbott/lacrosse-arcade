@@ -325,6 +325,66 @@ namespace Crosse
         internal static string BackName(int i) => "Back_" + i;
         readonly List<Vector3> backAt = new List<Vector3>(); // where they sit, in the space of Spine
 
+        // A small continuous dorsal bow in ordinary poses. Only the intermediate skinning
+        // joints move; the original spine, waist, upper chest, neck and limb targets do not.
+        internal sealed class BackShape
+        {
+            readonly Transform spine, neck, shoulders;
+            readonly Transform[] joints;
+            readonly Vector3[] rest;
+            readonly Vector3 localRight;
+
+            BackShape(Transform spine, Transform neck, Transform shoulders, Transform[] joints, Transform facing)
+            {
+                this.spine = spine; this.neck = neck; this.shoulders = shoulders; this.joints = joints;
+                rest = Array.ConvertAll(joints, t => t.localPosition);
+                localRight = shoulders.InverseTransformDirection(facing.right);
+            }
+
+            internal static BackShape Bind(Dictionary<string, Transform> nodes, Transform facing)
+            {
+                if (!nodes.TryGetValue("Spine", out var spine) || !nodes.TryGetValue("Neck", out var neck) ||
+                    !nodes.TryGetValue(Shoulders, out var shoulders)) return null;
+                var joints = new Transform[BackJoints];
+                for (int i = 0; i < joints.Length; i++)
+                    if (!nodes.TryGetValue(BackName(i + 1), out joints[i])) return null;
+                return new BackShape(spine, neck, shoulders, joints, facing);
+            }
+
+            internal void Reset()
+            {
+                for (int i = 0; i < joints.Length; i++)
+                { joints[i].localPosition = rest[i]; joints[i].localRotation = Quaternion.identity; }
+            }
+
+            internal void Apply(float scoopCurl, bool goalie)
+            {
+                Vector3 line = neck.position - spine.position;
+                float span = line.magnitude * BackTop;
+                if (span < .001f) return;
+                Vector3 axis = Vector3.ProjectOnPlane(shoulders.TransformDirection(localRight), line).normalized;
+                if (axis.sqrMagnitude < .5f) return;
+                Vector3 dorsal = -Vector3.Cross(axis, line.normalized);
+                float tilt = Vector3.Angle(line, Vector3.up);
+                float flex = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 55f, tilt));
+                // Upright posture gets just a hint of curvature. More when leaning or crouching.
+                // Fade out where the approved deeper scoop arch takes over; never double-curl it.
+                float amount = Mathf.Lerp(.025f, .085f, flex) *
+                    (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 25f, scoopCurl))) *
+                    (goalie ? .65f : 1f);
+                for (int i = 0; i < joints.Length - 1; i++)
+                {
+                    float t = (i + 1f) / joints.Length;
+                    // Smooth bow with zero displacement AND zero tangent at both ends.
+                    // Upper chest and sleeve seam stay at their authored position.
+                    float profile = 16f * t * t * (1f - t) * (1f - t);
+                    float slope = 32f * t * (1f - t) * (1f - 2f * t);
+                    joints[i].SetPositionAndRotation(joints[i].position + dorsal * (span * amount * profile),
+                        Quaternion.AngleAxis(-Mathf.Atan(amount * slope) * Mathf.Rad2Deg, axis) * joints[i].rotation);
+                }
+            }
+        }
+
         /// <summary>Shares what hangs on the one back joint out over the joints along it, by height.</summary>
         static BoneWeight[] AlongBack(Vector3[] vertices, BoneWeight[] from, Matrix4x4 toRoot, int spine, int first, Vector3 start, Vector3 line)
         {
@@ -488,7 +548,7 @@ namespace Crosse
                         ? OnShoulders(bw, spineBone, boneNames.Count - 1) : AlongBack(mesh.vertices, bw, toRoot, spineBone, boneNames.Count - 1 - BackJoints, backFrom, backLine);
                     fieldPart.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck);
                     bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck);
-                    goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, bw, true, tuck);
+                    goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, r.name.StartsWith("Jersey", StringComparison.Ordinal) ? curved : bw, true, tuck);
                 }
             }
 

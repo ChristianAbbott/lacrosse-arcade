@@ -127,6 +127,7 @@ namespace Crosse
         Transform shoulders;
         Transform[] back;    // joints from waist to neck, above Spine; null = an older model with a stiff back
         Vector3[] backRest;
+        internal float ScoopCurl { get; private set; }
 
         public void BindBack(Dictionary<string, Transform> nodes)
         {
@@ -168,6 +169,7 @@ namespace Crosse
 
         public void Reset()
         {
+            ScoopCurl = 0f;
             for (int i = 0; i < bones.Length; i++)
             {
                 bones[i].localPosition = localPos[i];
@@ -578,6 +580,7 @@ namespace Crosse
             float bend = Vector3.SignedAngle(Vector3.ProjectOnPlane(hips * Vector3.up, axis), Vector3.ProjectOnPlane(chest * Vector3.up, axis), axis);
             float much = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ArchFrom, ArchAt, bend)), curl = BackCurl * much;
             if (curl < .1f || line.sqrMagnitude < 1e-6f) return;
+            ScoopCurl = curl;
 
             rot[0] = Quaternion.AngleAxis(HipTip * much, axis) * rot[0];
             Vector3 ahead = Vector3.ProjectOnPlane(facing.forward, Vector3.up).normalized;

@@ -350,6 +350,7 @@ namespace Crosse
             ScoopMotion scoop;
             readonly DefenderMotion defense;
             Transform fitted;
+            ToonPlayerModel.BackShape backShape;
 
             Visual(Athlete a, GameObject instance, List<Renderer> old,
                 Arm la, Arm ra, Leg ll, Leg rl, FieldPlayerHelmetPreview equippedHelmet, ToonPlayerModel.Look toonLook, FieldPlayerLocomotion authoredMotion, GoaliePoseV1 goalieMotion, CarryShootV41.Library v41 = null, DefenderV1 defender = null)
@@ -495,7 +496,8 @@ namespace Crosse
                     motion?.BindBack(nodes);
                     foreach (var r in old) r.enabled = false;
                     instance.SetActive(true);
-                    return new Visual(a, instance, old, la, ra, ll, rl, null, look, motion, goalieMotion, v41, defender);
+                    return new Visual(a, instance, old, la, ra, ll, rl, null, look, motion, goalieMotion, v41, defender)
+                    { backShape = ToonPlayerModel.BackShape.Bind(nodes, facing) };
                 }
                 foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
                 {
@@ -533,6 +535,7 @@ namespace Crosse
                 if (athlete == null || Model == null) return;
                 helmet?.SetVisible(showHelmet);
                 look?.ShowHelmet(showHelmet);
+                backShape?.Reset();
                 motion?.Reset();
                 saves?.Reset();
                 float sit = athlete.isGoalie ? 22f + 10f * athlete.goalieSet : 0f;
@@ -544,6 +547,8 @@ namespace Crosse
                 if (faceoff != null) motion.ApplyFaceoff(athlete, faceoff);
                 if (scoop != null) motion.ApplyScoop(athlete, scoop);
                 saves?.Apply(athlete);
+                if (!athlete.Stunned && (athlete.isGoalie || PlayerPrefs.GetInt(FieldPlayerLocomotion.Preference, 1) != 0))
+                    backShape?.Apply(motion?.ScoopCurl ?? 0f, athlete.isGoalie);
                 Vector3 after = chest != null ? chest.position : before;
                 Quaternion turn = chest != null ? chest.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;
                 // Resolve after StickFitPreview has attached the loaded mesh. Keep the
