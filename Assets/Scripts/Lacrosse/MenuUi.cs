@@ -103,23 +103,28 @@ namespace Crosse
 
         static string OnOff(bool b) { return b ? "ON" : "OFF"; }
 
+        public static string PlayAsRow { get { return "PLAY AS:  < " + (GameSettings.Solo ? "ONE PLAYER (SOLO)" : "THE TEAM") + " >"; } }
+        public const string PlayAsNote = "Team: switch players as you like. Solo: you are one player all game, with a close camera.";
+
         public static string[] SettingsRows()
         {
             return new[] {
                 "DIFFICULTY:  < " + GameSettings.DifficultyNames[GameSettings.Difficulty] + " >",
                 "GAME LENGTH:  < " + GameSettings.LengthNames[GameSettings.Length] + " >",
-                "CAMERA:  < " + CameraRig.ModeNames[CameraRig.SavedMode] + " >",
+                LacrosseMatch.SoloNow ? "CAMERA:  SOLO (CLOSE BEHIND)" : "CAMERA:  < " + CameraRig.ModeNames[CameraRig.SavedMode] + " >",
                 "CAMERA TURN:  < " + GameSettings.TurnNames[GameSettings.TurnSpeed] + " >",
                 "INVERT CAMERA:  < " + OnOff(GameSettings.InvertCamera) + " >",
                 "SCREEN SHAKE:  < " + OnOff(GameSettings.ScreenShake) + " >",
                 "VOLUME:  < " + GameSettings.VolumeNames[GameSettings.Volume] + " >",
-                "AFTER YOU PASS:  < " + (GameSettings.StayOffBall ? "STAY OFF BALL" : "FOLLOW THE BALL") + " >",
+                LacrosseMatch.SoloNow ? "AFTER YOU PASS:  STAY OFF BALL (SOLO)" : "AFTER YOU PASS:  < " + (GameSettings.StayOffBall ? "STAY OFF BALL" : "FOLLOW THE BALL") + " >",
                 "PENALTIES:  < " + OnOff(GameSettings.Penalties) + " >",
+                "SLOW-MO REPLAYS:  < " + OnOff(GameSettings.Replays) + " >",
                 "BACK" };
         }
 
         public static void ChangeSetting(int i, int d)
         {
+            if (LacrosseMatch.SoloNow && (i == 2 || i == 7)) return; // fixed in a solo game
             if (i == 0) GameSettings.Difficulty += d;
             else if (i == 1) GameSettings.Length += d;
             else if (i == 2)
@@ -134,6 +139,7 @@ namespace Crosse
             else if (i == 6) GameSettings.Volume += d;
             else if (i == 7) GameSettings.StayOffBall = !GameSettings.StayOffBall;
             else if (i == 8) GameSettings.Penalties = !GameSettings.Penalties;
+            else if (i == 9) GameSettings.Replays = !GameSettings.Replays;
         }
 
         static readonly string[] PadControls = {

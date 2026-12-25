@@ -19,7 +19,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Ball` | Physics ball, bounce shots (manual bounce in `FixedUpdate`), pickup state |
 | `Goal` | Goal geometry and scoring trigger. Public consts `GoalHalfW`, `GoalHeight` |
 | `AimGuide` | Billboard ring in the goal plane showing the shot target |
-| `CameraRig` | Two views (`PlayerPrefs LacrosseCamMode`: 0 broadcast, 1 behind player). `ToWorld(stick)` converts stick input to world movement for the current view; `Athlete.HumanControl` uses it |
+| `CameraRig` | Two views to choose from (`PlayerPrefs LacrosseCamMode`: 0 broadcast, 1 behind player) and a close one that solo games always use (`LacrosseMatch.Solo`). `ToWorld(stick)` converts stick input to world movement for the current view; `Athlete.HumanControl` uses it |
 | `LoadingScreen` | The only place that creates a `LacrosseMatch`. Covers the screen, holds the match with `match.Loading`, waits for the art drivers (`ScanNow`, `CountReady`), fades, then calls `match.BeginPlay`. Also covers restarts (`LoadingScreen.Restart`). Optional parts in `Resources/Art/Loading`: `Background`, `Logo`, `BarTrack`, `BarFill` (images) and `Tips` (text); a missing image falls back to plain colours or text |
 | `Controls` | All input in one place: sticks, buttons, keyboard/mouse, menu and team-size actions |
 | `Mats`, `Sfx` | Cached materials; generated sound effects |
@@ -34,6 +34,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `FaceoffMotion` | Hands the Faceoff V1 pose to the body driver (`FieldPlayerLocomotion.ApplyFaceoff`, laid over the running pose) |
 | `AthleteGoalie.cs` | The rest of `Athlete`: what a save costs the goalie (commitment, recovery, stick and foot drive) and the calls to the save art |
 | `AthleteStick.cs` | The rest of `Athlete`: stick poses, split and roll dodges, goalie save body language, penalty box |
+| `Replay` | Remembers the last 5 s of visible poses (players, sticks, the ball you see). For a goal or penalty it sets the time scale to 0 and draws them over the live poses in a late `LateUpdate`, with its own camera; `ReplayRestore` puts the live poses back before any other code runs, so play never sees them. `LacrosseMatch` decides when (`replayAt`) and what follows (`AfterReplay`); `Phase.Penalty` is the moment between the whistle and the box |
 | `HudMarkers` | "YOU" marker and off-screen arrows |
 | `AthleteHits.cs` | The rest of `Athlete`: how the body takes a hit (thrown loose, or folded at the waist), and how likely a hit is to put him down |
 | `Tumble` | Shows a big hit on the player model. Runs after `BasePlayerFieldPreview` has posed the bones (order 2100), finds them by name, and blends back to the normal pose. Also leans the body into cuts and dips it on a plant. Visual only |

@@ -57,7 +57,8 @@ namespace Crosse
 
         public FaceOff(LacrosseMatch m) { match = m; }
 
-        bool Human { get { return !LacrosseMatch.Sim && centre[0] != null; } }
+        // in a solo game nobody else's draw is yours to take, so while you sit in the box the bots play it
+        bool Human { get { return !LacrosseMatch.Sim && centre[0] != null && !(LacrosseMatch.Solo && match.controlled != null && match.controlled.Out); } }
         bool IsHuman(int t) { return t == 0 && Human; }
 
         static bool Pressed()

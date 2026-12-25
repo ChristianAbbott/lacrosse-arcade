@@ -95,6 +95,8 @@ namespace Crosse
 
         const float FlowSecs = 0.12f; // how long the ball you see takes to catch up with a release
         Transform skin;
+        /// <summary>The ball you see (the real one has no renderer).</summary>
+        public Transform Skin { get { return skin; } }
         Vector3 flowOff, drawnAt;     // drawnAt = where the ball you see was last frame
         float flowAt = -9f;
         bool shownAt;                 // the ball you see is held at a spot (under the sticks of a face-off)

@@ -11,6 +11,9 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Pause after a dead ball | `LacrosseMatch.cs` | `RecoupSecs =` | 2 s |
 | How quickly a defender's feet step going sideways | `Art/Runtime/FieldPlayerLocomotion.cs` | `DefendSideStepQuick =` | 1.3 |
 | Two-point arch distance | `LacrosseMatch.cs` | `ArchR =` | 13.5 m |
+| Replay speed before the shot, in flight, and at the shot, goal or foul | `Replay.cs` | `LeadSpeed =` | 0.75, 0.45, 0.25 of real time |
+| How much a replay shows before and after a goal, a foul | `Replay.cs` | `GoalLead =`, `FoulLead =` | 1 and 0.3 s, 1.1 and 0.6 s |
+| Moment before the replay after a foul, a goal | `LacrosseMatch.cs` | `FoulPause =` | 0.7, 1.1 s |
 | Game lengths in Settings | `GameSettings.cs` | `Lengths =` | 90, 150, 240 s |
 | Bot skill for Rookie, Pro, All-Star | `GameSettings.cs` | `BotSkills =` | 0.35, 0.6, 0.85 |
 
@@ -21,6 +24,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Shuffle speed (back, side, forward) | `Athlete.cs` | `speed = fd <` | 5.0, 5.9, 7.8 |
 | How fast you turn (standing, at full speed) | `Athlete.cs` | `turnRate = Mathf.Lerp` | 520, 210 degrees per second |
 | Time between dashes | `AthleteActions.cs` | `dashReadyAt = Time.time + 1.5f` | 1.5 s |
+| Solo camera: how far back, how high, how far ahead it looks | `CameraRig.cs` | `BehindPlayer(5.6f` | 5.6, 3.2, 6 m (behind-player view: 8.5, 5.4, 7) |
 | Camera turn speeds in Settings | `GameSettings.cs` | `TurnRates =` | 90, 150, 220 |
 
 ## Shooting

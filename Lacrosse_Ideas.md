@@ -62,7 +62,7 @@ Includes new ideas and implemented prototypes that still need work.
 - [ ] **Cinematic pregame introductions:** quick, skippable player/team introductions and stadium camera shots.
 
 ### Presentation (suggested 2026-12-17)
-- [ ] Goal replays, announcer and crowd reactions to chances, a box score after the game, goal celebrations.
+- [ ] ~~Goal replays~~ (built, see Slow-mo replays), announcer and crowd reactions to chances, a box score after the game, goal celebrations.
 - [ ] More camera angles (sideline, top-down), and framing the offense better in the behind-player view.
 
 ### Art briefs for ChatGPT (graphics)
@@ -70,7 +70,9 @@ Includes new ideas and implemented prototypes that still need work.
 
 ### Modes and tools
 - [ ] **Bot-vs-bot simulation mode** (top tool): both teams are bots; plays full games without a human, can run faster than real time, and logs stats to the Console and a file: goals per game, shots, shot quality (distance, open or covered), saves, turnovers, how often each play (V-cut, backdoor, clear-out) ran and led to a shot, possession lengths, shot-clock violations. Optional debug overlay for spots, lanes and defense roles. Used to tune the offense and defense between play sessions.
-- [ ] **Instant replays:** replay goals and standout plays from useful camera angles.
+- [~] ~~**Solo or team:** play as one locked player with a closer pro-style camera, or the team as before.~~ (built 2026-12-25, needs play-testing)
+- [~] ~~**Slow-mo replays:** goals and penalties replayed in slow motion in the dead time before play restarts, optional.~~ (built 2026-12-25, needs play-testing)
+- [ ] **More instant replays:** standout plays (saves, big hits, steals) and more camera angles.
 - [ ] **Automatic gameplay screenshots:** capture real Unity gameplay from broadcast and behind-player cameras for sharing and progress comparisons; keep separate from Blender renders and concept art.
 - [ ] **Shareable browser-based game demo:** evaluate a Unity WebGL build with controller and keyboard support, suitable performance and a simple shareable link for friends.
 - [ ] **Practice mode dummies:** a dummy defender and teammate in the practice field, so passes and dodges can be practiced too.
