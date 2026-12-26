@@ -141,7 +141,8 @@ namespace Crosse
                 tri.Add(k+1);tri.Add(k+n+1);tri.Add(k+n+2);
             }
             var m=new Mesh{name="Rolling meadow"};ownedMeshes.Add(m);m.vertices=v;m.colors32=colors;m.triangles=tri.ToArray();m.RecalculateNormals();m.RecalculateBounds();
-            ApprovedArtMesh.Place("Rolling meadow (visual only)",visuals.transform,m,mat);
+            var meadow=ApprovedArtMesh.Place("Rolling meadow (visual only)",visuals.transform,m,mat);
+            meadow.GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off; // shading itself drew a faint circle round the camera (see FieldBuilder)
         }
         static float Range(System.Random r,float lo,float hi)=>lo+(hi-lo)*(float)r.NextDouble();
         void BuildTrees(float hw,float hl,System.Random r,Material mat)

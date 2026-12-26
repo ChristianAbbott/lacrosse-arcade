@@ -224,7 +224,8 @@ namespace Crosse
             CarryShootV41.Mix mix = default;
             bool layered = carryShoot != null && carryShoot.ReadThisFrame(out mix) && (mix.shot > .001f || mix.carryBody > .001f);
             // a running shot keeps the distance-driven stride, turned to the way he is really going
-            float warp = layered ? mix.shot * (1f - mix.plant) : 0f;
+            // (and so does a carrier who has turned his chest away from a check)
+            float warp = Mathf.Max(layered ? mix.shot * (1f - mix.plant) : 0f, a.GuardTurn);
             DefenderMotion.Mix def = default;
             bool defending = defender != null && defender.ReadThisFrame(out def) && def.body > .001f;
             // a defender keeps his chest on his man too: past the pace of his own short steps the hips open and the legs run

@@ -156,6 +156,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Length of his running steps while bent low for a scoop (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `StepLength =` | 0.6 of a full stride |
 | Wait after a missed scoop | `AthleteScoop.cs` | `ScoopAgain =` | 0.2 s |
 | How often a scoop is bobbled, and how hard the ball is pushed on | `AthleteScoop.cs` | `BobbleChance =`, `BobblePush =` | 0.08, 4 m/s |
+| How far the chest turns away from a check or a defender in his face (L2: all the way) | `AthleteMoves.cs` | `GuardTurnMax =`, `ProtectTurnMax =` | 34, 75 degrees |
 | How long after a dodge a shot comes straight off it | `AthleteMoves.cs` | `DodgeShotSecs =` | 0.9 s |
 | How far off the line to the cage a dodge may go | `AthleteMoves.cs` | `CageAngle =` | 65 degrees |
 | Dodge burst speed (split and face; roll) | `Athlete.cs` | `float ds = Spinning` | 9.5; 8 m/s |

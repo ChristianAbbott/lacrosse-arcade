@@ -88,9 +88,8 @@ namespace Crosse
             bool throwing = !busy && !ownShot && pendingThrow && pKind == Ball.ThrowKind.Shot;
             // L1 is still down after a bounce shot: finish the swing before the stick goes up
             bool following = !busy && !defenseOn && !stance && (!sticksUp || Time.time - v41ReleaseAt < LookAfterShot) && FollowingShot;
-            // the L2 shuffle with the ball keeps the normal cradle, with or without a defender on him
-            bool cradling = HasBall && !DragShowing && !FaceDodging && !Spinning
-                            && (stance || Time.time >= pressuredUntil) && Time.time - pickupTime >= 0.18f;
+            // a defender on him does not change the cradle: he turns his chest away from him instead (ProtectTurn)
+            bool cradling = HasBall && !DragShowing && !FaceDodging && !Spinning && Time.time - pickupTime >= 0.18f;
             // without the ball: a sprint takes one hand off the stick, like a carrier's does. On offense any other run is two
             // hands with the stick up by the helmet, ready for a pass (one on its way to him has its own pose)
             bool empty = !HasBall && !sticksUp && !defenseOn && !screening && !Airborne && !PassComingToMe() && Time.time - lastReleaseAt >= AfterThrow;

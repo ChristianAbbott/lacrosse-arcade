@@ -133,6 +133,15 @@ namespace Crosse
             Line(root, -0.6f, -0.6f, 0.6f, 0.6f, lw);
             Line(root, -0.6f, 0.6f, 0.6f, -0.6f, lw);
 
+            // Flat ground has nothing to throw a shadow on but itself. When it did, the grass was half shaded, more or less so
+            // depending on how fine the shadows are there, and that changes at a set distance from the camera: a huge faint
+            // circle that followed your player.
+            foreach (Transform child in root)
+            {
+                var flat = child.GetComponent<Renderer>();
+                if (flat != null && flat.bounds.max.y < 0.1f) flat.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
             // goals: team 0 defends the -Z goal, team 1 defends the +Z goal
             BuildGoal(root, match, 0, -1);
             BuildGoal(root, match, 1, 1);

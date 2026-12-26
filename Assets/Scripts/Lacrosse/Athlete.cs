@@ -407,7 +407,15 @@ namespace Crosse
         // ---------------------------------------------------------------- stick hand
 
         /// <summary>World direction of the side the stick (and ball) is on.</summary>
-        public Vector3 StickSide { get { return facingRoot.right * (rightHanded ? 1f : -1f); } }
+        public Vector3 StickSide
+        {
+            get
+            {
+                Vector3 side = facingRoot.right * (rightHanded ? 1f : -1f);
+                // the small turn away from pressure is only for show: which checks his body covers does not change with it
+                return Protecting || protectYaw == 0f ? side : Quaternion.AngleAxis(-protectYaw, Vector3.up) * side;
+            }
+        }
 
         public void SwitchHand()
         {

@@ -18,6 +18,8 @@ namespace Crosse
         const float AirSecs = 0.6f, JumpShootBy = 0.3f, JumpRelease = 0.46f, JumpHeight = 0.7f;
         const float TrickRange = 9f, TrickAimSecs = 0.28f;
         const float ProtectTurnMax = 75f, ProtectTurnRate = 240f; // shoulder defend: how far and how fast the body turns
+        const float GuardTurnMax = 34f, GuardBackRate = 130f;    // carrying with a defender on him: a smaller turn, and how fast it comes back
+        const float GuardHold = 0.3f, GuardReach = 2.6f;         // s it stays after the danger, and how near a swinging stick counts (m)
         const float FaceTurn = 30f;         // shoulders turn with a face dodge, degrees
         const float ProtectCover = 0.25f;   // how far round toward the stick side the body covers (-0.3 normally)
 
@@ -75,18 +77,33 @@ namespace Crosse
 
         // ---------------------------------------------------------------- how the moves look
 
-        float protectYaw; // extra body turn while protecting, degrees
+        float protectYaw; // extra body turn while protecting or guarding, degrees
+        float guardUntil;
+
+        /// <summary>How much his chest is turned off the way he runs to keep the stick from a defender, 0 to 1. The legs keep
+        /// running where he is going.</summary>
+        public float GuardTurn { get { return stance ? 0f : Mathf.Clamp01(Mathf.Abs(protectYaw) / 20f); } }
+
+        /// <summary>Carrying the ball with a defender in his face, or with a check on its way in or just landed.</summary>
+        bool Guarding(Athlete nearest, float distance)
+        {
+            if (!HasBall || isGoalie || Stunned || shotPhase != ShotPhase.None || pendingThrow || Spinning || FaceDodging || DragShowing) return false;
+            if (Time.time < pressuredUntil || nearest != null && nearest.Swinging && distance < GuardReach) guardUntil = Time.time + GuardHold;
+            return Time.time < guardUntil;
+        }
 
         /// <summary>
-        /// Shoulder defend: turn the off-stick shoulder into the nearest defender so the stick is on the far side.
-        /// The turn is capped and takes a moment, so a defender who gets round behind it can still reach the stick.
+        /// Shoulder defend: turn the off-stick shoulder into the nearest defender so the stick is on the far side, all the way
+        /// while protecting (L2) and a little whenever he is pressured or checked. The arms stay in the cradle and go round with
+        /// the chest. The turn is capped and takes a moment, so a defender who gets round behind it can still reach the stick.
         /// </summary>
         float ProtectTurn(float dt)
         {
             float want = 0f;
-            if (Protecting)
+            if (HasBall && !isGoalie)
             {
                 Vector3 toD = Vector3.zero;
+                Athlete nearest = null;
                 float best = 4.5f;
                 foreach (var o in match.athletes)
                 {
@@ -94,19 +111,23 @@ namespace Crosse
                     Vector3 to = o.Pos - Pos;
                     to.y = 0f;
                     float d = to.magnitude;
-                    if (d < best && d > 0.01f) { best = d; toD = to / d; }
+                    if (d < best && d > 0.01f) { best = d; toD = to / d; nearest = o; }
                 }
-                if (toD != Vector3.zero)
+                float most = Protecting ? ProtectTurnMax : Guarding(nearest, best) ? GuardTurnMax : 0f;
+                if (nearest != null && most > 0f)
                 {
                     Vector3 right = -toD * (rightHanded ? 1f : -1f);
                     Vector3 fwd = Vector3.Cross(right, Vector3.up);
-                    want = Mathf.Clamp(Vector3.SignedAngle(yawRot * Vector3.forward, fwd, Vector3.up), -ProtectTurnMax, ProtectTurnMax);
+                    float angle = Vector3.SignedAngle(yawRot * Vector3.forward, fwd, Vector3.up);
+                    // a man right on the stick side: either way round is as good, so stay with the one he has begun
+                    if (Mathf.Abs(angle) > 130f && Mathf.Abs(protectYaw) > 1f) angle = Mathf.Abs(angle) * Mathf.Sign(protectYaw);
+                    want = Mathf.Clamp(angle, -most, most);
                 }
             }
-            protectYaw = Mathf.MoveTowards(protectYaw, want, ProtectTurnRate * dt);
+            bool easing = !Protecting && Mathf.Abs(want) < Mathf.Abs(protectYaw);
+            protectYaw = Mathf.MoveTowards(protectYaw, want, (easing ? GuardBackRate : ProtectTurnRate) * dt);
             return protectYaw;
         }
-
         /// <summary>Toe drag: out in front, low, dragged back and out to the side, then pulled up into the cradle.</summary>
         void ToeDragPose(Vector3 cradleC, Vector3 cradleD, out Vector3 c, out Vector3 d)
         {
