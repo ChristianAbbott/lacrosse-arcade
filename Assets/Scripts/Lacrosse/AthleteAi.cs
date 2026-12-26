@@ -1194,8 +1194,10 @@ namespace Crosse
                 {
                     // a keeper needs a moment to read the shot, and never reads it perfectly. Bounce shots take longer to read.
                     float bounceExtra = (b.bounceShot ? BounceReadExtra : 0f) + b.readDelay;
-                    goalieReactAt = Time.time + Random.Range(0.19f, 0.39f) + bounceExtra;
+                    goalieReactAt = Time.time + Random.Range(ReadSoonest, ReadLatest) + bounceExtra;
                     goalieDropAt = Time.time + Random.Range(BounceDropSoonest, BounceDropLatest) + b.readDelay;
+                    goalieStepAt = Time.time + Random.Range(StepSoonest, StepLatest) + b.readDelay;
+                    goalieStepShare = Random.Range(StepLeast, 1f);
                     float sk = 1f - match.botSkill;
                     goalieNoise = Random.Range(-1f, 1f) * (0.35f + sk * 0.7f);
                     goalieNoiseStickX = Random.Range(-1f, 1f) * (0.2f + sk * 0.45f);
@@ -1204,6 +1206,7 @@ namespace Crosse
                 if (Time.time < goalieReactAt)
                 {
                     if (b.bounceShot && Time.time >= goalieDropAt) DropForBounce(b, gc, inward);
+                    else if (!b.bounceShot && Time.time >= goalieStepAt) StepToShot(b, gc, inward);
                 }
                 else
                 {
@@ -1218,7 +1221,7 @@ namespace Crosse
                         float sgnH = rightHanded ? 1f : -1f;
                         float lateral = Vector3.Dot(cross - Pos, facingRoot.right) * sgnH; // + = stick side
                         bool dom = lateral > 0f;
-                        float nx = goalieNoiseStickX * (dom ? 0.55f : 1.4f);
+                        float nx = goalieNoiseStickX * (dom ? StickSideMiss : OffSideMiss);
                         float ny = goalieNoiseStickY * (cross.y > 1.9f ? 1.3f : 1f);
                         Vector3 want = cross + facingRoot.right * nx + Vector3.up * ny;
                         Vector3 loc = facingRoot.InverseTransformPoint(want);

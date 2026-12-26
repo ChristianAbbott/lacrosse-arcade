@@ -9,7 +9,7 @@ namespace Crosse
     [DisallowMultipleComponent]
     public sealed class GoalieSaveV1 : MonoBehaviour
     {
-        public enum Save { Low, FiveHole, Bounce, Rise, HighStick, HighOff, HipStick, HipOff }
+        public enum Save { Low, FiveHole, Bounce, Rise, HighStick, HighOff, HipStick, HipOff, LowOff }
         public enum Result { Catch, Deflection, Miss }
         public const string Preference = "LacrosseGoalieSavesV1";
         internal Save kind;
@@ -54,7 +54,7 @@ namespace Crosse
         // -1 means goalie's physical left, +1 right. For five-hole, choose closing leg.
         public void Begin(Save save, int direction, float secondsToContact, float commitment = 1f)
         {
-            if (!Available || (uint)save > (uint)Save.HipOff || float.IsNaN(secondsToContact) ||
+            if (!Available || (uint)save > (uint)Save.LowOff || float.IsNaN(secondsToContact) ||
                 float.IsInfinity(secondsToContact) || float.IsNaN(commitment)) return;
             float low = LowLoad, step = LateralLoad;
             side = direction < 0 ? -1 : 1;
@@ -88,17 +88,18 @@ namespace Crosse
             "Thigh_L", "Shin_L", "Foot_L", "Thigh_R", "Shin_R", "Foot_R" };
         [Serializable] sealed class Library { public int version; public string[] bones; public Clip[] clips; }
         [Serializable] sealed class Clip { public int contact; public float[] values; }
-        static Library library, highHip;
+        static Library library, highHip, lowOff;
 
         static bool Load()
         {
             if (library != null) return true;
-            if (!Read("Art/GoalieSavesV1", out library)) return false;
-            Read("Art/HighHip", out highHip);
+            if (!Read("Art/GoalieSavesV1", 4, out library)) return false;
+            Read("Art/HighHip", 4, out highHip);
+            Read("Art/GoalieLowOff", 1, out lowOff);
             return true;
         }
 
-        static bool Read(string path, out Library data)
+        static bool Read(string path, int clips, out Library data)
         {
             data = null;
             var asset = Resources.Load<TextAsset>(path);
@@ -107,7 +108,7 @@ namespace Crosse
             try { d = JsonUtility.FromJson<Library>(asset.text); }
             catch (ArgumentException) { return false; }
             if (d == null || d.version != 1 || d.bones == null || d.bones.Length != N ||
-                d.clips == null || d.clips.Length != 4) return false;
+                d.clips == null || d.clips.Length != clips) return false;
             for (int i = 0; i < N; i++) if (d.bones[i] != Names[i]) return false;
             foreach (var c in d.clips)
             {
@@ -166,8 +167,9 @@ namespace Crosse
             Quaternion yaw = Quaternion.LookRotation(forward), inv = Quaternion.Inverse(yaw);
             Vector3 origin = a.transform.position;
             int index = (int)s.kind;
-            if (index >= 4 && highHip == null) { applied = false; serial = -1; return; }
-            var c = index < 4 ? library.clips[index] : highHip.clips[index - 4];
+            var set = index < 4 ? library : index < 8 ? highHip : lowOff;
+            if (set == null) { applied = false; serial = -1; return; }
+            var c = set.clips[index % 4];
             float hit = s.SinceHit;
             float frame = hit < 0 ? c.contact * Mathf.Clamp01((s.Age - s.delay) / (s.duration - s.delay))
                 : c.contact + 50f * s.Tail(hit);
@@ -177,7 +179,7 @@ namespace Crosse
             float mix = Mathf.SmoothStep(0, 1, (s.Age - s.delay) / s.blend);
             float weight = s.depth * Mathf.SmoothStep(0, 1, (Last - frame) / 13f);
             // Right-handed source moves to physical right (+X) on off-stick saves.
-            bool sourcePositive = s.kind == GoalieSaveV1.Save.HighOff || s.kind == GoalieSaveV1.Save.HipOff;
+            bool sourcePositive = s.kind == GoalieSaveV1.Save.HighOff || s.kind == GoalieSaveV1.Save.HipOff || s.kind == GoalieSaveV1.Save.LowOff;
             bool reflect = (s.side > 0) != sourcePositive;
             bool mirror = reflect != flipped;
             for (int i = 0; i < N; i++)

@@ -5,6 +5,13 @@ Newest first. Add a line for every change that affects play, code structure or a
 ## 2026-12-25 · Athletic Motion V1 (field players)
 - Added weight transfer, torso counter-rotation, restrained helmet follow-through, contextual head turns and elbow clearance to V7 field players. The live grip and foot targets, contact timing, goalie rig and gameplay scripts are unchanged. See ART_DIRECTION.md for the comparison toggle and Unity checks. Offline checks only, Unity playtest pending.
 
+## 2026-12-25 · Goalie saves: low and off-stick side (from the online playtest)
+- New save: low on the off-stick side. He steps out, drops his hips and folds over the ball with the stick head on the grass. It used to share the stick-side clip.
+- He steps toward every shot 0.07 to 0.16 s after it is let go, with the stick on its way, and corrects when he has read it (0.19 to 0.39 s, as before). Until now most shots from 8 to 9 m were past him before he moved at all. Bounce shots are read as before.
+- The stick drops faster than it moves any other way (`DropDrive`).
+- After a low catch he keeps the ball down for a moment, and he brings the stick back in front of his mask, not through it.
+- Tested in Unity with 924 shots from 8 to 9 m at 24 and 29 m/s, aimed all over the goal. Saves at the wide off side with a left-handed keeper: low 11% to 33%, hip high 14% to 42%. The whole grid: 55% to 72%. Not yet played in a match.
+
 ## 2026-12-25 · Keyboard and mouse, jump shot button, online replays
 - Keyboard and mouse: your player now faces the way he runs instead of the mouse pointer, and the move keys swing smoothly between directions.
 - Mouse shooting: point at the cage, hold left click and let go. The shot goes where the pointer is (just inside the pipes at most) and W A S D keeps moving you.

@@ -24,6 +24,13 @@ namespace Crosse
         const float FootingCost = 0.5f;         // foot acceleration lost when pushing back off a full lunge
         const float GuardReturn = 4f, StickReach = 13f; // stick speed back to the guard, and to a shot (m/s)
 
+        const float ReadSoonest = 0.19f, ReadLatest = 0.39f; // seconds after a shot is let go before he has read where it goes, picked per shot
+        const float StepSoonest = 0.07f, StepLatest = 0.16f; // ...but he steps toward it, stick on its way, this soon
+        const float StepLow = 0.95f, StepHigh = 0.5f; // the most of the way the stick goes before he has read it: for a shot at his feet, and for one over his shoulder
+        const float StepLeast = 0.62f;          // ...the least, as a share of that, picked per shot
+        const float StepStick = 0.85f;          // ...and this share of it on the stick side, where it has less far to go
+        const float StickSideMiss = 0.55f, OffSideMiss = 1.4f; // how far off his read is: tight on the stick side, loose across the body
+        const float DropDrive = 1.8f;           // stick speed on the way down to a low shot, against any other way
         const float BounceDropSoonest = 0.22f, BounceDropLatest = 0.26f; // seconds after a bounce shot is let go before the stick starts down to the grass, picked per shot
         const float BounceReadExtra = 0.12f;    // extra seconds before he reads which side it comes up on
 
@@ -31,6 +38,7 @@ namespace Crosse
         const float LowSaveHeight = 0.75f, HighSaveHeight = 1.45f, FiveHoleHeight = 1.1f;
 
         const float ReachIn = 0.05f, ReachOut = 0.02f;  // s: the stick gathers speed, and slows into the spot, over about this long
+        const float MaskClear = 0.4f;           // m: how far out in front the stick comes back from the off side
         const float CatchReach = 0.16f;         // s: after a catch the stick goes on to meet the ball this long, then gives
         const float StandEase = 0.16f;          // s: how softly his spot in the goal moves with the ball
         const float PipeFrom = 54f, PipeFull = 68f; // degrees off the middle: from playing the angle to hugging the pipe
@@ -108,6 +116,7 @@ namespace Crosse
         Vector3 gOff;                           // the pocket's reach away from the guard
         Vector3 gHands = GuardHands;            // where his hands hold the stick
         float gSwing, gTilt;                    // the shaft: degrees round from straight up (+ = down the stick side), and tipped forward
+        float gClear;                           // how far the stick is held out in front on its way back
         float gSpeed;                           // how fast the pocket is going (m/s)
         Vector3 catchSpot;                      // where the ball was when he caught it
         Vector3 standAt, standVel; bool standSet; // his spot in the goal, eased
@@ -142,10 +151,12 @@ namespace Crosse
                 want = Mirror(pocketAt - guardPocket, sgn);
                 AimStick(pocketAt, spot.y, out hands, out swing, out tilt);
             }
+            bool smother = meeting && catchSpot.y < LowSaveHeight; // a low one he keeps down on the grass for a moment
+            if (smother) want = gOff;
             float before = (want - gOff).magnitude;
             ReachStick(want, dt);
             // hands and swing cover the same share of their way as the pocket does, so all of it arrives together
-            float share = before > 0.001f ? 1f - (want - gOff).magnitude / before : 1f - Mathf.Exp(-14f * dt);
+            float share = before > 0.001f ? 1f - (want - gOff).magnitude / before : smother ? 0f : 1f - Mathf.Exp(-14f * dt);
             gHands = Vector3.Lerp(gHands, hands, share);
             gSwing = Mathf.Lerp(gSwing, swing, share);
             gTilt = Mathf.Lerp(gTilt, tilt, share);
@@ -154,7 +165,10 @@ namespace Crosse
             // the face stays turned to the shooter all the way round
             Quaternion rot = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.forward, d), d) * RigUpright;
             stickRig.localRotation = rot;
-            stickRig.localPosition = Mirror(gHands, sgn) - rot * Vector3.Scale(stickRig.localScale, RigCentre);
+            // coming back across from the off side he carries the head round in front of his mask, not through it
+            float across = goalieStickActive || meeting ? 0f : Mathf.Clamp01(-gOff.x * sgn / 0.5f);
+            gClear = Mathf.MoveTowards(gClear, MaskClear * across, 3f * dt);
+            stickRig.localPosition = (Mirror(gHands, sgn) + Vector3.forward * gClear) - rot * Vector3.Scale(stickRig.localScale, RigCentre);
             SyncStick();
         }
 
@@ -191,12 +205,12 @@ namespace Crosse
                 float up = Mathf.Max(0f, way.y), back = Mathf.Max(0f, -way.x * sideDriveFrom);
                 // the mean over the step, so the frame rate does not change how far he gets
                 float lost = up * (1f - 0.5f * (rise + riseDrive)) + back * (1f - 0.5f * (side + sideDrive));
-                speed = StickReach * Mathf.Clamp(1f - lost, 0.15f, 1f);
+                speed = StickReach * Mathf.Clamp(1f - lost, 0.15f, 1f) * Mathf.Lerp(1f, DropDrive, -way.y);
             }
             else speed = GuardReturn * (1f - 0.65f * Mathf.Max(lowSave.Now, Mathf.Abs(sideSave.Now))); // the stick comes up with the body
             // gather speed and slow into the spot instead of starting and stopping dead
             float left = (wantOff - gOff).magnitude, before = gSpeed;
-            gSpeed = Mathf.Min(speed, gSpeed + StickReach / ReachIn * dt);
+            gSpeed = Mathf.Min(speed, gSpeed + Mathf.Max(speed, StickReach) / ReachIn * dt);
             float step = Mathf.Min(0.5f * (Mathf.Min(before, gSpeed) + gSpeed) * dt, left * (1f - Mathf.Exp(-dt / (goalieStickActive ? ReachOut : 0.12f))));
             gSpeed = step / dt;
             gOff = Vector3.MoveTowards(gOff, wantOff, step);
@@ -229,7 +243,7 @@ namespace Crosse
 
         // ---------------------------------------------------------------- one save, start to finish
 
-        float goalieDropAt;
+        float goalieDropAt, goalieStepAt, goalieStepShare;
 
         /// <summary>A bounce shot is on its way: the stick goes down to the grass at once, before he has read where the ball comes up.</summary>
         void DropForBounce(Ball b, Vector3 gc, Vector3 inward)
@@ -243,6 +257,26 @@ namespace Crosse
             Vector3 cross; float tc;
             if (b.lastKind == Ball.ThrowKind.Shot && b.lastThrower != null && b.lastThrower.team != team && GoalieForecast(b, gc, inward, out cross, out tc))
                 CommitToSave(b, cross, tc);
+        }
+
+        /// <summary>A shot is on its way: he steps to its side at once and starts the stick toward it, before he has read the exact spot.</summary>
+        void StepToShot(Ball b, Vector3 gc, Vector3 inward)
+        {
+            if (b.lastKind != Ball.ThrowKind.Shot || b.lastThrower == null || b.lastThrower.team == team) return;
+            Vector3 cross; float tc;
+            if (!GoalieForecast(b, gc, inward, out cross, out tc)) return;
+            Vector3 guard = GuardHands + Vector3.up * (0.1f * goalieSet + HandsToPocket);
+            Vector3 from = Pos + yawRot * Mirror(guard, rightHanded ? 1f : -1f); // level, without his lean, or the lean would feed itself
+            float share = Mathf.Lerp(StepHigh, StepLow, Mathf.InverseLerp(HighSaveHeight + 0.2f, LowSaveHeight, cross.y));
+            Vector3 right = yawRot * Vector3.right;
+            bool dom = Vector3.Dot(cross - Pos, right) > 0f == rightHanded;
+            share *= dom ? goalieStepShare * StepStick : goalieStepShare;
+            Vector3 guess = cross + right * (goalieNoiseStickX * (dom ? StickSideMiss : OffSideMiss)) + Vector3.up * goalieNoiseStickY;
+            guess.y = Mathf.Max(guess.y, 0.2f);
+            goalieStickTarget = Vector3.Lerp(from, guess, share);
+            goalieStickActive = true;
+            if (driveThrow != b.throwId) StartDrive(b.throwId);
+            CommitToSave(b, cross, tc);
         }
 
         /// <summary>The keeper has read this shot and goes for it. Called every frame of the save; the art is told once per shot.</summary>
@@ -262,7 +296,7 @@ namespace Crosse
             bool skips = b.bounceShot && !b.hasBounced;
             if (skips) saveArt.Begin(GoalieSaveV1.Save.Bounce, side, secsToBall, stretch);
             else if (rel.y < FiveHoleHeight && across < 0.3f) saveArt.Begin(GoalieSaveV1.Save.FiveHole, side, secsToBall, stretch);
-            else if (rel.y < LowSaveHeight) saveArt.Begin(GoalieSaveV1.Save.Low, side, secsToBall, stretch);
+            else if (rel.y < LowSaveHeight) saveArt.Begin(side > 0 == rightHanded ? GoalieSaveV1.Save.Low : GoalieSaveV1.Save.LowOff, side, secsToBall, stretch);
             else
             {
                 bool stickSide = side > 0 == rightHanded;

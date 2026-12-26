@@ -153,7 +153,13 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How softly the stick starts and stops | `AthleteGoalie.cs` | `ReachIn =` | 0.05, 0.02 s |
 | How softly he follows the ball around the goal | `AthleteGoalie.cs` | `StandEase =` | 0.16 s |
 | Where the goalie's hands go for a high and a low save | `AthleteGoalie.cs` | `Vector3 hold =` | 1.3, 1.05 m up |
-| Reaction time | `AthleteAi.cs` | `Random.Range(0.19f, 0.39f)` | 0.19 to 0.39 s |
+| Reaction time | `AthleteGoalie.cs` | `ReadSoonest =`, `ReadLatest =` | 0.19 to 0.39 s |
+| First step toward a shot, before he has read it | `AthleteGoalie.cs` | `StepSoonest =`, `StepLatest =` | 0.07 to 0.16 s |
+| How far the stick goes in that step, low and high shots (higher = more saves in the corners) | `AthleteGoalie.cs` | `StepLow =`, `StepHigh =` | 0.95, 0.5 |
+| The least of that, picked per shot, and the share on the stick side | `AthleteGoalie.cs` | `StepLeast =`, `StepStick =` | 0.62, 0.85 |
+| How far off his read is, stick side and off side | `AthleteGoalie.cs` | `StickSideMiss =`, `OffSideMiss =` | 0.55, 1.4 |
+| Stick speed on the way down to a low shot | `AthleteGoalie.cs` | `DropDrive =` | 1.8 times |
+| How far out in front the stick comes back from the off side | `AthleteGoalie.cs` | `MaskClear =` | 0.4 m |
 | Catch reach (hard, medium, slow ball) | `AthleteActions.cs` | `float r = sp >` | 0.42, 0.6, 1.0 m |
 | Stick side against off side reach | `AthleteActions.cs` | `r *= dsd` | 1.2, 1.1 |
 | How far out of the goal they step | `AthleteAi.cs` | `outD = Mathf.Lerp` | 0.9 to 2.0 m |
