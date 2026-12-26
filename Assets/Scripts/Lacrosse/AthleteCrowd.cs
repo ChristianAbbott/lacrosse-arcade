@@ -75,7 +75,7 @@ namespace Crosse
             Vector3 away = Pos - taker.Pos;
             away.y = 0f;
             away = away.sqrMagnitude > 0.01f ? away.normalized : -facing;
-            cantPickupUntil = Time.time + 0.6f;
+            cantPickupUntil = Time.time + LostBall;
             stunUntil = Time.time + 0.4f;
             charge = 0f;
             charging = false;

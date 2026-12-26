@@ -8,6 +8,11 @@ Newest first. Add a line for every change that affects play, code structure or a
 - The turn is only for show: what his body shields from a check has not changed.
 - Tested in Unity, before against after, running, sprinting and standing with a defender ahead, left and right: the nearest elbow to the middle of his chest went from 4 cm to 27 cm or more. Two bot games each way ran without errors and with similar numbers. Not yet played by a person; online not tested.
 
+## 2026-12-26 - Losing the ball or your stick costs you
+- A player who has the ball knocked out can't pick it up again for 2.5 s, and a knocked-out stick can't be picked up for 2 s. A player who was put down waits 1 s after getting up. Same for people and CPU, and double-team strips.
+- An opponent in that wait no longer slows your scoop.
+- CPU-only games: the player who lost the ball got it back 3 of 33 times (9 of 25 before), and a dropped stick took 2.0 s to get back (0.9 s before). Not yet played by a person.
+
 ## 2026-12-26 · Scooping at a sprint works
 - Fixed: a sprinting player never got his stick to a ground ball. The one-handed sprint carry restarted the blend into the scoop every frame, so the head stayed up. Now the off hand goes to the bottom of the stick and he scoops as usual.
 - A sprinter keeps his full sprint while the stick goes down (the 15% scoop slowdown is for the run only). Once he has the ball he sprints at the usual carrier speed.

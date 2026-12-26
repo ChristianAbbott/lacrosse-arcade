@@ -353,7 +353,9 @@ namespace Crosse
             copy.transform.localPosition = new Vector3(0f, 0.09f, 0f) - flat * new Vector3(0.5f, 1.0f, 0.4f);
 
             droppedStick = go;
-            stickLandsAt = Time.time + FlyingStick.Launch(go, copy.transform, stickRig, RigCentre);
+            float lands = Time.time + FlyingStick.Launch(go, copy.transform, stickRig, RigCentre);
+            // he can't snatch it straight back up (knocked flat, the wait starts once he is on his feet)
+            stickLandsAt = Mathf.Max(lands, knockdownUntil > Time.time ? knockdownUntil + LostGripGettingUp : Time.time + LostStick);
             stickRig.gameObject.SetActive(false);
         }
 
@@ -372,6 +374,11 @@ namespace Crosse
                 droppedStick = null;
             }
         }
+
+        // What a player pays for losing the ball or his stick: he can't pick it up again for this long.
+        const float LostBall = 2.5f;           // s after the hit before he can take the ball again
+        const float LostStick = 2f;            // the same for his stick (never before it has landed)
+        const float LostGripGettingUp = 1f;    // s after he is back on his feet, for either, if it put him down
 
         void TryRetrieveStick()
         {
@@ -431,7 +438,7 @@ namespace Crosse
                     bool contested = false;
                     foreach (var o in match.athletes)
                     {
-                        if (o.team == team || o.isGoalie || !o.hasStick) continue;
+                        if (o.team == team || o.isGoalie || !o.hasStick || Time.time < o.cantPickupUntil) continue; // a man who just lost it does not slow you down
                         Vector3 od = b.transform.position - o.Pos;
                         od.y = 0f;
                         if (od.magnitude < 1.6f) { contested = true; break; }
@@ -559,7 +566,8 @@ namespace Crosse
                 return;
             }
 
-            cantPickupUntil = Time.time + 0.6f;
+            bool drops = carrier; // he had the ball knocked out, so the others get first go at it
+            cantPickupUntil = Time.time + (drops ? LostBall : 0.6f);
             charge = 0f;
             charging = false;
             Sfx.Play(stickCheck ? Sfx.Crack : Sfx.Hit);
@@ -573,6 +581,7 @@ namespace Crosse
                 velocity = away * 4f;
                 Reel(away, 10f);
                 DropStick(away, Random.Range(2.4f, 3.4f));
+                cantPickupUntil = Time.time + LostBall; // the ball too, if it was loose at his feet
                 match.Flash("YARD SALE!", 1.8f);
                 return;
             }
@@ -592,6 +601,7 @@ namespace Crosse
             knockdownUntil = stunUntil;
             dazeUntil = stunUntil + 1.2f;
             bool yardSale = !isGoalie && hasStick && Random.value < 0.22f; // rarely, the stick goes flying
+            if (drops || yardSale) cantPickupUntil = knockdownUntil + LostGripGettingUp;
             Flatten(away, impact, hasStick && !yardSale);
             match.Shake(0.4f);
 
