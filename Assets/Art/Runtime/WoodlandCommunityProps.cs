@@ -17,6 +17,12 @@ namespace Crosse
         static readonly Color32 Cedar = new Color32(150,98,59,255);
         static readonly Color32 Trim = new Color32(90,58,38,255);
         static readonly Color32 Roof = new Color32(49,89,69,255);
+        // The toon player's crown is 2.12 m, but the knee joint is only ~0.43 m
+        // above ground. Scale width/depth more than seat height for a believable fit.
+        static readonly Vector3 BleacherScale = new Vector3(1.40f,1.15f,1.40f);
+        static readonly Vector3 TableScale = new Vector3(1.40f,1.20f,1.40f);
+        static readonly Vector3 HutScale = new Vector3(1.35f,1.35f,1.35f);
+        const float BleacherSpacing = 8.8f;
         readonly Material material;
         readonly List<Mesh> owned;
         readonly List<Site> sites = new();
@@ -43,35 +49,36 @@ namespace Crosse
             // Equal gaps centered on the midfield line, all on a single sideline.
             for(int i=-1;i<=1;i++)
             {
-                var site=MakeSite(parent,"Aluminum bleachers",new Vector3(hw+4.5f,0,i*6.5f),-90);
+                var site=MakeSite(parent,"Aluminum bleachers",new Vector3(hw+4.9f,0,i*BleacherSpacing),-90,BleacherScale);
                 BuildBleacher(site.root.transform);
                 site.bounds=WorldBounds(site.root);
             }
-            var table=MakeSite(parent,"Midfield scorer's table",new Vector3(-hw-4.6f,0,0),90);
+            var table=MakeSite(parent,"Midfield scorer's table",new Vector3(-hw-5.1f,0,0),90,TableScale);
             BuildTable(table.root.transform);
             table.bounds=WorldBounds(table.root);
             table.bounds.Expand(.5f); // Include the moving flip cards.
-            var hut=MakeSite(parent,"Woodland snack bar",new Vector3(hw*.62f,.04f,hl+6),180);
+            var hut=MakeSite(parent,"Woodland snack bar",new Vector3(hw*.62f,.04f,hl+6.8f),180,HutScale);
             BuildSnackBar(hut.root.transform);
             hut.bounds=WorldBounds(hut.root);
         }
 
         internal static void ClearTree(ref float x,ref float z,float hw,float hl)
         {
-            if(x>hw && x<hw+13 && Mathf.Abs(z)<11.5f)
-                x=hw+13+.25f*(Mathf.Abs(z)%4);
-            if(x< -hw && x> -hw-12 && Mathf.Abs(z)<5.5f)
-                x=-hw-12-.25f*(Mathf.Abs(z)%4);
-            if(z>hl && z<hl+13.5f && Mathf.Abs(x-hw*.62f)<6.5f)
-                z=hl+13.5f+.25f*(Mathf.Abs(x)%4);
+            if(x>hw && x<hw+15 && Mathf.Abs(z)<15.7f)
+                x=hw+15+.25f*(Mathf.Abs(z)%4);
+            if(x< -hw && x> -hw-14 && Mathf.Abs(z)<6.2f)
+                x=-hw-14-.25f*(Mathf.Abs(z)%4);
+            if(z>hl && z<hl+15.5f && Mathf.Abs(x-hw*.62f)<7.3f)
+                z=hl+15.5f+.25f*(Mathf.Abs(x)%4);
         }
 
-        Site MakeSite(Transform parent,string name,Vector3 pos,float yaw)
+        Site MakeSite(Transform parent,string name,Vector3 pos,float yaw,Vector3 scale)
         {
             var root=new GameObject(name+" (visual only)");
             root.transform.SetParent(parent,false);
             root.transform.localPosition=pos;
             root.transform.localRotation=Quaternion.Euler(0,yaw,0);
+            root.transform.localScale=scale;
             var site=new Site{root=root}; sites.Add(site); return site;
         }
 
@@ -100,12 +107,13 @@ namespace Crosse
             var b=new Builder();
             for(int i=0;i<3;i++)
             {
-                float z=-i*.74f,y=.46f+i*.38f;
+                float z=-i*.74f,y=.43f+i*.38f;
                 b.Box(0,y,z,4.8f,.09f,.39f,Aluminum);
-                b.Box(0,y-.26f,z+.40f,4.8f,.075f,.39f,Stone);
+                b.Box(0,y-.35f,z+.40f,4.8f,.075f,.39f,Stone);
                 foreach(float x in new[]{-1.87f,0,1.87f})
                 {
                     b.Beam(new Vector3(x,.03f,z),new Vector3(x,y-.05f,z),.09f,Steel);
+                    b.Beam(new Vector3(x,y-.39f,z+.40f),new Vector3(x,y-.39f,z),.07f,Steel);
                     b.Box(x,.035f,z,.22f,.07f,.32f,Stone);
                     if(i<2)b.Beam(new Vector3(x,.08f,z),new Vector3(x,y+.30f,z-.74f),.075f,Steel);
                 }
@@ -138,13 +146,13 @@ namespace Crosse
             b.Word("HOME",.285f,1.427f,.003f,.014f,White);
             b.Word("GUEST",-.285f,1.427f,.003f,.014f,White);
             // One folding chair behind the table, facing the field.
-            b.Box(0,.46f,-.92f,.43f,.075f,.40f,Steel);
-            b.Box(0,.83f,-1.16f,.45f,.28f,.065f,Steel);
+            b.Box(0,.37f,-.92f,.43f,.075f,.40f,Steel);
+            b.Box(0,.77f,-1.16f,.45f,.28f,.065f,Steel);
             foreach(float x in new[]{-.18f,.18f})
             {
-                b.Beam(new Vector3(x,.02f,-.73f),new Vector3(x,.49f,-1.12f),.046f,Aluminum);
-                b.Beam(new Vector3(x,.02f,-1.13f),new Vector3(x,.46f,-.75f),.046f,Aluminum);
-                b.Beam(new Vector3(x,.46f,-1.12f),new Vector3(x,.98f,-1.16f),.044f,Aluminum);
+                b.Beam(new Vector3(x,.02f,-.73f),new Vector3(x,.37f,-1.12f),.046f,Aluminum);
+                b.Beam(new Vector3(x,.02f,-1.13f),new Vector3(x,.37f,-.75f),.046f,Aluminum);
+                b.Beam(new Vector3(x,.37f,-1.12f),new Vector3(x,.91f,-1.16f),.044f,Aluminum);
             }
             for(int team=0;team<2;team++)
             {

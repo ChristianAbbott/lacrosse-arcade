@@ -2,6 +2,10 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · Woodland field: athlete-scale community props
+- Expanded the bleachers, scorer’s table, chair and snack bar to suit the 2.12 m stylized athlete. The seats and footrests use short-leg-aware heights; equal midfield spacing and the opposite-side table are preserved.
+- Expanded only the nearby tree setbacks; camera occlusion bounds continue to follow the actual enlarged meshes. No gameplay changes or additional colliders. Unity live scale review pending.
+
 ## 2026-12-26 · No more giant circle in the grass, and arms stay out of the body under pressure
 - Fixed: a huge faint circle in the grass that followed your player. The flat ground cast shadows on itself, and the shading changed at a set distance from the camera. The ground, lines and meadow no longer cast shadows (players, goals and trees still do). The grass is a touch brighter and even.
 - A carrier with a defender in his face, or a check coming in, keeps his normal cradle and turns his chest up to 34 degrees away from it, while his legs keep running where he is going. Before, the stick jumped to an old pose that pushed the arm through his chest. L2 still turns him all the way.
