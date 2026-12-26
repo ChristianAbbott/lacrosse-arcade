@@ -209,7 +209,7 @@ namespace Crosse
 
             public void Pose(bool holdingStick, Vector3 chestBefore, Vector3 chestAfter, Quaternion chestTurn,
                 Transform closed, Vector3 contact, Vector3 shaft, Vector3 palm, Vector3 elbowHint,
-                bool free, Vector3 freeWrist)
+                bool free, Vector3 freeWrist, FieldPlayerLocomotion motion)
             {
                 upper.Reset();
                 fore.Reset();
@@ -263,6 +263,8 @@ namespace Crosse
                 }
                 if (perp.sqrMagnitude < .0001f) return;
                 Vector3 elbow = shoulder + direction * (a * cosA) + perp.normalized * (a * sinA);
+                if (attached && motion != null && elbowHint.sqrMagnitude > .00001f)
+                    elbow = motion.ClearElbow(elbow, elbowHint);
                 // The live fitted shaft takes precedence over the reach proxy. The visual
                 // forearm can stretch, but never displaces a grip, stick, pocket or collider.
                 if (attached || free) target = contact;
@@ -280,7 +282,7 @@ namespace Crosse
                 }
                 else if (free)
                 {
-                    elbow = elbowHint;
+                    elbow = motion != null ? motion.ClearElbow(elbowHint, elbowHint, true) : elbowHint;
                     wrist = freeWrist;
                 }
                 if (attached || free) lowerTurn = Quaternion.FromToRotation(handRest, target - wrist);
@@ -600,7 +602,7 @@ namespace Crosse
                             contact = fitted.TransformPoint(0f, -Mathf.Clamp(depth, .33f, 1.05f), .015f);
                         }
                     }
-                    arm.Pose(athlete.hasStick, before, after, turn, closed, contact, shaft, palm, elbow, free, wrist);
+                    arm.Pose(athlete.hasStick, before, after, turn, closed, contact, shaft, palm, elbow, free, wrist, authored ? motion : null);
                 }
             }
 

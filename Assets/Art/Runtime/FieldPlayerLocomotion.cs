@@ -111,6 +111,7 @@ namespace Crosse
         readonly Transform facing;
         readonly float height, side;
         readonly RunStyle style = RunStyle.Next();
+        readonly AthleticMotion athletic = new AthleticMotion();
         readonly Transform[] bones = new Transform[Names.Length];
         readonly Vector3[] bindPos = new Vector3[Names.Length], localPos = new Vector3[Names.Length],
             legacyPos = new Vector3[Names.Length];
@@ -128,6 +129,17 @@ namespace Crosse
         Transform[] back;    // joints from waist to neck, above Spine; null = an older model with a stiff back
         Vector3[] backRest;
         internal float ScoopCurl { get; private set; }
+        float elbowWeight;
+
+        // The reach solver can pull a padded elbow into the ribs, especially when
+        // sprinting. Ease toward the clip's elbow only if it buys outward clearance.
+        // The visual hand and fitted stick are still pinned by the live grip solver.
+        internal Vector3 ClearElbow(Vector3 elbow, Vector3 authored, bool free = false)
+        {
+            if (elbowWeight <= .001f) return elbow;
+            return AthleticMotion.ClearElbow(elbow, authored, bones[1].position,
+                bones[2].position, height, elbowWeight, free);
+        }
 
         public void BindBack(Dictionary<string, Transform> nodes)
         {
@@ -169,7 +181,7 @@ namespace Crosse
 
         public void Reset()
         {
-            ScoopCurl = 0f;
+            ScoopCurl = elbowWeight = 0f;
             for (int i = 0; i < bones.Length; i++)
             {
                 bones[i].localPosition = localPos[i];
@@ -201,6 +213,7 @@ namespace Crosse
             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(lo, hi, value));
         void ClearBlend()
         {
+            athletic.Reset();
             legYaw = slant = 0f; legsBack = false;
             phase = weight = shuffleMix = sprintMix = stanceMix = mirrorMix = 0f;
             filteredVelocity = Vector3.zero; hasVelocity = false;
@@ -302,7 +315,10 @@ namespace Crosse
             }
             // Keep applying the planted ready pose with L2 held, even at zero travel.
             bool moving = weight > .001f || (data.ready != null && stanceMix > .001f);
-            if (!moving && !layered && !defending) { if (carryShoot != null) carryShoot.Step = phase; return; }
+            bool connected = data.version == 7 && a.hasStick && !a.Airborne &&
+                PlayerPrefs.GetInt(AthleticMotion.Preference, 1) != 0;
+            if (!connected) athletic.Reset();
+            if (!moving && !layered && !defending && !connected) { if (carryShoot != null) carryShoot.Step = phase; return; }
             float runDuration = data.sprint == null ? data.run.duration :
                 Mathf.Lerp(data.run.duration, data.sprint.duration, sprintMix);
             float duration = Mathf.Lerp(runDuration, data.shuffle.duration, shuffleMix);
@@ -393,11 +409,43 @@ namespace Crosse
                 rot[i] = Quaternion.Slerp(baseRot, runRot, weight);
             }
             if (moving && Mathf.Abs(longer - 1f) > .001f) Lengthen(yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward, ground, (longer - 1f) * weight * (1f - shuffleMix));
-            if (moving && own * weight > .001f) Own(a, yaw, own * weight * (1f - shuffleMix), dt);
+            if (moving && own * weight > .001f) Own(a, yaw, own * weight * (1f - shuffleMix), dt, connected);
             else look = Mathf.MoveTowards(look, 0f, 120f * dt);
             if (defending) Defend(defender, def, yaw, ground, turnedLegs);
             if (layered) Layer(carryShoot, mix, yaw, ground);
+            if (connected)
+            {
+                // Keep authored contact poses exact. Faceoffs and scoops overlay this
+                // pose later, including their original helmet, grip and reach targets.
+                float action = layered ? mix.shot : 0f;
+                if (defending) action = Mathf.Max(action, Mathf.Max(def.checkIn, def.up) * def.body);
+                float amount = 1f - Mathf.SmoothStep(0f, 1f, action);
+                elbowWeight = amount * Mathf.Max(layered ? mix.carryBody : 0f, defending ? def.body : 0f);
+                Vector3 focus = Focus(a, defending, speed);
+                Vector3 pocket = a.pocket != null ? a.pocket.position : Vector3.zero;
+                Vector3 shaft = a.stickRig != null && a.pocket != null
+                    ? a.stickRig.TransformDirection(Athlete.RigShaft).normalized : Vector3.zero;
+                if (athletic.Apply(dt, yaw, filteredVelocity, height, ground, focus, amount,
+                    open, pocket, shaft, pos, rot, bindRot))
+                {
+                    Leg(4); Leg(7);
+                }
+            }
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
+        }
+
+        // Observe existing match state only. Look through the cage at an opponent's
+        // chest instead of following every movement of their pocket during a cradle.
+        Vector3 Focus(Athlete a, bool defending, float speed)
+        {
+            var ball = a.match != null ? a.match.ball : null;
+            if (ball == null) return Vector3.zero;
+            if (a.HasBall)
+                return a.match.GoalPos(1 - a.team) + Vector3.up * 1.2f - pos[3];
+            if (ball.holder == null) return ball.transform.position - pos[3];
+            if (defending && ball.holder.team != a.team)
+                return ball.holder.Ground + Vector3.up * 1.35f - pos[3];
+            return style.Looking && speed > 2f ? ball.transform.position - pos[3] : Vector3.zero;
         }
 
         float longer = 1f; // this frame's stride against the authored one
@@ -406,7 +454,7 @@ namespace Crosse
         const float LookMost = 55f, LookSpeed = 170f; // degrees, and degrees a second
 
         /// <summary>What makes him run like himself: more or less lean, shoulder and bounce, and now and then a look for the ball.</summary>
-        void Own(Athlete a, Quaternion yaw, float w, float dt)
+        void Own(Athlete a, Quaternion yaw, float w, float dt, bool connected)
         {
             Vector3 hips = pos[0], across = yaw * Vector3.right;
             // shoulders swing with the stride, a different amount on everyone; the lean comes from the hips
@@ -418,7 +466,7 @@ namespace Crosse
             // without the ball he glances at it as he runs
             float want = 0f;
             var ball = a.match != null ? a.match.ball : null;
-            if (ball != null && !a.HasBall && style.Looking)
+            if (!connected && ball != null && !a.HasBall && style.Looking)
             {
                 Vector3 to = Quaternion.Inverse(yaw) * (ball.transform.position - a.transform.position);
                 if (new Vector2(to.x, to.z).sqrMagnitude > 4f) want = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -LookMost, LookMost);
@@ -631,6 +679,7 @@ namespace Crosse
                 pos[i] = Vector3.Lerp(bones[i].position, ground + yaw * (bindPos[i] + overPos[i] * height), w);
                 rot[i] = Quaternion.Slerp(bones[i].rotation, yaw * overRot[i] * bindRot[i], w);
             }
+            elbowWeight *= 1f - Mathf.SmoothStep(0f, 1f, body);
             if (body < 1f || legs < 1f) { Leg(4); Leg(7); }
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
             return true;

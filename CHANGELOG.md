@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Athletic Motion V1 (field players)
+- Added weight transfer, torso counter-rotation, restrained helmet follow-through, contextual head turns and elbow clearance to V7 field players. The live grip and foot targets, contact timing, goalie rig and gameplay scripts are unchanged. See ART_DIRECTION.md for the comparison toggle and Unity checks. Offline checks only, Unity playtest pending.
+
 ## 2026-12-25 · Keyboard and mouse, jump shot button, online replays
 - Keyboard and mouse: your player now faces the way he runs instead of the mouse pointer, and the move keys swing smoothly between directions.
 - Mouse shooting: point at the cage, hold left click and let go. The shot goes where the pointer is (just inside the pipes at most) and W A S D keeps moving you.
