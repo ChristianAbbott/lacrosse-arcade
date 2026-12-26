@@ -7,8 +7,8 @@ namespace Crosse
     {
         public static readonly string[] DifficultyNames = { "ROOKIE", "PRO", "ALL-STAR" };
         static readonly float[] BotSkills = { 0.35f, 0.6f, 0.85f };
-        public static readonly string[] LengthNames = { "1:30", "2:30", "4:00" };
-        static readonly float[] Lengths = { 90f, 150f, 240f };
+        public static readonly string[] LengthNames = { "1:30", "3:00", "4:00" };
+        static readonly float[] Lengths = { 90f, 180f, 240f };
         public static readonly string[] TurnNames = { "SLOW", "NORMAL", "FAST" };
         static readonly float[] TurnRates = { 90f, 150f, 220f };
         public static readonly string[] VolumeNames = { "OFF", "25%", "50%", "75%", "100%" };

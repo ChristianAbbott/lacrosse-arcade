@@ -13,8 +13,8 @@ namespace Crosse
     public sealed class Replay : MonoBehaviour
     {
         // ---- tuning (see TUNING.md)
-        const float KeepSecs = 5f, Rate = 60f;                       // how much is remembered, and how finely
-        const float Longest = 5f;                                    // seconds: no replay takes more than this, longer ones are sped up to fit
+        const float KeepSecs = 8f, Rate = 60f;                       // how much is remembered, and how finely
+        const float Longest = 5f;                                    // seconds a replay takes: it starts early enough to fill them, longer ones are sped up to fit
         const float GoalLead = 1f, GoalTail = 0.3f;                 // shown before the shot leaves the stick, and after it is in
         const float LongestShot = 2f;                                // a ball that took longer to go in: only its last two seconds are shown
         const float FoulLead = 1.1f, FoulTail = 0.6f;                // shown before and after the foul
@@ -314,6 +314,8 @@ namespace Crosse
             from = Mathf.Max(from, at[Slot(0)]);
             to = Mathf.Min(to, at[Slot(kept - 1)]);
             if (to - from < 0.5f) return false;
+            // reach back far enough to show how it came about
+            while (from > at[Slot(0)] && Length() < Longest) from = Mathf.Max(at[Slot(0)], from - 0.1f);
             Showing = true;
             playhead = from;
             speed = LeadSpeed;
@@ -483,7 +485,7 @@ namespace Crosse
         // ---- the ball's trail, drawn from where it was remembered
         LineRenderer wind;
         const int WindPoints = 10;
-        const float WindSecs = 0.16f;
+        const float WindSecs = 0.11f;
 
         void DrawWind()
         {
@@ -493,8 +495,8 @@ namespace Crosse
                 wind.sharedMaterial = Mats.Overlay();
                 wind.useWorldSpace = true;
                 wind.positionCount = WindPoints;
-                wind.widthCurve = new AnimationCurve(new Keyframe(0f, 0.16f), new Keyframe(1f, 0f));
-                wind.startColor = new Color(1f, 1f, 1f, 0.5f);
+                wind.widthCurve = new AnimationCurve(new Keyframe(0f, 0.13f), new Keyframe(1f, 0f));
+                wind.startColor = new Color(1f, 1f, 1f, 0.85f);
                 wind.endColor = new Color(1f, 1f, 1f, 0f);
                 wind.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 wind.receiveShadows = false;

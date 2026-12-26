@@ -22,6 +22,7 @@ namespace Crosse
         float prevRsY;
         Vector3 shotRun;              // the way he keeps running while the left stick places the shot (zero = he stops and plants)
         Vector2 shotRunStick;         // where the left stick was when the ball left
+        Vector2 shotRunFrom;          // where it was when he set off the way he is running
         float shotRunUntil;
         const float RunOnSecs = 0.25f; // after the ball is gone, before a stick still held on the target steers him again
 
@@ -134,14 +135,27 @@ namespace Crosse
                 Athlete carrier = match.ball.holder;
                 // flick (or tap) while the pass is still coming: he one-times it
                 if (PassComingToMe() && !modifier && (btnHeld || rs.y > 0.75f && prevRsY <= 0.75f && Time.time - lastNeutralAt < 0.3f && Mathf.Abs(rs.x) < 0.7f)) quickAskAt = Time.time;
-                if (carrier != null && carrier.team == team && Controls.CallPressed())
+                if (carrier != null && carrier.team == team)
                 {
-                    if (hasStick)
+                    // ask for it the way you would throw it: L1 with the pass button, or a light squeeze of R2, asks for the arc
+                    if (Controls.CallPressed())
                     {
-                        callUntil = Time.time + 3f;
-                        match.Tell(this, "CALLING FOR IT", 0.8f);
+                        if (hasStick)
+                        {
+                            callUntil = Time.time + 3f;
+                            callAt = Time.time;
+                            callLob = Controls.ModifierHeld();
+                            match.Tell(this, callLob ? "CALLING FOR THE ARC" : "CALLING FOR IT", 0.8f);
+                        }
+                        else match.Tell(this, "PICK UP YOUR STICK FIRST", 1.0f);
                     }
-                    else match.Tell(this, "PICK UP YOUR STICK FIRST", 1.0f);
+                    Controls.PassPower asked;
+                    if (Controls.PassRequested(out asked) && asked == Controls.PassPower.Lob && hasStick && (!callLob || Time.time > callUntil))
+                    {
+                        callUntil = Time.time + 3f; // a light squeeze is too soft to count as a press above
+                        callLob = true;
+                        match.Tell(this, "CALLING FOR THE ARC", 0.8f);
+                    }
                 }
             }
             else
@@ -234,6 +248,7 @@ namespace Crosse
             if (shotPhase != ShotPhase.None && !mouseShot) // with the mouse aiming, the keys stay his feet
             {
                 if (m.magnitude < 0.15f && shotPhase == ShotPhase.Aiming) shotRun = Vector3.zero;
+                TurnBack(m, dir);
                 dir = m.magnitude < 0.15f ? Vector3.zero : shotRun; // in the wind-up, pushing again picks the run back up
                 shotRunStick = m;
                 shotRunUntil = Time.time + RunOnSecs;
@@ -320,8 +335,23 @@ namespace Crosse
         {
             Vector3 going = new Vector3(velocity.x, 0f, velocity.z);
             shotRun = m.magnitude < 0.15f ? Vector3.zero : dodged && going.magnitude > 3f ? going.normalized : dir;
+            shotRunFrom = m;
             shotPace = Mathf.Min(going.magnitude, RunShotMost);
             shotPaceUntil = Time.time + RunShotSecs;
+        }
+
+        // Winding up while he backs away from the cage, flipping the stick turns him round: he is not stuck going backwards.
+        // Compared on the stick, not in the world, so a camera that swings during the wind-up does not turn him by itself.
+        void TurnBack(Vector2 m, Vector3 dir)
+        {
+            if (shotPhase != ShotPhase.Winding || shotRun == Vector3.zero || m.magnitude < 0.5f || shotRunFrom.magnitude < 0.15f) return;
+            if (Vector2.Dot(m.normalized, shotRunFrom.normalized) > -0.5f) return;
+            Vector3 toGoal = match.GoalPos(1 - team) - Pos;
+            toGoal.y = 0f;
+            if (Vector3.Dot(shotRun.normalized, toGoal.normalized) > -0.3f) return; // going at the cage, the stick back only aims low
+            shotRun = dir;
+            shotRunFrom = m;
+            shotPaceUntil = 0f;
         }
 
         void BeginAim(float c, bool quick, Vector2 m)

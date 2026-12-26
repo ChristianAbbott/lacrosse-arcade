@@ -13,7 +13,7 @@ namespace Crosse
             if (cam == null || me == null || ball == null) return;
             float size = Mathf.Max(14f, Screen.height / 40f);
             Color yours = new Color(1f, 0.92f, 0.2f);
-            Mark(cam, me.Pos + Vector3.up * 2.75f, yours, size, "YOU", label, true);
+            Mark(cam, me.Pos + Vector3.up * 2.75f, PlayerRings.ColorFor(me), size, "YOU", label, true);
             if (me.stamina < 0.999f) Stamina(cam, me, size);
             // your stick is on the ground and out of view: an arrow to go and get it
             if (!me.hasStick && me.DroppedStickPos.HasValue) Mark(cam, me.DroppedStickPos.Value, yours, size, "STICK", label, false);

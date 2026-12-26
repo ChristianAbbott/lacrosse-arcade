@@ -252,10 +252,7 @@ namespace Crosse
             Vector3 spot = new Vector3(Mathf.Clamp(p.x, -HalfWid + 1.5f, HalfWid - 1.5f), 0.4f, 0f);
             Athlete other = NearestFieldPlayer(spot, 1 - t);
             ball.ResetTo(spot);
-            ballAward = other;
-            StartRecoup();
-            PlaceAwardee(other, spot);
-            crossed[0] = crossed[1] = false;
+            SetRestart(other);
             possTeam = -1;
             shotClock = ShotClockSecs;
             SimStats.OverAndBack(t);
@@ -461,8 +458,7 @@ namespace Crosse
             phase = Phase.Playing;
             by.EnterBox(secs);
             SimStats.Penalty(by.team);
-            if (!victim.isGoalie) victim.TakeFreeBall();
-            ballAward = null;
+            SetRestart(victim.isGoalie ? NearestFieldPlayer(Vector3.zero, victim.team) : victim);
             possTeam = victim.team;
             shotClock = ShotClockSecs;
             passesThisPoss = 0;
@@ -526,6 +522,7 @@ namespace Crosse
             cam = CameraRig.Create(this);
             AimGuide.Create(this);
             BallMarker.Create(this);
+            PlayerRings.Create(this);
 
             for (int t = 0; t < 2; t++)
             {

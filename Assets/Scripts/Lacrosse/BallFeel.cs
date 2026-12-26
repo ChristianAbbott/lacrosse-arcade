@@ -13,8 +13,8 @@ namespace Crosse
         const float SquashMost = 0.38f, SquashDecay = 9f, SquashRate = 30f;    // a catch or a bounce: how flat, how fast it settles
         const float PocketSpring = 420f, PocketDamp = 20f, PocketRoom = 0.03f; // how it rides in the pocket, and how far it may move
         const float WindAbove = 5f;                                            // m/s: slower than this it leaves no trail
-        const float WindSecs = 0.24f, WispSecs = 0.36f;                        // how long the trail hangs in the air
-        const float WispOut = 0.13f, WispTurns = 2.2f;                         // the two thin curls: distance from the ball, turns a second
+        const float WindSecs = 0.13f, WispSecs = 0.09f;                        // how long the trail hangs in the air
+        const float WispOut = 0.15f;                                           // the two short speed lines: distance from the ball
 
         Transform wind;
         TrailRenderer core;
@@ -35,12 +35,8 @@ namespace Crosse
 
             f.wind = new GameObject("BallWind").transform;
             f.wind.SetParent(skin.parent, false);
-            f.core = Ribbon(f.wind, "Core", 0.17f, WindSecs, 0.5f);
-            for (int i = 0; i < 2; i++) 
-            {
-                f.wisps[i] = Ribbon(f.wind, "Wisp", 0.055f, WispSecs, 0.75f);
-                f.wisps[i].widthCurve = new AnimationCurve(new Keyframe(0f, 0.1f), new Keyframe(0.15f, 1f), new Keyframe(1f, 0f)); // a point at both ends
-            }
+            f.core = Ribbon(f.wind, "Core", 0.14f, WindSecs, 0.85f);
+            for (int i = 0; i < 2; i++) f.wisps[i] = Ribbon(f.wind, "Line", 0.035f, WispSecs, 0.85f);
             return f;
         }
 
@@ -128,11 +124,7 @@ namespace Crosse
             if (blow)
             {
                 wind.rotation = Quaternion.LookRotation(v, Mathf.Abs(v.y) > speed * 0.95f ? Vector3.forward : Vector3.up);
-                for (int i = 0; i < 2; i++)
-                {
-                    float a = (Time.time * WispTurns + i * 0.5f) * Mathf.PI * 2f;
-                    wisps[i].transform.localPosition = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * WispOut;
-                }
+                for (int i = 0; i < 2; i++) wisps[i].transform.localPosition = new Vector3(i == 0 ? WispOut : -WispOut, 0f, 0f);
                 if (windFor != ball.throwId)
                 {
                     windFor = ball.throwId;
@@ -140,7 +132,7 @@ namespace Crosse
                     foreach (var w in wisps) w.Clear();
                 }
                 float strong = Mathf.InverseLerp(WindAbove, 26f, speed);
-                core.widthMultiplier = Mathf.Lerp(0.10f, 0.20f, strong);
+                core.widthMultiplier = Mathf.Lerp(0.09f, 0.15f, strong);
             }
             core.emitting = blow;
             foreach (var w in wisps) w.emitting = blow;

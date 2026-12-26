@@ -295,6 +295,9 @@ namespace Crosse
         }
 
         float callUntil; // you asked for the ball and are waiting on your carrier
+        bool callLob;    // ... as an arc pass
+        float callAt;
+        const float CallRead = 0.2f; // s before it is answered: long enough to tell a light squeeze of R2 from a full one
 
         /// <summary>A bot carrier looks for your call: he throws it if the lane to you is open, so get free first.</summary>
         bool TryAnswerCall()
@@ -308,9 +311,11 @@ namespace Crosse
             }
             if (me == null || me.Out || !me.hasStick || me == this || me.team != team || Time.time > me.callUntil || pendingThrow) return false;
             if (Time.time - pickupTime < 0.3f) return false;
-            if (match.PassWouldBeOverAndBack(team, Pos, me.Pos) || !CallLaneClear(Pos, me.Pos)) return false;
+            // an arc pass goes over the sticks, so it does not need the lane
+            if (Time.time - me.callAt < CallRead || match.PassWouldBeOverAndBack(team, Pos, me.Pos) || !me.callLob && !CallLaneClear(Pos, me.Pos)) return false;
             me.callUntil = 0f;
-            PassTo(me);
+            if (me.callLob) Lob((me.Pos - Pos).normalized, me);
+            else PassTo(me);
             return true;
         }
 
@@ -380,6 +385,7 @@ namespace Crosse
             }
             if (!isControlled && !isGoalie && !Stunned) BotSprint(desired);
             UpdateSprint(desired, dt);
+            desired = match.RestartSteer(this, desired);
             desired = TickScoop(desired, dt);
             Locomote(desired, dt);
             if (screening && !wasScreening) screenSince = Time.time;

@@ -8,10 +8,10 @@ namespace Crosse
     public sealed class SprintWind : MonoBehaviour
     {
         // ---- tuning (see TUNING.md)
-        const int Streaks = 8;
-        const float Every = 0.045f, Secs = 0.32f;            // a new streak this often, each lasting this long
-        const float Shortest = 1.2f, Longest = 2.2f;        // metres
-        const float Width = 0.05f, Alpha = 0.75f;
+        const int Streaks = 4;
+        const float Every = 0.11f, Secs = 0.22f;             // a new streak this often, each lasting this long
+        const float Shortest = 0.6f, Longest = 1.0f;        // metres
+        const float Width = 0.05f, Alpha = 0.85f;
         const float WidthFar = 0.0042f;                     // and at least this much per metre from the camera, so the wide view shows them
 
         struct Streak { public LineRenderer line; public Vector3 from, along, bow; public float born, strength; }
@@ -45,7 +45,7 @@ namespace Crosse
             next = (next + 1) % Streaks;
             s.from = player.Ground + ahead * 0.55f + side * wide + Vector3.up * Random.Range(0.35f, 1.9f);
             s.along = -ahead * length;
-            s.bow = side * (wide * 0.18f); // bends round him
+            s.bow = Vector3.zero; // straight, like a comic's speed line
             s.born = Time.time;
             s.strength = strength;
             s.line.enabled = true;
