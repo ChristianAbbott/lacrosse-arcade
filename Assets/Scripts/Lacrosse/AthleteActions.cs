@@ -255,6 +255,13 @@ namespace Crosse
         public void PassTo(Athlete mate, Controls.PassPower power = Controls.PassPower.Firm)
         {
             if (mate == null || !mate.hasStick) return; // nobody throws to a man without his stick
+            // he has asked for the arc: whatever made a bot decide to find him, that is how it goes
+            if (!isControlled && mate.callLob && Time.time < mate.callUntil)
+            {
+                mate.callUntil = 0f;
+                Lob((mate.Pos - Pos).normalized, mate);
+                return;
+            }
             passTarget = mate;
             if (!isGoalie) match.NotePass(team);
             // give and go: a bot that finds you runs on through to give the offense somewhere to go next
