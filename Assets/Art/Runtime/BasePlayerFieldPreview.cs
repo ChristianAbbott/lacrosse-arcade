@@ -209,7 +209,7 @@ namespace Crosse
 
             public void Pose(bool holdingStick, Vector3 chestBefore, Vector3 chestAfter, Quaternion chestTurn,
                 Transform closed, Vector3 contact, Vector3 shaft, Vector3 palm, Vector3 elbowHint,
-                bool free, Vector3 freeWrist, FieldPlayerLocomotion motion)
+                bool free, Vector3 freeWrist, FieldPlayerLocomotion motion, GoalieBodyV1 goalie = null, bool physicalRight = false, bool topHand = false)
             {
                 upper.Reset();
                 fore.Reset();
@@ -285,6 +285,11 @@ namespace Crosse
                     elbow = motion != null ? motion.ClearElbow(elbowHint, elbowHint, true) : elbowHint;
                     wrist = freeWrist;
                 }
+                if (attached && goalie != null)
+                {
+                    float grow = Mathf.Clamp((wrist - shoulder).magnitude / ((l1 + lf) * .97f), 1f, MaxArmStretch);
+                    elbow = goalie.Elbow(physicalRight, topHand, shoulder, wrist, l1 * grow, lf * grow);
+                }
                 if (attached || free) lowerTurn = Quaternion.FromToRotation(handRest, target - wrist);
 
                 u.rotation = Quaternion.FromToRotation(upperRest, elbow - shoulder) * u0;
@@ -346,6 +351,7 @@ namespace Crosse
             readonly ToonPlayerModel.Look look;
             readonly FieldPlayerLocomotion motion;
             readonly GoaliePoseV1 saves;
+            GoalieBodyV1 keeper; // goalie only: his body fits itself to the stick
             readonly FieldStickV3 reference;
             readonly CarryShootV41 carryShoot;
             FaceoffMotion faceoff;
@@ -485,6 +491,7 @@ namespace Crosse
 
                 var goalieMotion = a.isGoalie && toon != null
                     ? GoaliePoseV1.Bind(nodes, facing, sourceRIsRight, PreviewHeight) : null;
+                var keeper = goalieMotion != null ? GoalieBodyV1.Bind(nodes, facing, left, right) : null;
                 Color team = a.team == 0 ? Mats.Blue : Mats.Orange;
                 if (toon != null)
                 {
@@ -499,7 +506,7 @@ namespace Crosse
                     foreach (var r in old) r.enabled = false;
                     instance.SetActive(true);
                     return new Visual(a, instance, old, la, ra, ll, rl, null, look, motion, goalieMotion, v41, defender)
-                    { backShape = ToonPlayerModel.BackShape.Bind(nodes, facing) };
+                    { backShape = ToonPlayerModel.BackShape.Bind(nodes, facing), keeper = keeper };
                 }
                 foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
                 {
@@ -538,6 +545,7 @@ namespace Crosse
                 helmet?.SetVisible(showHelmet);
                 look?.ShowHelmet(showHelmet);
                 backShape?.Reset();
+                keeper?.Reset();
                 motion?.Reset();
                 saves?.Reset();
                 float sit = athlete.isGoalie ? 22f + 10f * athlete.goalieSet : 0f;
@@ -549,6 +557,12 @@ namespace Crosse
                 if (faceoff != null) motion.ApplyFaceoff(athlete, faceoff);
                 if (scoop != null) motion.ApplyScoop(athlete, scoop);
                 saves?.Apply(athlete);
+                if (keeper != null && fitted == null && athlete.stickRig != null) fitted = athlete.stickRig.Find("Goalie stick V2");
+                bool keeping = keeper != null && look != null && look.closedL != null && fitted != null && athlete.hasStick &&
+                    fitted.gameObject.activeInHierarchy;
+                float lowGrip = 0f;
+                if (keeping) keeper.Fit(fitted, athlete.stickRig.localScale.x > 0f, out lowGrip);
+                if (keeper != null && !athlete.Stunned) keeper.Stand(athlete.Ground.y);
                 if (!athlete.Stunned && (athlete.isGoalie || PlayerPrefs.GetInt(FieldPlayerLocomotion.Preference, 1) != 0))
                     backShape?.Apply(motion?.ScoopCurl ?? 0f, athlete.isGoalie);
                 Vector3 after = chest != null ? chest.position : before;
@@ -557,10 +571,10 @@ namespace Crosse
                 // proxy solution for the goalie, older models and a dropped stick.
                 if (reference != null && fitted == null && athlete.stickRig != null)
                     fitted = athlete.stickRig.Find("Approved stick V4");
-                bool ready = reference != null && fitted != null && athlete.hasStick && fitted.gameObject.activeInHierarchy;
+                bool ready = keeping || (reference != null && fitted != null && athlete.hasStick && fitted.gameObject.activeInHierarchy);
                 bool right = ready && athlete.stickRig.localScale.x > 0f;
                 FieldStickV3.Sample sample = default;
-                bool authored = ready && reference.ReadThisFrame(right, out sample);
+                bool authored = ready && !keeping && reference.ReadThisFrame(right, out sample);
                 // A stale carry request must never free a hand during a shot.
                 if (authored && sample.freeGuide && !sample.handBack && ((!athlete.HasBall && !athlete.ChasingOneHanded) || athlete.charging ||
                     athlete.shotPhase != Athlete.ShotPhase.None)) authored = false;
@@ -600,9 +614,10 @@ namespace Crosse
                             float depth = authored ? Vector3.Dot(sample.pocket -
                                 (top ? sample.top : sample.guide), sample.shaft) : top ? .60f : 1.05f;
                             contact = fitted.TransformPoint(0f, -Mathf.Clamp(depth, .33f, 1.05f), .015f);
+                            if (keeping) contact = fitted.TransformPoint(0f, -(top ? GoalieBodyV1.TopGrip : lowGrip), 0f);
                         }
                     }
-                    arm.Pose(athlete.hasStick, before, after, turn, closed, contact, shaft, palm, elbow, free, wrist, authored ? motion : null);
+                    arm.Pose(athlete.hasStick, before, after, turn, closed, contact, shaft, palm, elbow, free, wrist, authored ? motion : null, keeping ? keeper : null, physicalRight, top);
                 }
             }
 

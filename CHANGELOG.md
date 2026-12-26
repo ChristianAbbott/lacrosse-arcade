@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Goalie: hands on the stick, nothing passes through his body
+- Both gloves are closed round the shaft all the time, as on field players. In the old build a hand came up to 20 cm off it in a save; now it stays within about 2 cm. The low glove slides along the shaft to where that arm holds it best.
+- `GoalieBodyV1` (art) fits his body to the stick after the save pose: the chest leans to reach while his head stays up, helmet and chest keep clear of the stick, elbows bend round him, crossed arms pass over and under, and his knees bend so his feet stand on the grass instead of sinking into it.
+- The stick itself goes round his mask on the way to a save as well as on the way back. For a low shot it lies at an angle (`Steepest`), so the butt end no longer comes up through his mask, and he keeps to the side he picked. The ready stance holds it a little farther in front.
+- Tested in Unity with 23 kinds of save, left- and right-handed, and with a catch, hold and clear. The stick still brushes the helmet in about 2% of frames and crossing forearms touch in 2 to 3%, for a frame or a few in the fastest reaches. Saves with a left-handed keeper on the same 924 shots: 74.5%, from 72%. Not yet played in a match.
+
 ## 2026-12-25 · Athletic Motion V1 (field players)
 - Added weight transfer, torso counter-rotation, restrained helmet follow-through, contextual head turns and elbow clearance to V7 field players. The live grip and foot targets, contact timing, goalie rig and gameplay scripts are unchanged. See ART_DIRECTION.md for the comparison toggle and Unity checks. Offline checks only, Unity playtest pending.
 

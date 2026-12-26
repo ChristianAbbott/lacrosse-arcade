@@ -159,7 +159,9 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | The least of that, picked per shot, and the share on the stick side | `AthleteGoalie.cs` | `StepLeast =`, `StepStick =` | 0.62, 0.85 |
 | How far off his read is, stick side and off side | `AthleteGoalie.cs` | `StickSideMiss =`, `OffSideMiss =` | 0.55, 1.4 |
 | Stick speed on the way down to a low shot | `AthleteGoalie.cs` | `DropDrive =` | 1.8 times |
-| How far out in front the stick comes back from the off side | `AthleteGoalie.cs` | `MaskClear =` | 0.4 m |
+| The farthest out in front the goalie's stick goes to get round his mask | `AthleteGoalie.cs` | `MaskClear =` | 0.5 m |
+| How far round the goalie's shaft may go for a low shot | `AthleteGoalie.cs` | `Steepest =` | 128 degrees |
+| How far the goalie's chest and head may move to fit the stick (looks only) | `GoalieBodyV1.cs` | `MostLean =`, `MostNod =` | 26, 28 degrees |
 | Catch reach (hard, medium, slow ball) | `AthleteActions.cs` | `float r = sp >` | 0.42, 0.6, 1.0 m |
 | Stick side against off side reach | `AthleteActions.cs` | `r *= dsd` | 1.2, 1.1 |
 | How far out of the goal they step | `AthleteAi.cs` | `outD = Mathf.Lerp` | 0.9 to 2.0 m |

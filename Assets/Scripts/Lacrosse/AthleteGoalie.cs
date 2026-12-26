@@ -38,7 +38,9 @@ namespace Crosse
         const float LowSaveHeight = 0.75f, HighSaveHeight = 1.45f, FiveHoleHeight = 1.1f;
 
         const float ReachIn = 0.05f, ReachOut = 0.02f;  // s: the stick gathers speed, and slows into the spot, over about this long
-        const float MaskClear = 0.4f;           // m: how far out in front the stick comes back from the off side
+        const float MaskClear = 0.5f;           // m: the farthest out in front the stick goes to get round his mask
+        const float ClearOut = 7f, ClearIn = 2.5f; // m/s: how fast it goes out there, and comes back
+        static readonly Vector3 MaskMiddle = new Vector3(0f, 1.78f, 0.14f), MaskSize = new Vector3(0.42f, 0.47f, 0.5f); // his helmet, standing: middle and half size
         const float CatchReach = 0.16f;         // s: after a catch the stick goes on to meet the ball this long, then gives
         const float StandEase = 0.16f;          // s: how softly his spot in the goal moves with the ball
         const float PipeFrom = 54f, PipeFull = 68f; // degrees off the middle: from playing the angle to hugging the pipe
@@ -110,12 +112,15 @@ namespace Crosse
         // Body space, with x toward his stick side. The guard is the stick straight up over the stick-side shoulder, face flat to the shooter.
         const float HandsToPocket = 0.746f;     // middle of the two hands to the middle of the head, along the shaft
         const float HeadBelowPocket = 0.45f;    // how far the head goes on past that
-        static readonly Vector3 GuardHands = new Vector3(0.46f, 1.28f, 0.4f);
+        static readonly Vector3 GuardHands = new Vector3(0.46f, 1.28f, 0.48f);
+        const float GuardTilt = 10f;            // degrees the head tips to the shooter, off his mask
+        const float Steepest = 128f;            // degrees round the shaft may go: past this the butt end would come up into his mask
         static readonly Quaternion RigUpright = Quaternion.Euler(-55f, 0f, 0f); // undoes the lean the stick is built with
 
         Vector3 gOff;                           // the pocket's reach away from the guard
         Vector3 gHands = GuardHands;            // where his hands hold the stick
         float gSwing, gTilt;                    // the shaft: degrees round from straight up (+ = down the stick side), and tipped forward
+        float lowSide = 1f; int lowThrow = -1;  // which way round the head goes for a low shot (+ = the stick side), and for which shot
         float gClear;                           // how far the stick is held out in front on its way back
         float gSpeed;                           // how fast the pocket is going (m/s)
         Vector3 catchSpot;                      // where the ball was when he caught it
@@ -131,7 +136,7 @@ namespace Crosse
         {
             float sgn = handT >= 0f ? 1f : -1f;
             Vector3 guard = GuardHands + Vector3.up * (0.1f * goalieSet);
-            Vector3 guardPocket = guard + Vector3.up * HandsToPocket;
+            Vector3 guardPocket = guard + GuardShaft * HandsToPocket;
             if (guardLost)
             {
                 guardLost = false;
@@ -142,7 +147,7 @@ namespace Crosse
             }
 
             Vector3 hands = guard, want = Vector3.zero;
-            float swing = 0f, tilt = 0f;
+            float swing = 0f, tilt = GuardTilt;
             bool meeting = !goalieStickActive && HasBall && Time.time - pickupTime < CatchReach;
             if (goalieStickActive || meeting)
             {
@@ -165,12 +170,36 @@ namespace Crosse
             // the face stays turned to the shooter all the way round
             Quaternion rot = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.forward, d), d) * RigUpright;
             stickRig.localRotation = rot;
-            // coming back across from the off side he carries the head round in front of his mask, not through it
-            float across = goalieStickActive || meeting ? 0f : Mathf.Clamp01(-gOff.x * sgn / 0.5f);
-            gClear = Mathf.MoveTowards(gClear, MaskClear * across, 3f * dt);
-            stickRig.localPosition = (Mirror(gHands, sgn) + Vector3.forward * gClear) - rot * Vector3.Scale(stickRig.localScale, RigCentre);
+            // on the way across, there and back, he carries the stick round in front of his mask, not through it
+            Vector3 centre = Mirror(gHands, sgn);
+            float clear = MaskRoom(centre, rot);
+            gClear = clear > gClear ? Mathf.MoveTowards(gClear, clear, ClearOut * dt) : Mathf.MoveTowards(gClear, clear, ClearIn * dt);
+            stickRig.localPosition = (centre + Vector3.forward * gClear) - rot * Vector3.Scale(stickRig.localScale, RigCentre);
             SyncStick();
         }
+
+        /// <summary>How far out in front the stick has to be so no part of it goes through his mask.</summary>
+        float MaskRoom(Vector3 hands, Quaternion rot)
+        {
+            Vector3 along = rot * RigShaft, wide = rot * Vector3.right;
+            float room = 0f;
+            for (int i = 0; i < 14; i++)
+            {
+                Vector3 p;
+                if (i < 6) p = hands + along * Mathf.Lerp(-0.7f, 0.4f, i / 5f); // the shaft
+                else
+                {
+                    float a = i * Mathf.PI / 4f; // round the rim of the head
+                    p = hands + along * (HandsToPocket + 0.08f + 0.36f * Mathf.Cos(a)) + wide * (0.33f * Mathf.Sin(a));
+                }
+                Vector3 d = p - MaskMiddle;
+                float share = 1f - d.x * d.x / (MaskSize.x * MaskSize.x) - d.y * d.y / (MaskSize.y * MaskSize.y);
+                if (share > 0f) room = Mathf.Max(room, MaskSize.z * Mathf.Sqrt(share) - d.z);
+            }
+            return Mathf.Min(room, MaskClear);
+        }
+
+        static readonly Vector3 GuardShaft = Quaternion.AngleAxis(GuardTilt, Vector3.right) * Vector3.up;
 
         static Vector3 Mirror(Vector3 v, float sgn) { return new Vector3(v.x * sgn, v.y, v.z); }
 
@@ -184,8 +213,13 @@ namespace Crosse
             Vector3 d = pocketAt - hold;
             swing = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
             // the head lies along the grass rather than digging into it: the lower the ball, the flatter the shaft
-            float steepest = 180f - Mathf.Acos(Mathf.Clamp((height - 0.04f) / HeadBelowPocket, 0f, 1f)) * Mathf.Rad2Deg;
-            if (swing < -150f) swing = 180f; // straight down the middle: down the stick side, not across his own face
+            float steepest = Mathf.Min(Steepest, 180f - Mathf.Acos(Mathf.Clamp((height - 0.04f) / HeadBelowPocket, 0f, 1f)) * Mathf.Rad2Deg);
+            if (Mathf.Abs(swing) > 100f)
+            {
+                // down low he picks the side the head goes round once a shot, the stick side for the middle, and sticks with it
+                if (lowThrow != match.ball.throwId) { lowThrow = match.ball.throwId; lowSide = pocketAt.x > -0.3f ? 1f : -1f; }
+                if (swing * lowSide < 0f && Mathf.Abs(pocketAt.x) < 0.6f) swing = 180f * lowSide;
+            }
             swing = Mathf.Clamp(swing, -steepest, steepest);
             tilt = Mathf.Clamp(Mathf.Atan2(d.z, 0.75f) * Mathf.Rad2Deg, 0f, 28f);
             hands = pocketAt - Quaternion.AngleAxis(-swing, Vector3.forward) * (Quaternion.AngleAxis(tilt, Vector3.right) * Vector3.up) * HandsToPocket;
@@ -265,7 +299,7 @@ namespace Crosse
             if (b.lastKind != Ball.ThrowKind.Shot || b.lastThrower == null || b.lastThrower.team == team) return;
             Vector3 cross; float tc;
             if (!GoalieForecast(b, gc, inward, out cross, out tc)) return;
-            Vector3 guard = GuardHands + Vector3.up * (0.1f * goalieSet + HandsToPocket);
+            Vector3 guard = GuardHands + Vector3.up * (0.1f * goalieSet) + GuardShaft * HandsToPocket;
             Vector3 from = Pos + yawRot * Mirror(guard, rightHanded ? 1f : -1f); // level, without his lean, or the lean would feed itself
             float share = Mathf.Lerp(StepHigh, StepLow, Mathf.InverseLerp(HighSaveHeight + 0.2f, LowSaveHeight, cross.y));
             Vector3 right = yawRot * Vector3.right;

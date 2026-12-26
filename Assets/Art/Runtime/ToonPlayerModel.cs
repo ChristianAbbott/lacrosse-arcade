@@ -44,7 +44,7 @@ namespace Crosse
 
         internal GameObject Prefab { get; private set; }
         Shader shader;
-        Mesh body, bareHead, helmetHead, goalieBody; // goalieBody = body plus the chest protector
+        Mesh body, bareHead, helmetHead, goalieBody, goalieBare; // goalieBody = body plus the chest protector; goalieBare = the same without mitts
         Mesh fieldBody, openSourceL, openSourceR, closedGrip;
         internal bool HasGoalie => goalieBody != null;
         readonly List<string> boneNames = new List<string>();
@@ -517,8 +517,8 @@ namespace Crosse
             }
             else spineBone = -1;
 
-            Merge goalieMerge = new Merge(height);
-            // Preserve the original full body for the menu, goalies and optional asset fallback.
+            Merge goalieMerge = new Merge(height), goalieHands = new Merge(height);
+            // Preserve the original full body for the menu and optional asset fallback.
             Merge field = new Merge(height), left = new Merge(height), right = new Merge(height);
             bool hasL = false, hasR = false;
             Merge bodyMerge = new Merge(height), bareMerge = new Merge(height), helmetMerge = new Merge(height);
@@ -569,6 +569,7 @@ namespace Crosse
                     fieldPart.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck);
                     bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck);
                     goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, r.name.StartsWith("Jersey", StringComparison.Ordinal) ? curved : bw, true, tuck);
+                    if (!sourceL && !sourceR) goalieHands.Add(this, mesh, r.sharedMaterials, toRoot, line, r.name.StartsWith("Jersey", StringComparison.Ordinal) ? curved : bw, true, tuck);
                 }
             }
 
@@ -593,12 +594,14 @@ namespace Crosse
             if (shells == 0) return Fail("the helmet has no meshes");
 
             bool goalie = AddProtector(goalieMerge);
+            AddProtector(goalieHands);
             var bind = bindposes.ToArray();
             if (goalie) goalieBody = goalieMerge.ToMesh("Toon goalie body", bind);
             if (hasL && hasR) closedGrip = MakeGrip();
             if (closedGrip != null)
             {
                 fieldBody = field.ToMesh("Field body without mitts", bind);
+                if (goalie) goalieBare = goalieHands.ToMesh("Goalie body without mitts", bind);
                 openSourceL = left.ToMesh("Open glove L", bind);
                 openSourceR = right.ToMesh("Open glove R", bind);
             }
@@ -680,6 +683,7 @@ namespace Crosse
             UnityEngine.Object.Destroy(closedGrip);
             UnityEngine.Object.Destroy(body);
             UnityEngine.Object.Destroy(goalieBody);
+            UnityEngine.Object.Destroy(goalieBare);
             UnityEngine.Object.Destroy(bareHead);
             UnityEngine.Object.Destroy(helmetHead);
         }
@@ -710,8 +714,8 @@ namespace Crosse
                 UnityEngine.Object.Destroy(r.gameObject);
             }
             Material mat = MaterialFor(team, custom);
-            bool hands = fieldMatch && !goalie && closedGrip != null;
-            Make("Body", hands ? fieldBody : goalie && goalieBody != null ? goalieBody : body);
+            bool hands = fieldMatch && closedGrip != null && (!goalie || goalieBare != null);
+            Make("Body", hands ? (goalie ? goalieBare : fieldBody) : goalie && goalieBody != null ? goalieBody : body);
             var look = new Look { bare = Make("Bare head", bareHead), helmeted = Make("Helmet", helmetHead) };
             if (hands)
             {
