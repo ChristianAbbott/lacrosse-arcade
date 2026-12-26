@@ -31,6 +31,7 @@ Field, goals, shooting, passing, checks, basic goalie/bot/face-off prototypes, s
 ## Milestone 4b: goalie and defense polish
 - Defensive controls and motion V1 (owner-approved control design; in the game and tested in Unity, playtest pending): L1 alone raises the stick, L1 + fresh right-stick flick chooses a poke, lift or directional slap, R1 bumps, and right stick alone continues to turn the camera. L2 works together with L1 and checks. Uses the 15 authored clips and handoff in [ART_DIRECTION.md](ART_DIRECTION.md#approved-defensive-controls-and-integration-handoff-2026-12-24). The offensive controls and both camera modes are unchanged. Arcing passes and their interception behavior remain future work.
 - Leg/body blocks, five-hole gap, short steps, hip turns, leaving the crease
+- Goalie Athletic Motion V2: nine authored body save variants installed; Unity playtest pending. Claude: implement swept moving-head/ball contact, real catch versus rebound/miss, grounded pickup contact and recovery-to-clear. See [goalie handoff](Assets/Art/GoalieSource~/README.md). Proximity-based catch and visible ball pull remain until gameplay integration.
 - Penalty box / man-up, more fouls
 - Fast-break outlet after saves
 

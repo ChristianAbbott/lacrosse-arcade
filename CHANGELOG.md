@@ -447,3 +447,8 @@ Newest first. Add a line for every change that affects play, code structure or a
 
 ## 2026-12-25 — ChatGPT natural back curvature
 - Added a restrained posture-dependent bend to existing visual-only back joints across ordinary field-player poses and the goalie jersey, fading out during the existing deep scoop arch. No animation timing, grip, limb target, equipment or gameplay changes. Offline reference-assembly compilation passed; live Unity clearance and visual review pending.
+
+## 2026-12-26 · Goalie Athletic Motion V2 (art)
+- Replaced the nine goalie save-body clips with the approved athletic set, using the existing 50 Hz resource format, asset GUIDs and live goalie receiver. Added the standalone Blender source scenes, exporter and goalmouth/contact reference targets under `Assets/Art/GoalieSource~`.
+- Documented the gameplay handoff for actual pocket interception, no proximity-only catches, deflections, missed saves, fixed-handed recovery and clears. Gameplay code and physical ball behavior are unchanged; the full cradle/clear sequence is reference material pending integration.
+- Blender round-trip and data validation passed. Unity playtest and final live equipment-clearance checks pending.
