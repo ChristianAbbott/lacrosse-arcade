@@ -95,7 +95,9 @@ namespace Crosse
             bool empty = !HasBall && !sticksUp && !defenseOn && !screening && !Airborne && !PassComingToMe() && Time.time - lastReleaseAt >= AfterThrow;
             bool chasing = empty && Sprinting;
             bool ready = empty && !Sprinting && !Defending;
-            bool carrying = !busy && !winding && !pendingThrow && (cradling || chasing || ready);
+            // on a scoop the carry stays out of it: claiming the stick each frame restarted the blend into whichever pose
+            // shows, so a sprinter's head never got down to the grass
+            bool carrying = !scoopStick && !busy && !winding && !pendingThrow && (cradling || chasing || ready);
             ChasingOneHanded = chasing && carrying;
 
             // which carry: one hand only while the sprint button is down, high in the middle (and in the shuffle), regular otherwise

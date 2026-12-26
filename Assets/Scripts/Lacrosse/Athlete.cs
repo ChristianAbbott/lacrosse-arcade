@@ -613,7 +613,7 @@ namespace Crosse
             }
             if (HasBall && Time.time < pressuredUntil && !Dashing) speed *= 0.9f; // a defender in your face with two hands on his stick
             if (Time.time < scoopUntil) speed *= 0.5f;
-            if (scoop == ScoopState.Down || BallRolling) speed *= ScoopPace;
+            if ((scoop == ScoopState.Down || BallRolling) && !Sprinting) speed *= ScoopPace; // a sprinter scoops at full tilt
             if (Time.time < beatenUntil) speed *= 0.5f; // beaten: a step behind
             float tc = Time.time - checkStartAt;
             if (tc >= 0f && tc < 0.28f) { if (!checkDrives) speed *= 0.6f; }                // committed to a swing

@@ -7,6 +7,12 @@ Newest first. Add a line for every change that affects play, code structure or a
 - A carrier with a defender in his face, or a check coming in, keeps his normal cradle and turns his chest up to 34 degrees away from it, while his legs keep running where he is going. Before, the stick jumped to an old pose that pushed the arm through his chest. L2 still turns him all the way.
 - The turn is only for show: what his body shields from a check has not changed.
 - Tested in Unity, before against after, running, sprinting and standing with a defender ahead, left and right: the nearest elbow to the middle of his chest went from 4 cm to 27 cm or more. Two bot games each way ran without errors and with similar numbers. Not yet played by a person; online not tested.
+
+## 2026-12-26 · Scooping at a sprint works
+- Fixed: a sprinting player never got his stick to a ground ball. The one-handed sprint carry restarted the blend into the scoop every frame, so the head stayed up. Now the off hand goes to the bottom of the stick and he scoops as usual.
+- A sprinter keeps his full sprint while the stick goes down (the 15% scoop slowdown is for the run only). Once he has the ball he sprints at the usual carrier speed.
+- Tested in Unity with scripted sprints at still and rolling balls, and with screenshots. Not yet played by a person.
+
 ## 2026-12-26 · Woodland field: community add-ons V1
 - Added three equally spaced, centered aluminum bleachers on one sideline, a folding scorer’s table and chair directly opposite at midfield, and a small cedar snack bar off one end.
 - The manual flip-card scorekeeper reads the existing match score and flips changed digits on goals; no scoring rules or gameplay state changed. Local tree setbacks and camera occlusion protection preserve the cozy scene and play visibility.

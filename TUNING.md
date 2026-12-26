@@ -150,7 +150,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How close the stick head must come to the ball to take it | `AthleteScoop.cs` | `HeadReach =` | 0.3 m |
 | How far back from the middle of the head a ball under the stick still counts | `AthleteScoop.cs` | `Rake =` | 0.65 m |
 | Slower than this he sets his feet (stationary scoop) | `AthleteScoop.cs` | `SetBelow =` | 3.5 m/s |
-| Speed he keeps while he scoops | `AthleteScoop.cs` | `ScoopPace =` | 0.85 |
+| Speed he keeps while he scoops (not while sprinting) | `AthleteScoop.cs` | `ScoopPace =` | 0.85 |
 | Help lining up: drift to the side on the run, step when set | `AthleteScoop.cs` | `SideStep =`, `StepSpeed =` | 1.4 and 2.2 m/s |
 | How much the back rounds in a scoop, and how far the hips tip (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `BackCurl =`, `HipTip =` | 100 and 22 degrees |
 | Length of his running steps while bent low for a scoop (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `StepLength =` | 0.6 of a full stride |
