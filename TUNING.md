@@ -12,10 +12,13 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How quickly a defender's feet step going sideways | `Art/Runtime/FieldPlayerLocomotion.cs` | `DefendSideStepQuick =` | 1.3 |
 | Two-point arch distance | `LacrosseMatch.cs` | `ArchR =` | 13.5 m |
 | Replay speed before the shot, in flight, and at the shot, goal or foul | `Replay.cs` | `LeadSpeed =` | 0.75, 0.45, 0.25 of real time |
-| Longest a replay may take | `Replay.cs` | `Longest =` | 5 s (longer clips are sped up to fit) |
+| How long a replay takes | `Replay.cs` | `Longest =` | 5 s (it starts early enough to fill them; longer clips are sped up) |
 | How much a replay shows before and after a goal, a foul | `Replay.cs` | `GoalLead =`, `FoulLead =` | 1 and 0.3 s, 1.1 and 0.6 s |
 | Moment before the replay after a foul, a goal | `LacrosseMatch.cs` | `FoulPause =` | 0.7, 1.1 s |
-| Game lengths in Settings | `GameSettings.cs` | `Lengths =` | 90, 150, 240 s |
+| Game lengths in Settings | `GameSettings.cs` | `Lengths =` | 90, 180, 240 s |
+| Room given on a dead ball | `MatchRestarts.cs` | `DeadBallRoom =` | 4.6 m |
+| Set restart: how long everybody holds, how far past midfield the ball starts | `MatchRestarts.cs` | `SetSecs =`, `RestartPast =` | 1.2 s, 3 m |
+| Ring sizes under your player and the ball carrier | `PlayerRings.cs` | `YourSize =` | 1.15, 1.75 m |
 | Bot skill for Rookie, Pro, All-Star | `GameSettings.cs` | `BotSkills =` | 0.35, 0.6, 0.85 |
 
 ## Movement

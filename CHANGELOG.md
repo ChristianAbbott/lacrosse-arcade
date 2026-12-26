@@ -2,6 +2,16 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · Playtest notes: rings, restarts, arc-pass calls, 3 minute games
+- The middle game length is 3:00 (was 2:30) and is the default.
+- Replays last 5 s: they reach back far enough to show how the goal or penalty came about.
+- Fixed: winding up while backing away, pushing the stick the other way now turns him round instead of keeping him going backwards.
+- Calling for the ball: L1 with the pass button, or a light squeeze of R2, asks for the arc pass. An arc call is answered even with a defender in the lane.
+- Each person's player has a small ring in his own colour underneath (cyan solo, a colour each online). Whoever has the ball has a wider yellow ring.
+- The ball's trail and the sprint wind are shorter and plainer, like speed lines. The two curls round the ball are gone.
+- Dead balls: the other team, you included, cannot come within 4.6 m (5 yards) of the ball until it is picked up.
+- After a penalty or an over-and-back the ball starts 3 m past the midline, facing the cage, with the other team set in front of it. Everybody holds his spot for 1.2 s. New files `MatchRestarts.cs`, `PlayerRings.cs`.
+
 ## 2026-12-26 · Friends' playtest: faster shots, passes that get through, bots that shoot from anywhere
 - Shooting is quicker: a full wind-up takes 0.36 s (was 0.6) and the ball is away 0.1 to 0.18 s after you let go. A full shot from pull to release went from 1.03 to 0.58 s, a short pull from 0.45 to 0.30 s. There is still a wind-up to poke, lift or slap at.
 - Shooting no longer slows you: a shot on the run or straight out of a dodge keeps that speed (up to 8.5 m/s) for 0.6 s.

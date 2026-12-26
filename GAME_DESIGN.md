@@ -43,7 +43,9 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 
 ## Rules added 2026-12-17 (untested in Unity)
 - **Over and back:** once a team has the ball in its attacking half, a pass that sends it back over the midline is a turnover (the other team gets it at the midline). Bots avoid those passes. Passes only; carrying the ball back is allowed.
-- **Dead-ball recoup:** after out of bounds, a shot-clock turnover or an over-and-back there is a 2 second pause before the ball can be picked up. The game clock and shot clock are held, and bots on the other team give the restart 5 m of room.
+- **Dead-ball recoup:** after out of bounds, a shot-clock turnover or a crease push there is a 2 second pause before the ball can be picked up. The game clock and shot clock are held, and nobody on the other team can come within 4.6 m (5 yards) of the ball until it is picked up.
+- **Set restarts:** after a penalty or an over-and-back the ball starts 3 m past the midline with the man facing the cage, his teammates up around it and the other team set in front of their goal (man down after a penalty). Everybody holds his spot for 1.2 s.
+- **Rings:** a small ring in your colour is under your player; a wider yellow ring is under whoever has the ball.
 - **The clear:** when a goalie has the ball his team gets open. The two players nearest the cage are outlets (short and wide, stepping back to the keeper if smothered), midfielders break upfield to the sides, and the rest hold just short of the midline. Spots are re-picked to be as far from defenders as possible. Mistakes: some players start late or choose a poor spot, and the keeper's pass can be loose.
 - **Riding the clear:** each clear the defense picks a plan: one man pressures the goalie, some defenders drop back so there is no man-up break, the others ride their man tight or DENY (stand in the passing lane to the nearest outlet). Some defenders react late, so the keeper sometimes finds a man open.
 - **Carrier edge:** a dash or dodge that goes around a defender (not straight into him, which is still a body block) leaves that defender beaten for 0.6 s: slower, no stick checks, no body block. Pressure now slows the carrier less, and on-ball bot defenders read the carrier with a short lag (shorter for skilled bots), so they no longer stay glued on.
@@ -66,7 +68,7 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - Season: five games, title game (bots one notch harder) with 3+ wins. A game quit part-way doesn't count.
 
 ## Off-ball play
-Setting "After you pass" chooses between staying with your player (default) and following the ball. Off ball, Square or R2 (keyboard X, right click) calls for the ball for 3 s; the bot carrier (goalie included) throws it unless a defender is right in the lane or it would be over-and-back.
+Setting "After you pass" chooses between staying with your player (default) and following the ball. Off ball, Square or R2 (keyboard X, right click) calls for the ball for 3 s (with L1 held, or a light squeeze of R2, for the arc pass); the bot carrier (goalie included) throws it unless a defender is right in the lane or it would be over-and-back.
 
 ## Camera
 Chosen in the main menu (CAMERA item, saved between sessions).
@@ -116,7 +118,7 @@ The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it.
 - **Goalie:** fixed dominant hand (80% right). Steps toward a shot almost at once, then reads the ball path (gravity, drag, bounce) with a reaction time and noise and corrects. The wide corners beat him more often than not, the off-stick side most of all. Steps out to cut the angle and plays the pipe at sharp angles. Dominant side is easier to save than the off side. **Recovery:** a save commits his body, so a quick second shot the other way (high after low, or the opposite corner) is harder for him until he has got back up: up to about 2 seconds after a missed full lunge, well under a second after a small save. The counter for shooters is to follow the rebound and go the other way.
 
 ## Slow-mo replays
-Goals and penalties are shown again in slow motion, from the side, to fill the wait. After a goal: a short cheer, the replay (shot and finish at quarter speed), then straight to the face-off (or the results, after the winning goal). After a penalty: the whistle, the foul plays out for a moment, the replay, then the man goes to the box and play goes on. The game clock and every timer stand still. A replay lasts 4 to 5 seconds. Cross (Space) skips it. Online, everybody sees it and only the host can skip it. SLOW-MO REPLAYS in Settings turns them off, and then the waits are as they were. None in practice or Watch Bots.
+Goals and penalties are shown again in slow motion, from the side, to fill the wait. After a goal: a short cheer, the replay (shot and finish at quarter speed), then straight to the face-off (or the results, after the winning goal). After a penalty: the whistle, the foul plays out for a moment, the replay, then the man goes to the box and play goes on. The game clock and every timer stand still. A replay lasts 5 seconds, reaching back to show how it came about. Cross (Space) skips it. Online, everybody sees it and only the host can skip it. SLOW-MO REPLAYS in Settings turns them off, and then the waits are as they were. None in practice or Watch Bots.
 
 ## Feel targets
 - A new player can score within a minute; mastering angles, bounce shots and screens takes hours.
