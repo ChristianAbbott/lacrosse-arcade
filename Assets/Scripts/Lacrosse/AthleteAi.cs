@@ -1259,7 +1259,7 @@ namespace Crosse
             cross = b.transform.position;
             tc = 0f;
             float g = 9.81f * b.gravityScale;
-            float zPlane = gc.z + inward.z * 1.2f;
+            float zPlane = Pos.z + inward.z * MeetAhead; // out where the mouth of his stick is
             Vector3 p = b.transform.position, v = b.Velocity;
             bool bounced = b.hasBounced;
             const float dt = 0.02f;
@@ -1328,6 +1328,7 @@ namespace Crosse
                     }
                 }
                 if (pendingThrow) { } // already winding up the clear
+                else if (!Gathered) { } // stick up and both hands settled first
                 else if (TryAnswerCall()) { } // your call for the clear comes first
                 else if (outlet != null)
                 {
@@ -1356,8 +1357,13 @@ namespace Crosse
                     goalieStepShare = Random.Range(StepLeast, 1f);
                     float sk = 1f - match.botSkill;
                     goalieNoise = Random.Range(-1f, 1f) * (0.35f + sk * 0.7f);
-                    goalieNoiseStickX = Random.Range(-1f, 1f) * (0.2f + sk * 0.45f);
-                    goalieNoiseStickY = Random.Range(-1f, 1f) * (0.25f + sk * 0.5f) * (b.bounceShot ? 1.7f : 1f);
+                    goalieNoiseStickX = Random.Range(-1f, 1f) * (0.1f + sk * 0.22f);
+                    goalieNoiseStickY = Random.Range(-1f, 1f) * (0.12f + sk * 0.25f) * (b.bounceShot ? 1.7f : 1f);
+                    if (b.lastKind == Ball.ThrowKind.Pass && b.lastThrower != null && b.lastThrower.team == team)
+                    {
+                        goalieReactAt = Time.time; // a pass back to him: he knows it is coming
+                        goalieNoise = goalieNoiseStickX = goalieNoiseStickY = 0f;
+                    }
                 }
                 if (Time.time < goalieReactAt)
                 {
@@ -1379,13 +1385,13 @@ namespace Crosse
                         bool dom = lateral > 0f;
                         float nx = goalieNoiseStickX * (dom ? StickSideMiss : OffSideMiss);
                         float ny = goalieNoiseStickY * (cross.y > 1.9f ? 1.3f : 1f);
-                        Vector3 want = cross + facingRoot.right * nx + Vector3.up * ny;
+                        Vector3 want = cross - facingRoot.forward * HeadMouth + facingRoot.right * nx + Vector3.up * ny;
                         Vector3 loc = facingRoot.InverseTransformPoint(want);
                         float lx = loc.x * sgnH;                 // + = stick side
                         lx = Mathf.Clamp(lx, -1.3f, 1.9f);       // longer reach on the stick side, shorter across the body
                         loc.x = lx * sgnH;
                         loc.y = Mathf.Clamp(loc.y, 0.2f, 2.7f);
-                        loc.z = Mathf.Clamp(loc.z, 0.35f, 1.3f);
+                        loc.z = Mathf.Clamp(loc.z, MeetLeast, 1.3f); // out in front of his chest, or the ball gets there first
                         goalieStickTarget = facingRoot.TransformPoint(loc);
                         goalieStickActive = true;
                         if (driveThrow != b.throwId) StartDrive(b.throwId);
@@ -1396,6 +1402,8 @@ namespace Crosse
             else
             {
                 goalieReactAt = 0f;
+                Vector3 to;
+                if (GoForLoose(b, gc, inward, out to)) return to;
             }
 
             Vector3 dir = aimPt - gc;

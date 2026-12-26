@@ -41,6 +41,7 @@ namespace Crosse
                     Vector3 at = Vector3.Lerp(prevLocal, p, t);
                     if (Mathf.Abs(at.x) < halfW && at.y > 0f && at.y < height)
                     {
+                        if (KeeperGotIt()) return;
                         match.OnGoal(defendingTeam);
                         return;
                     }
@@ -54,12 +55,21 @@ namespace Crosse
                 Mathf.Abs(p.x) < Mathf.Lerp(halfW, backHalfW, behind / depth) &&
                 p.y < height * (1f - behind / depth))
             {
+                if (KeeperGotIt()) return;
                 match.OnGoal(defendingTeam);
                 return;
             }
 
             prevLocal = p;
             hasPrev = true;
+        }
+
+        /// <summary>At a low frame rate the ball can get here before the keeper's stick has been checked against its flight: the stick comes first.</summary>
+        bool KeeperGotIt()
+        {
+            foreach (var a in match.athletes)
+                if (a.isGoalie && a.team == defendingTeam && a.StickGotThere(Time.fixedTime)) { hasPrev = false; return true; }
+            return false;
         }
     }
 }

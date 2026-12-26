@@ -65,6 +65,11 @@ namespace Crosse
                 d = Vector3.Slerp(cradleD.normalized, new Vector3(0.3f, 0.5f, -0.81f).normalized, w);
                 rate = 24f;
             }
+            else if (pendingThrow && isGoalie && pendingAt - Time.time < ClearWhip)
+            {
+                c = new Vector3(0.2f, 1.62f, 0.5f); d = new Vector3(0f, 0.8f, 0.6f); // the head is on its way through when the ball goes
+                rate = 30f;
+            }
             else if (pendingThrow)
             {
                 c = new Vector3(0.4f, 1.66f, 0.0f); d = new Vector3(0.25f, 0.85f, -0.46f);

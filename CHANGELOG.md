@@ -2,6 +2,15 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · Goalie: real stick contact, live rebounds, cradle to clear
+- The ball is no longer pulled to the keeper. A shot is caught only when it goes into the mouth of his moving stick; it then settles the last bit into the mesh. The rim, shaft, gloves, back of the net and his body knock it away, and that rebound is live. Before, the ball jumped up to 1.7 m to his pocket.
+- His body is as wide as he looks (it used to reach 12 cm further out on each side).
+- To make up for the lost magnet he reads shots better and gets more of the way there on his first step.
+- Loose balls: he puts the stick down in front of a slow ball in or just outside his crease and pushes through it (about 0.3 s).
+- After a catch he brings the stick up, rocks it in a two-hand cradle, winds up and throws as the head comes through.
+- Passes back to him are played without the misread he has on shots.
+- Tested in Unity. Bot games: 39 goals from 325 shots over 30 games (12%), against 22 from 212 (10%) with the old keeper. Far shots are mostly caught, close ones mostly blocked. 30, 60 and 144 fps play alike. Not yet played by a person, and online was not tested.
+
 ## 2026-12-26 · Friends' playtest: faster shots, passes that get through, bots that shoot from anywhere
 - Shooting is quicker: a full wind-up takes 0.36 s (was 0.6) and the ball is away 0.1 to 0.18 s after you let go. A full shot from pull to release went from 1.03 to 0.58 s, a short pull from 0.45 to 0.30 s. There is still a wind-up to poke, lift or slap at.
 - Shooting no longer slows you: a shot on the run or straight out of a dodge keeps that speed (up to 8.5 m/s) for 0.6 s.
