@@ -265,7 +265,7 @@ namespace Crosse
         void ReadRelease(Vector2 rs, bool pulled)
         {
             if (release == ShotRelease.Jump) return;
-            if (windByStick) { if (pulled) release = rs.x * (rightHanded ? 1f : -1f) * AimSide() > 0.42f ? ShotRelease.Sidearm : ShotRelease.Overhand; }
+            if (windByStick) { if (pulled) release = rs.x * (rightHanded ? 1f : -1f) > 0.42f ? ShotRelease.Sidearm : ShotRelease.Overhand; }
             else release = Controls.SidearmHeld() ? ShotRelease.Sidearm : ShotRelease.Overhand;
         }
 

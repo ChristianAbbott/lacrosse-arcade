@@ -19,7 +19,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Ball` | Physics ball, bounce shots (manual bounce in `FixedUpdate`), pickup state |
 | `Goal` | Goal geometry and scoring trigger. Public consts `GoalHalfW`, `GoalHeight` |
 | `AimGuide` | Billboard ring in the goal plane showing the shot target |
-| `CameraRig` | Two views to choose from (`PlayerPrefs LacrosseCamMode`: 0 broadcast, 1 behind player) and a close one that solo games always use (`LacrosseMatch.Solo`). `ToWorld(stick)` converts stick input to world movement for the current view; `Athlete.HumanControl` uses it |
+| `CameraRig` | Two views to choose from (`PlayerPrefs LacrosseCamMode`: 0 broadcast, 1 behind player) and a close one that solo games always use (`LacrosseMatch.Solo`). While a shot is wound up `AimAtCage` swings the view to the cage; `FollowPlay` turns it toward the ball if `GameSettings.FollowCamera` is on. `Yaw` is the heading the sticks go by (sent online), which can differ from the view just after a shot. `ToWorld(stick)` converts stick input to world movement for the current view; `Athlete.HumanControl` uses it |
 | `LoadingScreen` | The only place that creates a `LacrosseMatch`. Covers the screen, holds the match with `match.Loading`, waits for the art drivers (`ScanNow`, `CountReady`), fades, then calls `match.BeginPlay`. Also covers restarts (`LoadingScreen.Restart`). Optional parts in `Resources/Art/Loading`: `Background`, `Logo`, `BarTrack`, `BarFill` (images) and `Tips` (text); a missing image falls back to plain colours or text |
 | `Controls` | All input in one place: sticks, buttons, keyboard/mouse, menu and team-size actions |
 | `Mats`, `Sfx` | Cached materials; generated sound effects |

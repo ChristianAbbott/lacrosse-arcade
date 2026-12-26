@@ -114,6 +114,7 @@ namespace Crosse
                 LacrosseMatch.SoloNow ? "CAMERA:  SOLO (CLOSE BEHIND)" : "CAMERA:  < " + CameraRig.ModeNames[CameraRig.SavedMode] + " >",
                 "CAMERA TURN:  < " + GameSettings.TurnNames[GameSettings.TurnSpeed] + " >",
                 "INVERT CAMERA:  < " + OnOff(GameSettings.InvertCamera) + " >",
+                "CAMERA FOLLOWS THE PLAY:  < " + OnOff(GameSettings.FollowCamera) + " >",
                 "SCREEN SHAKE:  < " + OnOff(GameSettings.ScreenShake) + " >",
                 "VOLUME:  < " + GameSettings.VolumeNames[GameSettings.Volume] + " >",
                 LacrosseMatch.SoloNow ? "AFTER YOU PASS:  STAY OFF BALL (SOLO)" : "AFTER YOU PASS:  < " + (GameSettings.StayOffBall ? "STAY OFF BALL" : "FOLLOW THE BALL") + " >",
@@ -124,7 +125,7 @@ namespace Crosse
 
         public static void ChangeSetting(int i, int d)
         {
-            if (LacrosseMatch.SoloNow && (i == 2 || i == 7)) return; // fixed in a solo game
+            if (LacrosseMatch.SoloNow && (i == 2 || i == 8)) return; // fixed in a solo game
             if (i == 0) GameSettings.Difficulty += d;
             else if (i == 1) GameSettings.Length += d;
             else if (i == 2)
@@ -135,11 +136,12 @@ namespace Crosse
             }
             else if (i == 3) GameSettings.TurnSpeed += d;
             else if (i == 4) GameSettings.InvertCamera = !GameSettings.InvertCamera;
-            else if (i == 5) GameSettings.ScreenShake = !GameSettings.ScreenShake;
-            else if (i == 6) GameSettings.Volume += d;
-            else if (i == 7) GameSettings.StayOffBall = !GameSettings.StayOffBall;
-            else if (i == 8) GameSettings.Penalties = !GameSettings.Penalties;
-            else if (i == 9) GameSettings.Replays = !GameSettings.Replays;
+            else if (i == 5) GameSettings.FollowCamera = !GameSettings.FollowCamera;
+            else if (i == 6) GameSettings.ScreenShake = !GameSettings.ScreenShake;
+            else if (i == 7) GameSettings.Volume += d;
+            else if (i == 8) GameSettings.StayOffBall = !GameSettings.StayOffBall;
+            else if (i == 9) GameSettings.Penalties = !GameSettings.Penalties;
+            else if (i == 10) GameSettings.Replays = !GameSettings.Replays;
         }
 
         static readonly string[] PadControls = {

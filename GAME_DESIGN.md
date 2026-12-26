@@ -59,7 +59,7 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - **Team & Player:** team name and colour, rival colour, player name, number, stick hand (names come from lists so a controller can pick them).
 - **Practice:** free shoot, or the skills course (four gates, then score from three rings; timed).
 - **Tutorial:** seven lessons, any can be skipped, replayable any time.
-- **Settings:** difficulty, game length, camera view, turn speed, invert, shake, volume, slow-mo replays.
+- **Settings:** difficulty, game length, camera view, turn speed, invert, camera follows the play, shake, volume, slow-mo replays.
 
 ## Pause, results and season
 - Pause: Options / Share / Esc / P. In practice Options still resets the ball.
@@ -77,6 +77,8 @@ Chosen in the main menu (CAMERA item, saved between sessions).
 - **Solo:** the behind-player camera moved in close. A solo game always uses it.
 Look around: right stick left/right (Z / C or arrows) turns either view, and it stays where you leave it. The left stick moves relative to the view, so you can drift one way while watching the other. With the ball, only a mostly sideways push turns the camera (pull back / push forward is the shot).
 While you shuffle with the ball (L2) the view leans a little toward the cage, a hint of where you will dodge and not a lock. It leans back when you let go.
+**Shot wind-up:** pull back for a shot and the view swings round, in about a third of a second, until the cage is in it, also from the side or behind the cage. It stays through the shot and then goes back to where you had it. Quick sticks do not move it. A stick held since the shot keeps you running the same way while the view goes back.
+**Camera follows the play** (Settings, off by default, works in every view): for players who do not want to turn the camera themselves. It turns slowly toward the ball, or toward the cage while you have the ball. Small and quick ball movements near the middle of the view do not move it. The right stick still turns it, and then it waits 2 s before it helps again.
 
 ## Player switching
 You switch only when you choose to (Circle without the ball, Q / Tab), unless "After you pass" is set to follow the ball. It never jumps to a teammate who is closer to the ball.

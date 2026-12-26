@@ -32,6 +32,9 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How much slower than full pace bots without the ball run (each man's own, and what comes and goes) | `AthleteSprint.cs` | `PaceSpread =` | up to 5%, up to 4% |
 | Camera lean toward the cage in the ball carrier's shuffle (behind, wide view) | `CameraRig.cs` | `CageLeanBehind =` | 16, 7 degrees at most |
 | How much of the way to the cage it leans, and how slowly | `CameraRig.cs` | `CageShare =`, `CageLeanSecs =` | 0.4, 0.45 s |
+| Swing toward the cage in a wind-up: how soon it is there, how far short of the cage it stops (behind, wide view) | `CameraRig.cs` | `AimTurnSecs =`, `AimSlackBehind =` | 0.16 s, 10 and 32 degrees |
+| How long the view stays after the shot, and how slowly it goes back | `CameraRig.cs` | `AimHold =`, `AimBackSecs =` | 0.45, 0.35 s |
+| CAMERA FOLLOWS THE PLAY: how far off the middle the ball may be, the fastest it turns, how long it waits after you turn it | `CameraRig.cs` | `FollowSlackBehind =`, `FollowMost =`, `FollowRest =` | 18 (wide view 22) degrees, 80 degrees per second, 2 s |
 | Cradles a second in the shuffle | `AthleteCarryShoot.cs` | `ShuffleCradle =` | 1.75 |
 | Time between dashes | `AthleteActions.cs` | `dashReadyAt = Time.time + 1.5f` | 1.5 s |
 | Solo camera: how far back, how high, how far ahead it looks | `CameraRig.cs` | `BehindPlayer(5.6f` | 5.6, 3.2, 6 m (behind-player view: 8.5, 5.4, 7) |

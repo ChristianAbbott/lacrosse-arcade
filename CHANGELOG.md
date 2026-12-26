@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · Camera: sees the cage while you wind up, and can follow the play
+- Winding up a shot swings the view round until the cage is in it, also from the side or behind the cage. It stays through the shot, then goes back to where you had it. Quick sticks do not move it.
+- A stick held since the shot keeps you running the same way while the view goes back.
+- New setting CAMERA FOLLOWS THE PLAY, off by default, in every view: the camera turns by itself, at most 80 degrees a second, toward the ball, or toward the cage while you have it. The right stick still works and pauses it for 2 s.
+- The sidearm is always a pull back to his stick side as seen on the screen. It was mirrored with the view turned back toward your own end, so also for the second team online.
+- Tested in Unity in the behind-player and wide views: shots from the front, wing, side and behind the cage, and one-minute games with the setting on and off. With it on the ball was on screen 98% of the time behind the player (67% off) and 74% in the wide view (63% off), and the view never turned back and forth. Not yet played by a person; online and solo not tested.
+
 ## 2026-12-26 · Playtest notes: rings, restarts, arc-pass calls, 3 minute games
 - The middle game length is 3:00 (was 2:30) and is the default.
 - Replays last 5 s: they reach back far enough to show how the goal or penalty came about.

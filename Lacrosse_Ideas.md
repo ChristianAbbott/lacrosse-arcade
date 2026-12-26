@@ -53,6 +53,8 @@ Includes new ideas and implemented prototypes that still need work.
 
 ### Visuals and feel
 - [ ] **More camera angles:** sideline and top-down views if wanted, plus a low close-up debug camera. (Broadcast and behind-player are done; tune the behind-player distance and height after play-testing.)
+- [~] ~~**Shot wind-up view:** the camera swings toward the cage while you wind up, also from the side or behind it.~~ (built 2026-12-26, needs play-testing)
+- [~] ~~**Camera follows the play:** optional setting that turns the camera toward the ball, slowly, for players who find the right stick hard.~~ (built 2026-12-26, needs play-testing)
 - [ ] **Stick tilt on the model:** hold the stick on a diagonal like in the reference photos, so the hands and stick look more natural. Elbows and hands are too small to judge from the current high, far camera.
 - [ ] **Graphics pass with another agent:** art goes in `Assets/Art/` and shaders in `Assets/Shaders/`; code stays in `Assets/Scripts/`.
 - [ ] **Move and shot animation polish:** keep improving the throw whip, pass motion and follow-through.

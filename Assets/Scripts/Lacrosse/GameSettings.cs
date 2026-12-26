@@ -21,6 +21,8 @@ namespace Crosse
         public static int TurnSpeed { get { return Read("LacrosseTurnSpeed", 1, 3); } set { Write("LacrosseTurnSpeed", value, 3); } }
         public static int Volume { get { return Read("LacrosseVolume", 4, 5); } set { Write("LacrosseVolume", value, 5); ApplyVolume(); } }
         public static bool InvertCamera { get { return PlayerPrefs.GetInt("LacrosseInvertCam", 0) == 1; } set { Write("LacrosseInvertCam", value ? 1 : 0, 2); } }
+        /// <summary>The camera turns toward the ball by itself. Off: only the right stick turns it.</summary>
+        public static bool FollowCamera { get { return PlayerPrefs.GetInt("LacrosseFollowCam", 0) == 1; } set { Write("LacrosseFollowCam", value ? 1 : 0, 2); } }
         public static bool ScreenShake { get { return PlayerPrefs.GetInt("LacrosseShake", 1) == 1; } set { Write("LacrosseShake", value ? 1 : 0, 2); } }
 
         /// <summary>After you pass: false = control follows the ball to your receiver, true = you stay with your player and play off ball.</summary>

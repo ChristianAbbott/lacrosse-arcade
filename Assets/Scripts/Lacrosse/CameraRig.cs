@@ -9,6 +9,8 @@ namespace Crosse
     /// A solo game always uses a third view, SOLO: the behind-player camera moved in close.
     /// In every view the right stick turns the camera, it stays where you leave it, and movement is relative to the view.
     /// While you shuffle with the ball the view leans a little toward the cage, and leans back when you stop.
+    /// While you wind up a shot it swings round until you can see the cage, and goes back after the shot.
+    /// With FOLLOW THE PLAY on (GameSettings.FollowCamera) it also turns by itself, slowly, toward the ball.
     /// </summary>
     public class CameraRig : MonoBehaviour
     {
@@ -25,7 +27,7 @@ namespace Crosse
         int mode;
         Vector3 focus;
         Vector3 focusVel;
-        float yaw;               // camera heading, changed only by the player (0 = looking at the goal you attack)
+        float yaw;               // camera heading, changed by the player, and by FOLLOW THE PLAY if that is on (0 = looking at the goal you attack)
         float turnSpeed, turnAccel; // eased look-around, degrees per second
         // ---- the lean toward the cage while the carrier shuffles (see TUNING.md)
         const float CageShare = 0.4f;                       // how much of the way round to the cage
@@ -33,12 +35,30 @@ namespace Crosse
         const float CageSlide = 1.5f;                       // m: the high view also slides this far toward the cage
         const float CageLeanSecs = 0.45f;                   // how slowly it comes and goes
         float lean, leanVel, cageShown, cageShownVel;
+        // ---- the swing toward the cage while a shot is wound up (see TUNING.md)
+        const float AimSlackBehind = 10f, AimSlackWide = 32f; // stops this many degrees short of the cage, so he does not stand in front of it
+        const float AimTurnSecs = 0.16f, AimTurnMost = 520f;  // how soon it is there, and the fastest it may turn (degrees per second)
+        const float AimHold = 0.45f, AimBackSecs = 0.35f;     // after the shot or a fake: stays this long, then how slowly it goes back
+        const float AimTooClose = 2.5f;                       // m: on top of the cage the way there swings about, so hold still
+        float aimTurn, aimVel, aimHeldUntil;
+        float stickTurn;         // the part of it the left stick goes by
+        bool aimed;              // the shot was going on until now
+        Vector2 stickWas;        // the stick when stickTurn was last picked: held like that, he keeps his way
+        // ---- FOLLOW THE PLAY (see TUNING.md)
+        const float FollowSlackBehind = 18f, FollowSlackWide = 22f; // the ball may be this far off the middle before the view moves
+        const float FollowPull = 1.6f, FollowMost = 80f;      // degrees per second for each degree past that, and the fastest
+        const float FollowEase = 0.35f, FollowBallSecs = 0.5f; // eases in and out; the ball it goes by trails the real one
+        const float FollowRest = 2f;                          // s: hands off after the player turned the view himself
+        float followSpeed, followAccel, followFrom;
+        Vector3 ballSeen, ballSeenVel;
         float shakeUntil;
         float shakeMag;
 
-        /// <summary>Camera heading in degrees (0 = looking down +Z).</summary>
         public bool Behind { get { return mode != ModeBroadcast; } }
-        public float Yaw { get { return yaw + lean; } }
+        /// <summary>The heading the sticks go by, in degrees (0 = down +Z). The same as the view, except while the view goes back after a shot.</summary>
+        public float Yaw { get { return yaw + lean + stickTurn; } }
+        /// <summary>Where the camera really looks.</summary>
+        float ViewYaw { get { return yaw + lean + aimTurn; } }
 
         /// <summary>Turns a stick / WASD input (x = right, y = up the screen) into a world direction for the current view.</summary>
         public Vector3 ToWorld(Vector2 m)
@@ -47,7 +67,7 @@ namespace Crosse
         }
 
         /// <summary>Look the way this team attacks (online games: you may be on either side).</summary>
-        internal void FaceTeam(int team) { yaw = team == 0 ? 0f : 180f; turnSpeed = turnAccel = 0f; }
+        internal void FaceTeam(int team) { yaw = team == 0 ? 0f : 180f; turnSpeed = turnAccel = 0f; EndTurns(); }
 
         /// <summary>Picks up a camera view changed in the pause menu.</summary>
         public void ApplyMode()
@@ -86,14 +106,14 @@ namespace Crosse
         {
             if (match == null || match.ball == null || match.Replaying) return; // a replay has its own camera
             if (match.controlled == null) { if (!LacrosseMatch.Sim) return; Broadcast(); return; } // bot-vs-bot: nobody to follow, so follow the ball
-            if (match.Loading) { focusVel = Vector3.zero; turnSpeed = turnAccel = lean = leanVel = cageShown = cageShownVel = 0f; } else { LookAround(); LeanToCage(); }
+            if (match.Loading) { focusVel = Vector3.zero; turnSpeed = turnAccel = lean = leanVel = cageShown = cageShownVel = 0f; EndTurns(); } else { LookAround(); LeanToCage(); AimAtCage(); FollowPlay(); }
             if (mode == ModeSolo) Solo(); else if (mode == ModeBehind) BehindPlayer(8.5f, 5.4f, 7f, 1.0f); else Broadcast();
             if (Time.time < shakeUntil && Time.timeScale > 0f)
                 transform.position += Random.insideUnitSphere * shakeMag * ((shakeUntil - Time.time) / 0.4f);
         }
 
         // Right stick left/right (or arrow keys) turns the view in both camera modes. It stays where you leave it:
-        // it never re-aims at the ball or the goal by itself.
+        // it never re-aims at the ball or the goal by itself, unless FOLLOW THE PLAY is on.
         void LookAround()
         {
             Athlete p = match.controlled;
@@ -102,6 +122,7 @@ namespace Crosse
             if (p.DefenseModifier) { turnSpeed = turnAccel = 0f; return; } // ... or it is throwing checks
             if (Time.deltaTime <= 0f) return;
             float want = Controls.CameraTurn(p.HasBall) * GameSettings.TurnRate;
+            if (want != 0f) followFrom = Time.time + FollowRest;
             // ease into the turn, settle a little quicker when the stick is let go
             turnSpeed = Mathf.SmoothDamp(turnSpeed, want, ref turnAccel, Mathf.Abs(want) > Mathf.Abs(turnSpeed) ? 0.16f : 0.10f);
             yaw = Mathf.Repeat(yaw + turnSpeed * Time.deltaTime, 360f);
@@ -126,9 +147,93 @@ namespace Crosse
             cageShown = Mathf.SmoothDamp(cageShown, show, ref cageShownVel, CageLeanSecs);
         }
 
+        void EndTurns()
+        {
+            aimTurn = aimVel = stickTurn = aimHeldUntil = followSpeed = followAccel = followFrom = 0f;
+            aimed = false;
+            ballSeen = match.ball != null ? match.ball.transform.position : Vector3.zero;
+            ballSeenVel = Vector3.zero;
+        }
+
+        /// <summary>How far to turn from this heading to have the point in view: 0 when it is within 'slack' of the middle.</summary>
+        static float TurnTo(float heading, Vector3 to, float slack)
+        {
+            float off = Mathf.DeltaAngle(heading, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            return Mathf.Sign(off) * Mathf.Max(0f, Mathf.Abs(off) - slack);
+        }
+
+        // Pull back for a shot and the view comes round until the cage is in it, also from behind it or out on the side.
+        void AimAtCage()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            Athlete p = match.controlled;
+            if (p.shotPhase == Athlete.ShotPhase.Winding)
+            {
+                Vector3 to = match.GoalPos(1 - p.team) - p.Pos;
+                to.y = 0f;
+                float turn = to.magnitude < AimTooClose ? 0f : TurnTo(ViewYaw, to, Behind ? AimSlackBehind : AimSlackWide);
+                if (Mathf.Abs(turn) > 120f && turn * aimVel < 0f) turn += 360f * Mathf.Sign(aimVel); // right behind him: keep going the way it started
+                aimTurn = Mathf.SmoothDamp(aimTurn, aimTurn + turn, ref aimVel, AimTurnSecs, AimTurnMost, dt);
+                aimHeldUntil = Time.time + AimHold;
+            }
+            else if (aimTurn != 0f && (p.shotPhase != Athlete.ShotPhase.None || Time.time < aimHeldUntil))
+            {
+                aimVel *= Mathf.Exp(-dt / 0.06f); // the ball is on its way: settle and watch it
+                aimTurn += aimVel * dt;
+            }
+            else if (aimTurn != 0f && GameSettings.FollowCamera)
+            {
+                yaw = Mathf.Repeat(yaw + aimTurn, 360f); // the following camera goes on from here
+                stickTurn -= aimTurn;
+                aimTurn = aimVel = 0f;
+            }
+            else if (aimTurn != 0f)
+            {
+                aimTurn = Mathf.SmoothDamp(aimTurn, 0f, ref aimVel, AimBackSecs, AimTurnMost, dt);
+                if (Mathf.Abs(aimTurn) < 0.05f && Mathf.Abs(aimVel) < 1f) aimTurn = aimVel = 0f;
+            }
+
+            StickAfterShot(p.shotPhase != Athlete.ShotPhase.None, dt);
+        }
+
+        // The view and the way he runs must not pull on each other. A stick held since the shot keeps sending him the way he was going
+        // before the view turned. A new push goes by what is on the screen, or by the view it is going back to.
+        void StickAfterShot(bool shooting, float dt)
+        {
+            Vector2 stick = Controls.Move();
+            if (shooting) { stickTurn = aimTurn; stickWas = stick; aimed = true; return; }
+            bool held = stick.magnitude > 0.2f && (stick - stickWas).magnitude < 0.35f;
+            if (aimed) { aimed = false; if (held) stickTurn = 0f; }
+            if (!held) { stickTurn = Time.time < aimHeldUntil ? aimTurn : 0f; stickWas = stick; }
+            else if (aimTurn == 0f) stickTurn = Mathf.MoveTowards(stickTurn, 0f, 60f * dt);
+        }
+
+        // For players who would rather not turn the camera themselves. With the ball it looks for the cage, without it for the ball.
+        // Both are allowed to wander near the middle of the view, and it never turns fast, so a quick pass does not throw it about.
+        void FollowPlay()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            ballSeen = Vector3.SmoothDamp(ballSeen, match.ball.transform.position, ref ballSeenVel, FollowBallSecs, Mathf.Infinity, dt);
+            if (!GameSettings.FollowCamera) { followSpeed = followAccel = 0f; return; }
+            Athlete p = match.controlled;
+            float want = 0f;
+            if (p.shotPhase == Athlete.ShotPhase.None && aimTurn == 0f && !p.Out && !match.HandsOff && Time.time >= followFrom)
+            {
+                Vector3 to = (p.HasBall ? match.GoalPos(1 - p.team) : ballSeen) - p.Pos;
+                to.y = 0f;
+                want = Mathf.Clamp(TurnTo(ViewYaw, to, Behind ? FollowSlackBehind : FollowSlackWide) * FollowPull, -FollowMost, FollowMost);
+                want *= Mathf.InverseLerp(2f, 6f, to.magnitude); // right next to him the way there swings about
+                if (Mathf.Abs(want) > 40f && Mathf.Abs(followSpeed) > 10f && want * followSpeed < 0f && Vector3.Dot(Quaternion.Euler(0f, ViewYaw, 0f) * Vector3.forward, to.normalized) < -0.8f) want = -want; // straight behind him: do not dither
+            }
+            followSpeed = Mathf.SmoothDamp(followSpeed, want, ref followAccel, FollowEase, Mathf.Infinity, dt);
+            yaw = Mathf.Repeat(yaw + followSpeed * dt, 360f);
+        }
+
         void Broadcast()
         {
-            Vector3 fwd = Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward;
+            Vector3 fwd = Quaternion.Euler(0f, ViewYaw, 0f) * Vector3.forward;
             Vector3 f = match.controlled != null ? Vector3.Lerp(match.controlled.Pos, match.ball.transform.position, 0.3f) : match.ball.transform.position;
             f += fwd * 3f;
             if (match.controlled != null) f += Vector3.ClampMagnitude(match.GoalPos(1 - match.controlled.team) - match.controlled.Pos, CageSlide) * cageShown;
@@ -154,7 +259,7 @@ namespace Crosse
         {
             pp.y = 0f;
             focus = match.Loading ? pp : Vector3.SmoothDamp(focus, pp, ref focusVel, lag);
-            Vector3 fwd = Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward;
+            Vector3 fwd = Quaternion.Euler(0f, ViewYaw, 0f) * Vector3.forward;
             // no clamping to the field edges: clamping one axis would twist the view near the lines
             transform.position = focus - fwd * back + Vector3.up * up;
             transform.LookAt(focus + fwd * ahead + Vector3.up * lookUp);
