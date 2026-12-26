@@ -170,7 +170,7 @@ namespace Crosse
             float a = Vector2.Angle(Vector2.up, flick); // 0 = forward, 180 = straight back
             float side = flick.x >= 0f ? 1f : -1f;
             // left and right are the screen's, carried along the way you are already running
-            Vector3 across = match.cam.ToWorld(new Vector2(side, 0f));
+            Vector3 across = ToWorld(new Vector2(side, 0f));
             if (a < 35f) FaceDodge();
             else if (a < 112f) SplitDodge((across + Along * 0.5f).normalized);
             else if (a < 155f) RollDodge((across + Along * 0.3f).normalized, side);
@@ -219,7 +219,7 @@ namespace Crosse
                 if (rushing) { o.beatenUntil = Mathf.Max(o.beatenUntil, Time.time + 1.0f); o.velocity *= 0.5f; }
             }
             Burst(dir, 0.28f, 1.7f);
-            match.Flash("FACE DODGE", 0.6f);
+            match.Tell(this, "FACE DODGE", 0.6f);
         }
 
         /// <summary>Show him the stick, then pull it back: a check thrown at it misses and leaves him a step behind.</summary>
@@ -235,7 +235,7 @@ namespace Crosse
                 // good defenders are harder to bait. The swing is a real one: the drag is what makes it miss.
                 if (to.magnitude < 2.8f && Random.value < 0.8f - 0.35f * match.botSkill) o.TryStickCheck(to);
             }
-            match.Flash("TOE DRAG", 0.6f);
+            match.Tell(this, "TOE DRAG", 0.6f);
         }
 
         /// <summary>A check thrown at a toe drag finds nothing.</summary>
@@ -252,7 +252,7 @@ namespace Crosse
             Vector3 g = match.GoalPos(1 - team) - Pos;
             g.y = 0f;
             if (stance) return;
-            if (g.magnitude > TrickRange) { match.Flash("GET CLOSER FOR THAT ONE", 0.9f); return; }
+            if (g.magnitude > TrickRange) { match.Tell(this, "GET CLOSER FOR THAT ONE", 0.9f); return; }
             BeginAim(0.15f, true, Controls.Move());
             aimEndAt = Time.time + TrickAimSecs;
             shotBounce = false;
@@ -280,7 +280,7 @@ namespace Crosse
             float pace = Mathf.Min(new Vector2(velocity.x, velocity.z).magnitude, DodgeJumpRunMost);
             Vector3 lean = velocity.normalized + g.normalized;
             if (pace > 0.5f && lean.sqrMagnitude > 0.01f) velocity = lean.normalized * pace;
-            match.Flash("JUMP SHOT", 0.6f);
+            match.Tell(this, "JUMP SHOT", 0.6f);
         }
 
         /// <summary>0 on the ground, 1 at the top of a jump.</summary>

@@ -46,7 +46,7 @@ namespace Crosse
             if (Mathf.Abs(flick.y) >= Mathf.Abs(flick.x)) move = flick.y > 0f ? DefenderV1.Move.Poke : DefenderV1.Move.Lift;
             else
             {
-                Vector3 way = match.cam != null ? match.cam.ToWorld(new Vector2(flick.x, 0f)) : new Vector3(flick.x, 0f, 0f);
+                Vector3 way = ToWorld(new Vector2(flick.x, 0f));
                 move = SlapToward(Vector3.Dot(way, Vector3.Cross(Vector3.up, facing)));
             }
             if (TryStickCheck(facing, false, move)) flickCheckAt = Time.time;

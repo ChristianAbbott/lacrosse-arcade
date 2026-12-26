@@ -50,7 +50,36 @@ namespace Crosse
             new Color(0.15f, 0.45f, 0.95f), new Color(1.0f, 0.5f, 0.1f), new Color(0.85f, 0.13f, 0.16f), new Color(0.1f, 0.6f, 0.3f),
             new Color(0.5f, 0.22f, 0.75f), new Color(0.95f, 0.75f, 0.1f), new Color(0.24f, 0.24f, 0.28f), new Color(0.05f, 0.65f, 0.7f) };
 
-        static int Read(string key, int def, int count) { return Mathf.Clamp(PlayerPrefs.GetInt(key, def), 0, count - 1); }
+        // ---- a guest in an online game sees the host's teams, not their own
+        static readonly System.Collections.Generic.Dictionary<string, int> borrowed = new System.Collections.Generic.Dictionary<string, int>();
+
+        static string[] SharedKeys
+        {
+            get
+            {
+                var keys = new System.Collections.Generic.List<string> { "LacrosseTeamName", "LacrossePlayerName", "LacrosseTeamColor", "LacrosseRivalColor", "LacrosseNumber", "LacrosseBuild" };
+                foreach (Gear g in System.Enum.GetValues(typeof(Gear))) keys.Add("LacrosseGear" + g);
+                return keys.ToArray();
+            }
+        }
+
+        /// <summary>The host's choices, to send to the guests.</summary>
+        internal static int[] Lend()
+        {
+            return new[] { TeamName, PlayerName, TeamColor, RivalColor, Number, Build, GearChoice(Gear.Helmet), GearChoice(Gear.Cage), GearChoice(Gear.Shorts), GearChoice(Gear.Socks),
+                           GearChoice(Gear.Gloves), GearChoice(Gear.Pads), GearChoice(Gear.Cleats), GearChoice(Gear.StickHead), GearChoice(Gear.StickShaft) };
+        }
+
+        /// <summary>Use these instead of the saved ones until told otherwise (null = your own again).</summary>
+        internal static void Borrow(int[] v)
+        {
+            borrowed.Clear();
+            if (v == null) return;
+            var keys = SharedKeys;
+            for (int i = 0; i < keys.Length && i < v.Length; i++) borrowed[keys[i]] = v[i];
+        }
+
+        static int Read(string key, int def, int count) { return Mathf.Clamp(borrowed.TryGetValue(key, out int b) ? b : PlayerPrefs.GetInt(key, def), 0, count - 1); }
         static void Write(string key, int v, int count) { PlayerPrefs.SetInt(key, (v % count + count) % count); PlayerPrefs.Save(); }
 
         public static int TeamName { get { return Read("LacrosseTeamName", 0, TeamNames.Length); } set { Write("LacrosseTeamName", value, TeamNames.Length); } }

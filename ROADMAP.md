@@ -44,6 +44,7 @@ Field, goals, shooting, passing, checks, basic goalie/bot/face-off prototypes, s
 
 ## Milestone 6: modes
 - ~~Solo mode: one locked player, closer camera~~ (built 2026-12-25, needs play-testing)
+- Online multiplayer: first playtest version built 2026-12-25 (`ONLINE.md`), needs play-testing with friends. After that: a guest's own player answering at once (prediction)
 - Practice dummies, more game modes, settings screen
 - Bot-vs-bot simulation mode with stats (tool, planned next)
 

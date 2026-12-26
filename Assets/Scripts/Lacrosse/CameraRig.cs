@@ -46,6 +46,9 @@ namespace Crosse
             return Quaternion.Euler(0f, Yaw, 0f) * new Vector3(m.x, 0f, m.y);
         }
 
+        /// <summary>Look the way this team attacks (online games: you may be on either side).</summary>
+        internal void FaceTeam(int team) { yaw = team == 0 ? 0f : 180f; turnSpeed = turnAccel = 0f; }
+
         /// <summary>Picks up a camera view changed in the pause menu.</summary>
         public void ApplyMode()
         {
@@ -95,6 +98,7 @@ namespace Crosse
         {
             Athlete p = match.controlled;
             if (p.shotPhase != Athlete.ShotPhase.None) { turnSpeed = turnAccel = 0f; return; } // the right stick is the shooting stick right now
+            if (match.HandsOff) { turnSpeed = turnAccel = 0f; return; } // the menu is open and the game goes on behind it
             if (p.DefenseModifier) { turnSpeed = turnAccel = 0f; return; } // ... or it is throwing checks
             if (Time.deltaTime <= 0f) return;
             float want = Controls.CameraTurn(p.HasBall) * GameSettings.TurnRate;

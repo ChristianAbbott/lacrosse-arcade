@@ -57,6 +57,13 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `StickSwoosh`, `SprintWind` | A wind arc off the stick head on a throw; wind streaks past a sprinting player. Visual only |
 | `GearLook` | Cel shade materials and outline part for the stick and ball meshes. Falls back to the old material if a shader is missing |
 | `StickMarker` | Pulsing ring around a dropped stick |
+| `Online/NetGame` | The room of an online game: connection, who is in it, sides, start and end. Survives scene loads. See `ONLINE.md` |
+| `Online/NetMatch` (also `Seat`) | What goes over the network during a game: controls in, poses, state and events out. A guest shows it a moment late |
+| `Online/PoseStream` | Packs how every visible part stands into small packets, and draws them on a guest |
+| `Online/PlayerInput` (also `Wire`) | One person's controls. `Controls.Use` makes `Controls` answer from it while that person's player runs |
+| `Online/MatchOnline`, `Online/AthleteOnline` | The rest of `LacrosseMatch` and `Athlete`: who plays whom, and a guest's copy |
+| `Online/OnlineMenu` | PLAY ONLINE screens of the main menu |
+| `Editor/NetBuild` | Makes the Windows build for friends |
 | `Editor/LacrosseMenu` | Menu items to open and play; `Editor/InputFocusFix` keeps input focus in the Game view |
 
 ## Key data

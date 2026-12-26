@@ -13,6 +13,7 @@ namespace Crosse
         const string Folder = "Art/Loading/";
         const float MinSeconds = 1.2f, MinRestartSeconds = 0.8f, FadeSeconds = 0.5f, TipSeconds = 3.5f;
         const float GiveUpSeconds = 12f; // then play starts with whatever is ready; undressed players keep their primitives
+        const float OthersSeconds = 25f;  // online: how long the host waits for friends with slower computers; they join as they arrive
         const int PaintFrames = 2, WarmFrames = 4;
         static readonly Color Lime = new Color(0.64f, 0.93f, 0.16f);
 
@@ -122,6 +123,7 @@ namespace Crosse
                     progress = 0.85f + 0.15f * Mathf.Clamp01(frames / (float)WarmFrames);
                     if (frames < WarmFrames || (Compiling && age <= GiveUpSeconds)) break;
                     if (age < (restart ? MinRestartSeconds : MinSeconds) || shown < 0.995f) break;
+                    if (!restart && age < OthersSeconds && match.WaitingForOthers) break; // online: start together
                     fadeAt = Time.unscaledTime;
                     Next(Step.Fade);
                     break;

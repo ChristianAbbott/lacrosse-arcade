@@ -2,6 +2,16 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Online multiplayer, first playtest version
+- The main menu has PLAY ONLINE: type a name, then host a game or join a friend by address. In the room everybody picks a side, yours or the rival's, and the host sets 3v3 to 6v6 and starts. Bots fill the empty places.
+- Everybody controls one player and can switch to a free bot on his team. Passing to a bot takes control along unless "stay off ball" is on; a pass to a person doesn't. People on the same team take turns at the face-off, and two people can take a draw against each other.
+- You can join a game that is already on, change sides from the pause menu, and leave; a bot takes over. The pause menu does not stop an online game. After the game: rematch, or back to the room.
+- The host's computer runs the game and costs nothing. Friends elsewhere need a way in, such as a free playit.gg tunnel (see `ONLINE.md`).
+- No replays and no season online. The penalties, difficulty and game length are the host's.
+- New menu item **Lacrosse -> Build For Friends (Windows)** makes the build to send.
+- New package: Netcode for GameObjects 2.14.
+- Tested with up to three copies of the Windows build playing together on one computer, driven by a scripted controller: both sides, 3v3 and 4v4, joining a game that is on, changing sides, a goal, results, rematch, back to the room, leaving, the host quitting. With 120 to 180 ms of added round trip and 3% loss each way, guests saw players within 0.13 m of where the host had them 99% of the time. About 35 KB a second to each guest. An offline game and a bot game ran without errors. Not yet tried over the real internet or with real people.
+
 ## 2026-12-25 · Scoop falling balls, shots out of dodges, aim that can miss
 - A loose ball can be scooped while it is still falling, not only once it lies on the grass: the stick reaches down to anything below 0.9 m and comes up a little to meet it. Above that it is caught as before. The wait after a ball is knocked loose is 0.2 s (was 0.7).
 - About one scoop in twelve is bobbled: the ball is pushed on the way you were going, you hop, a "!" shakes over your head, an "uh-oh" sounds and your own player also gets "BOBBLED IT!". Same for bots. Never for the player a dead ball was given to.

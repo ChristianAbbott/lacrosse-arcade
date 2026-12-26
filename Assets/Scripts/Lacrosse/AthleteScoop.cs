@@ -392,7 +392,7 @@ namespace Crosse
             cantPickupUntil = Mathf.Max(cantPickupUntil, Time.time + BobbleAgain);
             bobbledAt = Time.time;
             Sfx.Play(Sfx.Oops, isControlled ? 0.9f : 0.35f);
-            if (isControlled) match.Flash("BOBBLED IT!", 0.9f);
+            if (isControlled) match.Tell(this, "BOBBLED IT!", 0.9f);
         }
 
         /// <summary>A startled little hop after a bobble, metres up.</summary>

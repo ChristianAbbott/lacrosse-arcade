@@ -32,6 +32,13 @@ namespace Crosse
             {
                 if (page == Page.Settings) return MenuUi.SettingsRows();
                 if (page == Page.Controls) return new[] { "BACK" };
+                if (LacrosseMatch.Online)
+                {
+                    bool host = NetGame.Now != null && NetGame.Now.Hosting;
+                    if (page == Page.Results) return host ? new[] { "REMATCH", "BACK TO THE ROOM" } : new[] { "WAIT FOR THE HOST", "LEAVE" };
+                    return host ? new[] { "RESUME", "SWITCH TEAM", "SETTINGS", "CONTROLS", "BACK TO THE ROOM (ENDS THE GAME)", "CLOSE THE ROOM" }
+                                : new[] { "RESUME", "SWITCH TEAM", "SETTINGS", "CONTROLS", "LEAVE" };
+                }
                 if (page == Page.Results) return SeasonGame ? new[] { "CONTINUE" } : new[] { "REMATCH", "MAIN MENU" };
                 return SeasonGame ? new[] { "RESUME", "SETTINGS", "CONTROLS", "QUIT (GAME WON'T COUNT)" }
                                   : new[] { "RESUME", "RESTART", "SETTINGS", "CONTROLS", "QUIT TO MENU" };
@@ -59,10 +66,14 @@ namespace Crosse
                 else
                 {
                     overAt = -1f;
+                    Received = null;
                     if (PauseRequested()) { Open(Page.Pause); return true; }
                 }
                 return Blocking;
             }
+
+            // online: somebody else may have started the next game
+            if (page == Page.Results && match.phase != LacrosseMatch.Phase.GameOver) { Close(); overAt = -1f; return true; }
 
             ui.Read();
             var pad = Gamepad.current;
@@ -81,7 +92,7 @@ namespace Crosse
         void Open(Page p)
         {
             speedBefore = Time.timeScale;
-            Time.timeScale = 0f;
+            if (!LacrosseMatch.Online) Time.timeScale = 0f;
             Go(p);
         }
 
@@ -98,6 +109,7 @@ namespace Crosse
         {
             MenuUi.ChangeSetting(i, d);
             match.ApplySettings();
+            if (LacrosseMatch.Online && NetGame.Now != null) NetGame.Now.TellSettings();
         }
 
         void Activate(int i)
@@ -109,6 +121,10 @@ namespace Crosse
             else if (row == "RESTART" || row == "REMATCH") { Close(); overAt = -1f; LoadingScreen.Restart(match); }
             else if (row == "SETTINGS") Go(Page.Settings);
             else if (row == "CONTROLS") Go(Page.Controls);
+            else if (row == "WAIT FOR THE HOST") { }
+            else if (row == "SWITCH TEAM") { if (NetGame.Now != null && !NetGame.Now.SwitchSide()) match.ShowFlash("THAT SIDE IS FULL", 1.2f); Close(); }
+            else if (row.StartsWith("BACK TO THE ROOM")) { if (NetGame.Now != null) NetGame.Now.EndGame(); }
+            else if (LacrosseMatch.Online) NetGame.Leave();
             else
             {
                 PlayerPrefs.SetInt(Bootstrap.MenuPref, 1);
@@ -152,21 +168,29 @@ namespace Crosse
 
         void DrawStats(float y)
         {
-            var a = SimStats.t[0];
-            var b = SimStats.t[1];
             float h = Screen.height, step = h * 0.045f;
             ui.Line(y, TeamSetup.HomeName + "      vs      " + TeamSetup.AwayName, 1f);
-            string[] rows = {
+            string[] rows = LacrosseMatch.Puppet ? Received ?? new string[0] : ResultLines();
+            for (int i = 0; i < rows.Length; i++) ui.Line(y + (i + 1) * step + (i == rows.Length - 1 ? 0.6f * step : 0f), rows[i], i == rows.Length - 1 ? 1f : 0.85f);
+            if (SeasonGame) ui.Line(y + (rows.Length + 1.6f) * step, "Season: " + Season.Status);
+        }
+
+        /// <summary>A guest has these from the host: only his computer counts the shots.</summary>
+        internal string[] Received;
+
+        internal string[] ResultLines()
+        {
+            var a = SimStats.t[0];
+            var b = SimStats.t[1];
+            return new[] {
                 Stat(match.score[0], "score", match.score[1]),
                 Stat(a.shots, "shots", b.shots),
                 Stat(a.saves, "saves", b.saves),
                 Stat(a.turnovers, "turnovers", b.turnovers),
                 Stat(match.GroundBalls(0), "ground balls", match.GroundBalls(1)),
                 Stat(a.passes, "passes", b.passes),
-                Stat(a.shotClockViolations, "shot clock violations", b.shotClockViolations) };
-            for (int i = 0; i < rows.Length; i++) ui.Line(y + (i + 1) * step, rows[i]);
-            ui.Line(y + (rows.Length + 1.6f) * step, "PLAYER OF THE GAME:  " + match.PlayerOfTheGame(), 1f);
-            if (SeasonGame) ui.Line(y + (rows.Length + 2.6f) * step, "Season: " + Season.Status);
+                Stat(a.shotClockViolations, "shot clock violations", b.shotClockViolations),
+                "PLAYER OF THE GAME:  " + match.PlayerOfTheGame() };
         }
 
         static string Stat(int a, string name, int b) { return a.ToString().PadLeft(4) + "      " + name + "      " + b.ToString().PadRight(4); }

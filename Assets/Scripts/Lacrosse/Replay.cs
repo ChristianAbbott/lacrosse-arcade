@@ -34,7 +34,7 @@ namespace Crosse
         }
 
         /// <summary>Replays are on and this is a game a person is playing.</summary>
-        public bool Wanted { get { return GameSettings.Replays && !LacrosseMatch.Practice && !LacrosseMatch.Sim; } }
+        public bool Wanted { get { return GameSettings.Replays && !LacrosseMatch.Practice && !LacrosseMatch.Sim && !LacrosseMatch.Online; } } // it stops the clock, and online that is everybody's
         public bool Showing { get; private set; }
         int endedFrame = -1;
         /// <summary>Showing, or it ended this very frame (so the button that skipped it does nothing in play).</summary>
@@ -67,31 +67,11 @@ namespace Crosse
         void Build()
         {
             parts.Clear(); anchored.Clear(); switches.Clear(); bodies.Clear();
-            var need = new HashSet<Transform>();
-            var bones = new HashSet<Transform>();
             foreach (var a in match.athletes)
             {
-                need.Clear();
-                bones.Clear();
-                need.Add(a.facingRoot);
-                need.Add(a.stickRig);
-                foreach (var r in a.facingRoot.GetComponentsInChildren<Renderer>(true))
-                {
-                    if (!r.enabled) continue; // the old body under the art
-                    Need(r.transform, a.facingRoot, need);
-                    var skin = r as SkinnedMeshRenderer;
-                    if (skin == null) continue;
-                    foreach (var b in skin.bones)
-                        if (b != null && b.IsChildOf(a.facingRoot)) { Need(b, a.facingRoot, need); bones.Add(b); }
-                }
                 var body = new Body { who = a, first = parts.Count };
-                Add(a.facingRoot, true, false);
-                foreach (var t in a.facingRoot.GetComponentsInChildren<Transform>(true))
-                {
-                    if (t == a.facingRoot || !need.Contains(t)) continue;
-                    if (t == a.stickRig) body.stick = parts.Count;
-                    Add(t, false, !bones.Contains(t));
-                }
+                body.stick = body.first + VisibleParts(a, parts, switches);
+                for (int i = body.first; i < parts.Count; i++) anchored.Add(i == body.first);
                 body.count = parts.Count - body.first;
                 bodies.Add(body);
             }
@@ -106,6 +86,36 @@ namespace Crosse
                 at = new float[frames + 1];
             }
             Clear();
+        }
+
+        /// <summary>
+        /// Adds everything that moves on a player you can see, his facing root first, and whether each part is art that is switched
+        /// on and off (bones are not). Returns the place of his stick, counted from the facing root. Online games send these too.
+        /// </summary>
+        internal static int VisibleParts(Athlete a, List<Transform> parts, List<bool> switches)
+        {
+            var need = new HashSet<Transform> { a.facingRoot, a.stickRig };
+            var bones = new HashSet<Transform>();
+            foreach (var r in a.facingRoot.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.enabled) continue; // the old body under the art
+                Need(r.transform, a.facingRoot, need);
+                var skin = r as SkinnedMeshRenderer;
+                if (skin == null) continue;
+                foreach (var b in skin.bones)
+                    if (b != null && b.IsChildOf(a.facingRoot)) { Need(b, a.facingRoot, need); bones.Add(b); }
+            }
+            int first = parts.Count, stick = 0;
+            parts.Add(a.facingRoot);
+            switches.Add(false);
+            foreach (var t in a.facingRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == a.facingRoot || !need.Contains(t)) continue;
+                if (t == a.stickRig) stick = parts.Count - first;
+                parts.Add(t);
+                switches.Add(!bones.Contains(t));
+            }
+            return stick;
         }
 
         static void Need(Transform t, Transform top, HashSet<Transform> need)

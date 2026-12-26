@@ -16,6 +16,7 @@ The files in this repo are the single source of truth. Do not rely on chat histo
 | `ARCHITECTURE.md` | Systems and how they interact |
 | `ROADMAP.md` | Milestones and open work |
 | `CHANGELOG.md` | What changed and when |
+| `ONLINE.md` | Online games: how to play, how it works, rules for new code |
 | `Lacrosse_Ideas.md` | Idea backlog, tuning numbers, done list |
 
 ## Who owns what (to avoid edit collisions)

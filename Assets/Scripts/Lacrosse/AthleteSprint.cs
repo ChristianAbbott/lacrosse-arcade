@@ -70,7 +70,7 @@ namespace Crosse
                     winded = true;
                     sprintBuild = 0f;
                     tiredUntil = Time.time + TiredSecs;
-                    if (isControlled) match.Flash("GASSED!", 1.0f);
+                    if (isControlled) match.Tell(this, "GASSED!", 1.0f);
                 }
             }
             else

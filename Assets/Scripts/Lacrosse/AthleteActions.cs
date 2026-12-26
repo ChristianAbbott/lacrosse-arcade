@@ -64,7 +64,7 @@ namespace Crosse
             NoteRelease(Ball.ThrowKind.Shot);
             MarkShot(b);
             if (!isGoalie) SimStats.Shot(team, b.shotFromArc);
-            match.Flash("BOUNCE SHOT", 0.7f);
+            match.Tell(this, "BOUNCE SHOT", 0.7f);
         }
 
         // field players let go up over the stick-side shoulder, in front of the body (the stick is still coming through)
@@ -220,7 +220,7 @@ namespace Crosse
             float secs = Mathf.Sqrt(2f * rise / g) + Mathf.Sqrt(2f * (rise + 0.6f) / g); // up, then down to chest height
             Throw(way, dist / secs, dist, 1.4f);
             pLobSecs = secs;
-            if (mate != null && isControlled && team == 0 && match.FollowPass) match.SwitchTo(mate);
+            if (mate != null && isControlled) match.FollowBall(this, mate);
         }
 
         Athlete passTarget;
@@ -244,7 +244,7 @@ namespace Crosse
             if (isGoalie && !isControlled) errDeg += Random.Range(0f, 2.5f) * (1.3f - match.botSkill); // a keeper's clear is not always on the money
             to = Quaternion.AngleAxis(Random.Range(-errDeg, errDeg), Vector3.up) * to;
             Throw(to, zip ? Mathf.Clamp(18f + dist * 0.6f, 22f, 30f) : Mathf.Clamp(10f + dist * 0.7f, 12f, 24f), dist, 1.4f);
-            if (isControlled && team == 0 && match.FollowPass) match.SwitchTo(mate);
+            if (isControlled) match.FollowBall(this, mate);
         }
 
         public void StartDash(Vector3 dir)
@@ -323,7 +323,7 @@ namespace Crosse
             stickRig.gameObject.SetActive(false);
         }
 
-        public Vector3? DroppedStickPos { get { return droppedStick != null ? droppedStick.transform.position : (Vector3?)null; } }
+        public Vector3? DroppedStickPos { get { return LacrosseMatch.Puppet ? (hasStick ? (Vector3?)null : MirrorStick) : droppedStick != null ? droppedStick.transform.position : (Vector3?)null; } }
 
         /// <summary>His stick while it is flying or lying on the grass (null = in his hands).</summary>
         internal Transform LooseStick { get { return droppedStick != null ? droppedStick.transform.Find("Stick") : null; } }
@@ -577,7 +577,7 @@ namespace Crosse
             dazeUntil = stunUntil + 1.2f;
             bool yardSale = !isGoalie && hasStick && Random.value < 0.22f; // rarely, the stick goes flying
             Flatten(away, impact, hasStick && !yardSale);
-            match.cam.Shake(0.4f);
+            match.Shake(0.4f);
 
             if (yardSale)
             {

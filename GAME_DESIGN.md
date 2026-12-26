@@ -6,6 +6,7 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 ## Modes
 - **Play Now:** 3v3, 4v4, 5v5 or 6v6. The field grows with team size.
 - **Team or Solo:** PLAY AS on the Play Now and Season screens. Team is the normal game: switch players as you like. Solo: you are one player (your created player) from the first face-off to the last, with a closer camera and no switching. Passing never moves you to another player; call for the ball to get it back. While you sit out a penalty you watch the ball, and the bots take any face-off.
+- **Play Online:** friends join your game over the internet, each on the side they pick; bots fill the rest. First playtest version (see `ONLINE.md`).
 - **Practice:** you and the opposing goalie only. No clock. Resets after a goal, a save or a dead ball. Shows goals, saves and shots.
 
 ## Rules (PLL-style, simplified)

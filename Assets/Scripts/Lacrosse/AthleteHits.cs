@@ -71,7 +71,7 @@ namespace Crosse
             float push = Mathf.Lerp(SoftShove, HardShove, hard) * share, degrees = Mathf.Lerp(SoftFold, HardFold, hard) * share;
             CheckFx.Body(this, hard * 0.5f);
             SimStats.Hit(team);
-            if (by.isControlled) match.cam.Shake(0.15f);
+            if (by.isControlled) match.Shake(0.15f, by);
             by.stunUntil = Time.time + 0.35f;
             by.dashUntil = 0f;
             by.velocity = -away * 1.5f;
@@ -84,7 +84,7 @@ namespace Crosse
         {
             KnockBack(away, push, ShoveSecs);
             Reel(away, degrees);
-            if (isControlled) match.cam.Shake(0.15f);
+            if (isControlled) match.Shake(0.15f, this);
         }
 
         /// <summary>Stops him if he was coming in, and sends him back. His feet need a moment to drive again.</summary>

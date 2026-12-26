@@ -34,7 +34,7 @@ namespace Crosse
         Vector3 HumanControl(float dt)
         {
             Vector2 m = Controls.Move();
-            Vector3 dir = match.cam != null ? match.cam.ToWorld(m) : new Vector3(m.x, 0f, m.y); // stick is relative to the camera view
+            Vector3 dir = ToWorld(m); // stick is relative to the camera view
 
             // passes go where the left stick points (like the NHL games); with no stick input, the way you're running.
             // Keyboard + mouse: the cursor aims passes.
@@ -78,9 +78,9 @@ namespace Crosse
                     // offense (with or without the ball): free. In the behind-player view you face where the camera looks, and the
                     // right stick turns the camera (so it turns you). In the broadcast view you keep facing the cage. Either way you
                     // can side-step and back-pedal any direction without being turned to a defender.
-                    if (match.cam != null && match.cam.Behind)
+                    if (BehindView)
                     {
-                        Vector3 cf = match.cam.ToWorld(Vector2.up);
+                        Vector3 cf = ToWorld(Vector2.up);
                         cf.y = 0f;
                         if (cf.sqrMagnitude > 0.01f) stanceFace = cf.normalized;
                     }
@@ -127,9 +127,9 @@ namespace Crosse
                     if (hasStick)
                     {
                         callUntil = Time.time + 3f;
-                        match.Flash("CALLING FOR IT", 0.8f);
+                        match.Tell(this, "CALLING FOR IT", 0.8f);
                     }
-                    else match.Flash("PICK UP YOUR STICK FIRST", 1.0f);
+                    else match.Tell(this, "PICK UP YOUR STICK FIRST", 1.0f);
                 }
             }
             else
@@ -143,7 +143,7 @@ namespace Crosse
                     if (stance)
                     {
                         // protecting the stick: no shooting until you let go
-                        if (!stickBusy && padPull && prevRsY >= -0.45f || startBtn) match.Flash("LET GO OF PROTECT TO SHOOT", 0.7f);
+                        if (!stickBusy && padPull && prevRsY >= -0.45f || startBtn) match.Tell(this, "LET GO OF PROTECT TO SHOOT", 0.7f);
                         if (startBtn) holdUsed = true;
                         if (padPull) stickLock = true;
                     }
@@ -272,7 +272,7 @@ namespace Crosse
         // shot targets are stored in world left/right; flip the stick when the camera is turned to look back the other way
         float AimSide()
         {
-            return match.cam != null && match.cam.ToWorld(Vector2.right).x < 0f ? -1f : 1f;
+            return ToWorld(Vector2.right).x < 0f ? -1f : 1f;
         }
 
         void UpdateShotTarget(Vector2 m, float dt)
@@ -286,7 +286,7 @@ namespace Crosse
             shotPhase = ShotPhase.Aiming;
             shotQuick = quick;
             charge = c;
-            shotRun = match.cam != null ? match.cam.ToWorld(m) : new Vector3(m.x, 0f, m.y);
+            shotRun = ToWorld(m);
             if (m.magnitude < 0.15f) shotRun = Vector3.zero;
             aimEndAt = Time.time + (quick ? 0.14f : Mathf.Lerp(0.2f, 0.4f, c));
             shotTarget = AimFor(m);
@@ -306,6 +306,7 @@ namespace Crosse
         {
             get
             {
+                if (LacrosseMatch.Puppet) return mirrorShake;
                 if (shotPhase == ShotPhase.None || shotPhase == ShotPhase.Aiming && shotQuick) return Vector2.zero;
                 float a = ShakeMost * Mathf.InverseLerp(ShakeFrom, 1f, charge), t = Time.time;
                 return new Vector2(Mathf.Sin(t * 31f) + 0.5f * Mathf.Sin(t * 47f + 2f), Mathf.Sin(t * 37f + 1f) + 0.5f * Mathf.Sin(t * 53f)) * (a / 1.5f);
@@ -347,12 +348,13 @@ namespace Crosse
                 // a good defender doesn't bite as often
                 if (Random.value < 0.65f - 0.35f * match.botSkill) o.TryStickCheck(to, true);
             }
-            match.Flash("FAKE!", 0.6f);
+            match.Tell(this, "FAKE!", 0.6f);
         }
 
         /// <summary>How far off (metres, radius at the goal) a shot from here would land. Used to size the target ring.</summary>
         public float ShotErrorMeters(bool quick)
         {
+            if (LacrosseMatch.Puppet) return mirrorError;
             float dist = (match.GoalPos(1 - team) - Pos).magnitude;
             // time and room buys precision: the longer the wind-up, the smaller the target. A quick stick is tight in close
             // and loosens with range; a loaded shot holds its line from far out
@@ -395,12 +397,12 @@ namespace Crosse
             {
                 td = maxRange; // not enough on it: it dies short of the goal
                 th = 0.3f;
-                match.Flash("TOO FAR - WIND UP FOR DISTANCE", 1.2f);
+                match.Tell(this, "TOO FAR - WIND UP FOR DISTANCE", 1.2f);
             }
             Debug.Log("[Lacrosse] Shot: charge=" + c.ToString("F2") + " quick=" + quick + " target=(" + tgt.x.ToString("F2") + "," + tgt.y.ToString("F2") + ") err=" + err.ToString("F2") + " m");
             if (release != ShotRelease.BetweenLegs && !quick && !dodgeModifier && Controls.ModifierHeld()) shotBounce = true;
             readDelay = ReadDelay(th);
-            if (release == ShotRelease.Sidearm) match.Flash("SIDEARM", 0.6f);
+            if (release == ShotRelease.Sidearm) match.Tell(this, "SIDEARM", 0.6f);
             else if (release == ShotRelease.BetweenLegs) match.Flash("BETWEEN THE LEGS!", 0.9f);
             if (shotBounce && td > 5f && td <= maxRange) ThrowBounce(dirH, speed, td, tw.y);
             else Throw(dirH, speed, td, th, Ball.ThrowKind.Shot);

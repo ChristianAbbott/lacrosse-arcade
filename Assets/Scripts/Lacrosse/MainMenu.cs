@@ -4,13 +4,13 @@ using UnityEngine.InputSystem;
 namespace Crosse
 {
     /// <summary>
-    /// Main menu: PLAY NOW, SEASON, TEAM &amp; PLAYER, PRACTICE, TUTORIAL, CONTROLS, SETTINGS, QUIT.
+    /// Main menu: PLAY NOW, PLAY ONLINE, SEASON, TEAM &amp; PLAYER, PRACTICE, TUTORIAL, CONTROLS, SETTINGS, QUIT.
     /// Controller (D-pad / left stick, Cross, Circle; left/right changes a value), keyboard (arrows/WASD, Enter, Esc) or mouse.
     /// </summary>
     public class MainMenu : MonoBehaviour
     {
         public const string OpenSeasonPref = "LacrosseOpenSeason"; // come back to the season screen after a season game
-        enum Page { Main, Play, Season, Team, Practice, Controls, Settings, Gear }
+        enum Page { Main, Online, Play, Season, Team, Practice, Controls, Settings, Gear }
         Page page = Page.Main;
         int sel;
         bool watchBots, confirmNew;
@@ -18,6 +18,7 @@ namespace Crosse
         PlayerPreview preview; // the turning player on the TEAM & PLAYER screens
         bool ShowsPlayer { get { return page == Page.Team || page == Page.Gear; } }
         const int GearRow = 7;
+        readonly OnlineMenu online = new OnlineMenu();
 
         void Awake()
         {
@@ -28,11 +29,14 @@ namespace Crosse
             Season.InGame = false;
             Time.timeScale = 1f;
             GameSettings.ApplyVolume();
+            if (NetGame.CameBack) { NetGame.CameBack = false; page = Page.Online; }
+            if (NetGame.Now != null && NetGame.Now.GoStraightOn) { enabled = false; Destroy(gameObject); LoadingScreen.StartMatch(); return; }
             if (PlayerPrefs.GetInt(OpenSeasonPref, 0) == 1) { PlayerPrefs.SetInt(OpenSeasonPref, 0); page = Page.Season; }
         }
 
         void OnDestroy()
         {
+            online.Finish();
             if (preview != null) Destroy(preview.gameObject);
             var c = GameObject.Find("MenuCamera");
             if (c != null) Destroy(c);
@@ -77,7 +81,7 @@ namespace Crosse
                     case Page.Settings:
                         return MenuUi.SettingsRows();
                     default:
-                        return new[] { "PLAY NOW", "SEASON", "TEAM & PLAYER", "PRACTICE", "TUTORIAL", "CONTROLS", "SETTINGS", "QUIT" };
+                        return new[] { "PLAY NOW", "PLAY ONLINE", "SEASON", "TEAM & PLAYER", "PRACTICE", "TUTORIAL", "CONTROLS", "SETTINGS", "QUIT" };
                 }
             }
         }
@@ -102,6 +106,11 @@ namespace Crosse
 
         void Update()
         {
+            if (page == Page.Online)
+            {
+                if (online.Closed || !online.Tick(ui)) { Go(Page.Main); sel = 1; }
+                return;
+            }
             ui.Read();
             var g = Gamepad.current;
             if (g != null && g.startButton.wasPressedThisFrame) ui.confirm = true;
@@ -167,12 +176,13 @@ namespace Crosse
             {
                 case Page.Main:
                     if (i == 0) Go(Page.Play);
-                    else if (i == 1) Go(Page.Season);
-                    else if (i == 2) Go(Page.Team);
-                    else if (i == 3) Go(Page.Practice);
-                    else if (i == 4) Begin(true, Drill.Tutorial, LacrosseMatch.TeamSize);
-                    else if (i == 5) Go(Page.Controls);
-                    else if (i == 6) Go(Page.Settings);
+                    else if (i == 1) Go(Page.Online);
+                    else if (i == 2) Go(Page.Season);
+                    else if (i == 3) Go(Page.Team);
+                    else if (i == 4) Go(Page.Practice);
+                    else if (i == 5) Begin(true, Drill.Tutorial, LacrosseMatch.TeamSize);
+                    else if (i == 6) Go(Page.Controls);
+                    else if (i == 7) Go(Page.Settings);
                     else
                     {
 #if UNITY_EDITOR
@@ -232,8 +242,8 @@ namespace Crosse
             get
             {
                 if (page == Page.Main)
-                    return new[] { "Jump into a match.", "Five games, then the title game.", "Name your team, pick colors, set up your player.", "Free shooting or a timed skills course.",
-                                   "Learn the controls one at a time.", "See every button.", "Difficulty, game length, camera and sound.", "" }[Mathf.Clamp(sel, 0, 7)];
+                    return new[] { "Jump into a match.", "Host a game for your friends, or join one.", "Five games, then the title game.", "Name your team, pick colors, set up your player.", "Free shooting or a timed skills course.",
+                                   "Learn the controls one at a time.", "See every button.", "Difficulty, game length, camera and sound.", "" }[Mathf.Clamp(sel, 0, 8)];
                 if (IsPlayAs(sel)) return MenuUi.PlayAsNote;
                 if (page == Page.Play)
                     return sel == 5 ? "Bots play each other for 10 games and log stats. + / - changes speed." : "";
@@ -250,6 +260,7 @@ namespace Crosse
         void OnGUI()
         {
             if (!enabled) return;
+            if (page == Page.Online) { online.Draw(ui); return; }
             float w = Screen.width, h = Screen.height;
             ui.centre = ShowsPlayer && preview != null ? 0.28f : 0.5f;
             ui.Title(h * 0.06f, h * 0.17f, "LACROSSE");

@@ -18,8 +18,12 @@ namespace Crosse
             src.spatialBlend = 0f;
         }
 
+        /// <summary>Told about every sound the game makes (an online host passes them on).</summary>
+        internal static System.Action<AudioClip, float> Heard;
+
         public static void Play(AudioClip c, float volume = 1f)
         {
+            if (c != null && Heard != null) Heard(c, volume);
             if (src == null || c == null) return;
             src.PlayOneShot(c, volume);
         }

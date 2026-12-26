@@ -10,7 +10,17 @@ namespace Crosse
         /// <summary>Lighter than real gravity so shots stay flat and arcade-y.</summary>
         public float gravityScale = 0.45f;
 
-        public Vector3 Velocity { get { return rb.linearVelocity; } }
+        public Vector3 Velocity { get { return LacrosseMatch.Puppet ? mirrored : rb.linearVelocity; } }
+
+        Vector3 mirrored;
+        /// <summary>A guest in an online game: the ball is where the host says it is.</summary>
+        internal void Mirror(Vector3 at, Vector3 velocity)
+        {
+            rb.isKinematic = true;
+            col.enabled = false;
+            transform.position = at;
+            mirrored = velocity;
+        }
 
         /// <summary>A deliberate bounce shot: it skips off the grass once, keeping most of its pace, instead of dying on the ground.</summary>
         public bool bounceShot;
@@ -116,7 +126,7 @@ namespace Crosse
 
         void LateUpdate()
         {
-            if (holder != null)
+            if (holder != null && !LacrosseMatch.Puppet)
             {
                 // cradling: the ball works side to side in the pocket while running
                 Vector3 off = Vector3.zero;

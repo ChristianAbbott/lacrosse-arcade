@@ -243,7 +243,7 @@ namespace Crosse
             bool toRight = Vector3.Dot(dir, Vector3.Cross(Vector3.up, heading)) > 0f;
             if (rightHanded != toRight) { rightHanded = toRight; nextHandSwitchAt = Time.time + 0.3f; }
             Burst(dir, 0.26f, 1.7f);
-            if (isControlled) match.Flash("SPLIT DODGE", 0.6f);
+            if (isControlled) match.Tell(this, "SPLIT DODGE", 0.6f);
         }
 
         void RollDodge(Vector3 dir, float sign)
@@ -251,7 +251,7 @@ namespace Crosse
             spinFrom = Time.time;
             spinSign = sign;
             Burst(dir, SpinSecs, 2.2f);
-            if (isControlled) match.Flash("ROLL DODGE", 0.6f);
+            if (isControlled) match.Tell(this, "ROLL DODGE", 0.6f);
         }
 
         /// <summary>

@@ -305,6 +305,12 @@ namespace Crosse
         bool TryAnswerCall()
         {
             Athlete me = match.controlled;
+            if (LacrosseMatch.Online) // any of the people on his team may have called
+            {
+                me = null;
+                foreach (var o in match.athletes)
+                    if (o != this && o.isControlled && o.team == team && (me == null || o.callUntil > me.callUntil)) me = o;
+            }
             if (me == null || me.Out || !me.hasStick || me == this || me.team != team || Time.time > me.callUntil || pendingThrow) return false;
             if (Time.time - pickupTime < 0.3f) return false;
             if (match.PassWouldBeOverAndBack(team, Pos, me.Pos) || !CallLaneClear(Pos, me.Pos)) return false;
@@ -315,8 +321,17 @@ namespace Crosse
 
         void Update()
         {
+            if (seat == null) { Run(); return; }
+            var was = Controls.Use(seat.input); // online: this frame is played with that person's controls
+            try { Run(); }
+            finally { Controls.Use(was); }
+        }
+
+        void Run()
+        {
             if (match.Paused) { PresentStudy(); return; }
             float dt = Time.deltaTime;
+            if (LacrosseMatch.Puppet) { PuppetUpdate(dt); return; }
             if (match.Loading) // settle into the ready pose behind the loading screen
             {
                 velocity = Vector3.zero;

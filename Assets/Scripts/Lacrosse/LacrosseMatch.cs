@@ -5,11 +5,11 @@ using UnityEngine.Rendering;
 namespace Crosse
 {
     /// <summary>Owns the whole match: builds the world, runs the clock and score, swaps human control, draws the HUD.</summary>
-    public class LacrosseMatch : MonoBehaviour
+    public partial class LacrosseMatch : MonoBehaviour
     {
         // team size (field players per side, plus a goalie): 3v3 .. 6v6. The field grows with it.
         public const string SizePref = "LacrosseTeamSize";
-        public static int TeamSize { get { return Mathf.Clamp(PlayerPrefs.GetInt(SizePref, 3), 3, 6); } }
+        public static int TeamSize { get { return Online ? NetGame.Size : Mathf.Clamp(PlayerPrefs.GetInt(SizePref, 3), 3, 6); } }
         public static float HalfWid { get { return 19f + (TeamSize - 3) * 2.5f; } }   // 3v3: 38 m wide ... 6v6: 53 m wide
         public static float HalfLen { get { return 32f + (TeamSize - 3) * 2f; } }
         public static float GoalZ { get { return HalfLen - 7f; } }   // goal sits well in front of the end line so you can play behind the net      // goal sits well in front of the end boards so you can play behind the net
@@ -36,12 +36,12 @@ namespace Crosse
 
         // ---- practice field: just you and the goalie, no clock, no score limit ----
         public const string PracticePref = "LacrossePractice";
-        public static bool Practice { get { return PlayerPrefs.GetInt(PracticePref, 0) == 1; } }
+        public static bool Practice { get { return !Online && PlayerPrefs.GetInt(PracticePref, 0) == 1; } }
         /// <summary>Bot-vs-bot simulation: no human player, optional fast-forward, stats logged by SimStats.</summary>
         public const string SimPref = "LacrosseSim";
-        public static bool Sim { get { return PlayerPrefs.GetInt(SimPref, 0) == 1 && !Practice; } }
+        public static bool Sim { get { return !Online && PlayerPrefs.GetInt(SimPref, 0) == 1 && !Practice; } }
         /// <summary>You are one player for the whole game, with a close camera. Off in practice and when bots play each other.</summary>
-        public static bool Solo { get { return GameSettings.Solo && !Practice && !Sim; } }
+        public static bool Solo { get { return GameSettings.Solo && !Practice && !Sim && !Online; } }
         static LacrosseMatch running;
         /// <summary>A solo game is on right now (the main menu is not one).</summary>
         public static bool SoloNow { get { return running != null && Solo; } }
@@ -70,10 +70,12 @@ namespace Crosse
         public void BeginPlay()
         {
             Loading = false;
+            if (Online) OnlineLoaded();
+            if (Puppet) return; // the host says where everybody is
             if (Practice) PracticeReset(); else ResetKickoff();
         }
 
-        public bool Paused { get { return (menu != null && menu.Blocking) || (replay != null && replay.Blocking); } }
+        public bool Paused { get { return (menu != null && menu.Blocking && !Online) || (replay != null && replay.Blocking); } }
         public bool Replaying { get { return replay != null && replay.Showing; } }
         public bool SimFinished { get { return Sim && simDone; } }
         public void RestartGame()
@@ -114,7 +116,8 @@ namespace Crosse
                 if (s > bs) { bs = s; best = a; }
             }
             if (best == null) return "-";
-            string who = best.team == 0 && best.index == 0 && !best.isGoalie ? TeamSetup.PlayerTag
+            string who = PersonName(best);
+            if (who == null) who = !Online && best.team == 0 && best.index == 0 && !best.isGoalie ? TeamSetup.PlayerTag
                        : TeamSetup.Name(best.team) + (best.isGoalie ? " goalie" : " player " + (best.index + 1));
             return who + "   (" + best.statGoals + " G, " + best.statAssists + " A, " + best.statSaves + " SV, " + best.statGroundBalls + " GB)";
         }
@@ -450,7 +453,7 @@ namespace Crosse
 
         static string Who(Athlete a)
         {
-            return TeamSetup.Name(a.team) + (a.isGoalie ? " goalie" : a.team == 0 && a.index == 0 ? " " + TeamSetup.PlayerTag : " player " + (a.index + 1));
+            return TeamSetup.Name(a.team) + (a.isGoalie ? " goalie" : !Online && a.team == 0 && a.index == 0 ? " " + TeamSetup.PlayerTag : " player " + (a.index + 1));
         }
 
         void SendOff(Athlete by, Athlete victim, string name, float secs)
@@ -470,6 +473,12 @@ namespace Crosse
         /// <summary>Short pop-up message (BIG HIT!, YARD SALE!).</summary>
         public void Flash(string text, float seconds)
         {
+            ShowFlash(text, seconds);
+            if (Hosting) net.SendFlash(text, seconds);
+        }
+
+        internal void ShowFlash(string text, float seconds)
+        {
             flashText = text;
             flashUntil = Time.time + seconds;
         }
@@ -479,6 +488,7 @@ namespace Crosse
 
         void Awake()
         {
+            BeginOnline();
             Application.targetFrameRate = 120;
             GameSettings.ApplyVolume();
             // bot-vs-bot runs keep the standard settings so their stats stay comparable
@@ -539,6 +549,7 @@ namespace Crosse
             }
             ResetKickoff();
             controlled = null;
+            if (Online) { net = NetMatch.Create(this); return; }
             UpdateControlled();
         }
 
@@ -659,6 +670,7 @@ namespace Crosse
         void UpdateControlled()
         {
             if (Sim) return; // nobody is controlled in a simulation
+            if (Online) { net.SwitchPlayers(); return; }
             Vector3 bp = ball.transform.position;
 
             // manual switch (never in a solo game): LB / Q / Tab picks the teammate nearest the ball (other than the current one)
@@ -714,14 +726,15 @@ namespace Crosse
         {
             if (Loading) return;
             if (replay.Showing) { if (!replay.Tick()) AfterReplay(); return; }
-            if (menu.Tick()) return;
+            if (menu.Tick() && !Online) return; // an online game goes on behind your menu
+            if (Puppet) return;
             if (replayAt >= 0f && Time.time >= replayAt)
             {
                 replayAt = -1f;
                 if (replay.Play()) return;
                 AfterReplay();
             }
-            if (Controls.TeamSizePressed() && !Season.InGame)
+            if (!Online && Controls.TeamSizePressed() && !Season.InGame)
             {
                 int ns = TeamSize >= 6 ? 3 : TeamSize + 1;
                 PlayerPrefs.SetInt(SizePref, ns);
@@ -779,6 +792,7 @@ namespace Crosse
         void OnDestroy()
         {
             if (running == this) running = null;
+            EndOnline();
             Time.timeScale = 1f;
         }
 
@@ -815,7 +829,7 @@ namespace Crosse
 
         public void OnGoal(int defendingTeam)
         {
-            if (phase != Phase.Playing) return;
+            if (phase != Phase.Playing || Puppet) return;
             Debug.Log("[Lacrosse] Goal on team " + defendingTeam + "'s net. lastKind=" + ball.lastKind + " thrower=" + (ball.lastThrower != null ? ball.lastThrower.name : "none") + " t=" + (Time.time - playStartedAt).ToString("F2") + "s after play started");
             // a ball nobody has thrown can't score right after a face-off (guards against a rolling or popped ball counting)
             if (ball.lastThrower == null && Time.time - playStartedAt < 4f) return;
@@ -845,7 +859,7 @@ namespace Crosse
             SimStats.Goal(scorer, two);
             foreach (var a in athletes) if (a.team != scorer && a.Out) a.LeaveBox(); // releasable: a man-up goal ends it
             Sfx.Play(Sfx.Horn);
-            cam.Shake(0.5f);
+            Shake(0.5f);
             if (replay.Wanted)
             {
                 bool his = shooter != null && shooter.team == scorer;
@@ -991,7 +1005,8 @@ namespace Crosse
                 Shadowed(new Rect(w * 0.5f - 420f, 14f, 220f, h / 30f), TeamSetup.HomeName, smallStyle, Color.white);
                 Shadowed(new Rect(w * 0.5f + 200f, 14f, 220f, h / 30f), TeamSetup.AwayName, smallStyle, Color.white);
             }
-            if (!Sim && controlled != null && controlled.index == 0 && !controlled.isGoalie)
+            if (Online) DrawOnline(w, h);
+            else if (!Sim && controlled != null && controlled.index == 0 && !controlled.isGoalie)
                 Shadowed(new Rect(w - 312f, 8f, 300f, h / 30f), TeamSetup.PlayerTag, smallStyle, new Color(1f, 0.92f, 0.2f));
 
             if (Sim)
@@ -1002,12 +1017,12 @@ namespace Crosse
                 Shadowed(new Rect(0f, 10f + h / 14f + h / 28f, w, h / 30f), "shots " + s0.shots + "-" + s1.shots + "   saves " + s0.saves + "-" + s1.saves + "   turnovers " + s0.turnovers + "-" + s1.turnovers + "   shot-clock " + s0.shotClockViolations + "-" + s1.shotClockViolations,
                     smallStyle, new Color(1f, 1f, 1f, 0.85f));
             }
-            Shadowed(new Rect(12f, 8f, 360f, h / 30f), TeamSize + "v" + TeamSize + (Solo ? " SOLO" : "") + "   (T / D-pad up: change team size)", smallStyle, new Color(1f, 1f, 1f, 0.8f));
+            Shadowed(new Rect(12f, 8f, 360f, h / 30f), TeamSize + "v" + TeamSize + (Solo ? " SOLO" : "") + (Online ? "   ONLINE" : "   (T / D-pad up: change team size)"), smallStyle, new Color(1f, 1f, 1f, 0.8f));
 
-            if (!Practice && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie && ball.holder.team == 0)
+            if (!Practice && !Online && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie && ball.holder.team == 0)
                 Shadowed(new Rect(12f, 8f + h / 30f, 460f, h / 30f), TeamSetup.AwayName + " defense: " + defense[1].ModeLabel, smallStyle, new Color(1f, 0.75f, 0.35f, 0.95f));
 
-            if (!Practice && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie)
+            if (!Practice && !Online && phase == Phase.Playing && ball != null && ball.holder != null && !ball.holder.isGoalie)
             {
                 string play = offense[ball.holder.team].PlayLabel;
                 if (play.Length > 0)
@@ -1023,6 +1038,7 @@ namespace Crosse
                     Shadowed(new Rect(0f, 10f + h / 14f + h / 14f, w, h / 30f), box, smallStyle, new Color(1f, 0.6f, 0.3f));
                 if (!Sim && !Paused && (phase == Phase.Playing || phase == Phase.Countdown))
                     HudMarkers.Draw(cam.Cam, controlled, ball, smallStyle);
+                if (Online) net.DrawNames(cam.Cam, smallStyle);
                     HudMarkers.Bobbles(cam.Cam, athletes, smallStyle);
             }
 

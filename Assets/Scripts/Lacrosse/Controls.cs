@@ -27,6 +27,29 @@ namespace Crosse
     {
         static float lastMouseMove = -99f;
 
+        // ---- whose controls are being read: null = the devices on this computer. In an online game every person has a
+        // PlayerInput, and Athlete says whose turn it is before he runs (see Online/PlayerInput.cs).
+        static PlayerInput src;
+        static readonly Memory own = new Memory();
+        static Memory mem = own;
+
+        /// <summary>Read this person's controls from now on (null = this computer's). Returns who it was before, to put back.</summary>
+        internal static PlayerInput Use(PlayerInput who)
+        {
+            var was = src;
+            src = who;
+            mem = who != null ? who.mem : own;
+            return was;
+        }
+
+        /// <summary>What has to be remembered between frames, for one person.</summary>
+        internal sealed class Memory
+        {
+            internal int shootFrame = -1, flickFrame = -1, passFrame = -1;
+            internal bool shootHeld, flickReady, squeezeArmed;
+            internal float holdStart = -99f, squeezeFrom = -1f, squeezePeak, squeezeLast;
+        }
+
         /// <summary>True for DualShock / DualSense / other PlayStation pads (labels in the on-screen hints).</summary>
         public static bool IsPlayStation()
         {
@@ -38,6 +61,7 @@ namespace Crosse
 
         public static Vector2 Move()
         {
+            if (src != null) return src.move;
             Vector2 v = Vector2.zero;
             var g = Gamepad.current;
             if (g != null) v = g.leftStick.ReadValue();
@@ -58,6 +82,7 @@ namespace Crosse
         public static bool TryGetAim(Camera cam, Vector3 from, out Vector3 dir)
         {
             dir = Vector3.forward;
+            if (src != null) { dir = src.aim; return src.aiming; }
             var g = Gamepad.current;
 
             var m = Mouse.current;
@@ -83,11 +108,10 @@ namespace Crosse
         }
 
         // Shoot input is polled once per frame with hysteresis.
-        static int shootFrame = -1;
-        static bool shootHeld;
 
         static float ShootAxis()
         {
+            if (src != null) return src.Held(PlayerInput.B.Shoot) ? 1f : 0f;
             var m = Mouse.current;
             return m != null && m.leftButton.isPressed ? 1f : 0f;
         }
@@ -95,6 +119,7 @@ namespace Crosse
         /// <summary>Right stick on a gamepad (zero otherwise): the skill stick.</summary>
         public static Vector2 SkillStick()
         {
+            if (src != null) return src.look;
             var g = Gamepad.current;
             return g != null ? g.rightStick.ReadValue() : Vector2.zero;
         }
@@ -102,6 +127,7 @@ namespace Crosse
         /// <summary>L1 / V: modifier held while releasing a shot = bounce shot.</summary>
         public static bool ModifierHeld()
         {
+            if (src != null) return src.Held(PlayerInput.B.Modifier);
             var g = Gamepad.current;
             if (g != null && g.leftShoulder.isPressed) return true;
             var k = Keyboard.current;
@@ -111,6 +137,7 @@ namespace Crosse
         /// <summary>R3 (or E) with the modifier held: the between-the-legs shot.</summary>
         public static bool TrickPressed()
         {
+            if (src != null) return src.Pressed(PlayerInput.B.Trick);
             var g = Gamepad.current;
             if (g != null && g.rightStickButton.wasPressedThisFrame) return true;
             var k = Keyboard.current;
@@ -120,6 +147,7 @@ namespace Crosse
         /// <summary>Keyboard stand-in for a flick of the right stick: an arrow key pressed this frame (zero if none).</summary>
         public static Vector2 KeyFlick()
         {
+            if (src != null) return src.KeyFlick;
             var k = Keyboard.current;
             if (k == null) return Vector2.zero;
             if (k.upArrowKey.wasPressedThisFrame) return Vector2.up;
@@ -129,9 +157,6 @@ namespace Crosse
             return Vector2.zero;
         }
 
-        static bool flickReady;
-        static int flickFrame = -1;
-
         /// <summary>
         /// L1 on defense: a fresh flick of the right stick (or an arrow key), zero if there is none. One per flick: the stick has
         /// to come back to the middle first, also when it was already pushed over as L1 went down. Ask every frame.
@@ -140,19 +165,20 @@ namespace Crosse
         {
             Vector2 rs = SkillStick();
             float mag = rs.magnitude;
-            bool gap = flickFrame < Time.frameCount - 1; // nobody was asking: the stick may have been held all along
-            flickFrame = Time.frameCount;
-            if (mag < 0.35f) flickReady = true;
-            else if (!modifier || gap) flickReady = false;
+            bool gap = mem.flickFrame < Time.frameCount - 1; // nobody was asking: the stick may have been held all along
+            mem.flickFrame = Time.frameCount;
+            if (mag < 0.35f) mem.flickReady = true;
+            else if (!modifier || gap) mem.flickReady = false;
             if (!modifier) return Vector2.zero;
-            if (mag <= 0.75f || !flickReady) return KeyFlick();
-            flickReady = false;
+            if (mag <= 0.75f || !mem.flickReady) return KeyFlick();
+            mem.flickReady = false;
             return rs;
         }
 
         /// <summary>Keyboard only: hold Z while winding up for a sidearm (a pad pulls the right stick back to the stick side).</summary>
         public static bool SidearmHeld()
         {
+            if (src != null) return src.Held(PlayerInput.B.Sidearm);
             var k = Keyboard.current;
             return k != null && k.zKey.isPressed;
         }
@@ -188,6 +214,7 @@ namespace Crosse
 
         public static bool CancelPressed()
         {
+            if (src != null) return src.Pressed(PlayerInput.B.Cancel);
             var g = Gamepad.current;
             if (g != null && g.buttonEast.wasPressedThisFrame) return true;
             var k = Keyboard.current;
@@ -196,18 +223,16 @@ namespace Crosse
 
         static void PollShoot()
         {
-            if (shootFrame == Time.frameCount) return;
-            shootFrame = Time.frameCount;
+            if (mem.shootFrame == Time.frameCount) return;
+            mem.shootFrame = Time.frameCount;
             float v = ShootAxis();
-            bool now = shootHeld ? v > 0.3f : v > 0.55f;
-            if (now && !shootHeld) holdStart = Time.time;
-            shootHeld = now;
+            bool now = mem.shootHeld ? v > 0.3f : v > 0.55f;
+            if (now && !mem.shootHeld) mem.holdStart = Time.time;
+            mem.shootHeld = now;
         }
 
-        static float holdStart = -99f;
-
         /// <summary>Seconds the shoot input has been continuously held (0 when not held).</summary>
-        public static float HoldTime() { PollShoot(); return shootHeld ? Time.time - holdStart : 0f; }
+        public static float HoldTime() { PollShoot(); return mem.shootHeld ? Time.time - mem.holdStart : 0f; }
 
         public static string ShootDebug()
         {
@@ -216,7 +241,7 @@ namespace Crosse
             return "RS=(" + rs.x.ToString("F2") + "," + rs.y.ToString("F2") + ")";
         }
 
-        public static bool ShootHeld() { PollShoot(); return shootHeld; }
+        public static bool ShootHeld() { PollShoot(); return mem.shootHeld; }
 
         public static string DebugText()
         {
@@ -230,6 +255,7 @@ namespace Crosse
         /// <summary>Off ball, ask your carrier for a pass: Square or R2 on a pad, X or right click on the keyboard/mouse.</summary>
         public static bool CallPressed()
         {
+            if (src != null) return src.Pressed(PlayerInput.B.Call);
             var g = Gamepad.current;
             if (g != null && (g.buttonWest.wasPressedThisFrame || g.rightTrigger.wasPressedThisFrame)) return true;
             var m = Mouse.current;
@@ -245,9 +271,35 @@ namespace Crosse
         const float LobBelow = 0.75f, ZipAbove = 0.95f;      // how far it went picks the pass
         const float ReadSecs = 0.18f, ReadMaxSecs = 0.3f;    // how long we watch a squeeze that has not reached the end
 
-        static float squeezeFrom = -1f, squeezePeak, squeezeLast;
-        static bool squeezeArmed;
-        static int passFrame = -1;
+        /// <summary>How far down R2 is, 0 to 1.</summary>
+        internal static float PassSqueeze()
+        {
+            if (src != null) return src.squeeze;
+            var g = Gamepad.current;
+            return g != null ? g.rightTrigger.ReadValue() : 0f;
+        }
+
+        /// <summary>Square, or right click.</summary>
+        internal static bool PassTapped()
+        {
+            if (src != null) return src.Pressed(PlayerInput.B.Pass);
+            var g = Gamepad.current;
+            var m = Mouse.current;
+            return (g != null && g.buttonWest.wasPressedThisFrame) || (m != null && m.rightButton.wasPressedThisFrame);
+        }
+
+        /// <summary>Hold left click to wind up.</summary>
+        internal static bool ShootButton() { return ShootAxis() > 0.5f; }
+
+        /// <summary>The face-off button: Cross / A, or Space.</summary>
+        public static bool DrawPressed()
+        {
+            if (src != null) return src.Pressed(PlayerInput.B.Draw);
+            var g = Gamepad.current;
+            if (g != null && g.buttonSouth.wasPressedThisFrame) return true;
+            var k = Keyboard.current;
+            return k != null && k.spaceKey.wasPressedThisFrame;
+        }
 
         /// <summary>
         /// Did the player ask for a pass this frame, and how hard? Ask every frame he has the ball. Square and right click are
@@ -256,49 +308,48 @@ namespace Crosse
         public static bool PassRequested(out PassPower power)
         {
             power = PassPower.Firm;
-            var g = Gamepad.current;
-            var m = Mouse.current;
-            bool gap = passFrame < Time.frameCount - 1; // just got the ball: a trigger already held down is not a pass
-            passFrame = Time.frameCount;
-            float v = g != null ? g.rightTrigger.ReadValue() : 0f;
-            if (gap) { squeezeFrom = -1f; squeezeArmed = false; }
-            if (v < TriggerOff && squeezeFrom < 0f) squeezeArmed = true;
+            bool gap = mem.passFrame < Time.frameCount - 1; // just got the ball: a trigger already held down is not a pass
+            mem.passFrame = Time.frameCount;
+            float v = PassSqueeze();
+            if (gap) { mem.squeezeFrom = -1f; mem.squeezeArmed = false; }
+            if (v < TriggerOff && mem.squeezeFrom < 0f) mem.squeezeArmed = true;
 
-            if ((g != null && g.buttonWest.wasPressedThisFrame) || (m != null && m.rightButton.wasPressedThisFrame))
+            if (PassTapped())
             {
-                squeezeFrom = -1f;
+                mem.squeezeFrom = -1f;
                 if (ModifierHeld()) power = PassPower.Lob;
                 return true;
             }
-            if (squeezeArmed && v > TriggerOn && ModifierHeld())
+            if (mem.squeezeArmed && v > TriggerOn && ModifierHeld())
             {
-                squeezeArmed = false;
-                squeezeFrom = -1f;
+                mem.squeezeArmed = false;
+                mem.squeezeFrom = -1f;
                 power = PassPower.Lob;
                 return true;
             }
-            if (squeezeFrom < 0f)
+            if (mem.squeezeFrom < 0f)
             {
-                if (!squeezeArmed || v <= TriggerOn) return false;
-                squeezeArmed = false;
-                squeezeFrom = Time.time;
-                squeezePeak = squeezeLast = 0f;
+                if (!mem.squeezeArmed || v <= TriggerOn) return false;
+                mem.squeezeArmed = false;
+                mem.squeezeFrom = Time.time;
+                mem.squeezePeak = mem.squeezeLast = 0f;
             }
 
-            squeezePeak = Mathf.Max(squeezePeak, v);
-            float t = Time.time - squeezeFrom;
-            bool rising = v > squeezeLast + 0.02f;
-            squeezeLast = v;
-            bool letGo = v < TriggerOff || v < squeezePeak - 0.15f;
-            if (squeezePeak < ZipAbove && !letGo && (t < ReadSecs || (rising && t < ReadMaxSecs))) return false;
-            power = squeezePeak >= ZipAbove ? PassPower.Zip : squeezePeak < LobBelow ? PassPower.Lob : PassPower.Firm;
-            squeezeFrom = -1f;
+            mem.squeezePeak = Mathf.Max(mem.squeezePeak, v);
+            float t = Time.time - mem.squeezeFrom;
+            bool rising = v > mem.squeezeLast + 0.02f;
+            mem.squeezeLast = v;
+            bool letGo = v < TriggerOff || v < mem.squeezePeak - 0.15f;
+            if (mem.squeezePeak < ZipAbove && !letGo && (t < ReadSecs || (rising && t < ReadMaxSecs))) return false;
+            power = mem.squeezePeak >= ZipAbove ? PassPower.Zip : mem.squeezePeak < LobBelow ? PassPower.Lob : PassPower.Firm;
+            mem.squeezeFrom = -1f;
             return true;
         }
 
         /// <summary>The same button, still down: hold to sprint.</summary>
         public static bool DashHeld()
         {
+            if (src != null) return src.Held(PlayerInput.B.Dash);
             var g = Gamepad.current;
             if (g != null && g.buttonSouth.isPressed) return true;
             var k = Keyboard.current;
@@ -307,6 +358,7 @@ namespace Crosse
 
         public static bool DashPressed()
         {
+            if (src != null) return src.Pressed(PlayerInput.B.Dash);
             var g = Gamepad.current;
             if (g != null && g.buttonSouth.wasPressedThisFrame) return true;
             var k = Keyboard.current;
@@ -316,6 +368,7 @@ namespace Crosse
         /// <summary>Stick check: Y on a pad, F on the keyboard.</summary>
         public static bool CheckPressed()
         {
+            if (src != null) return src.Pressed(PlayerInput.B.Check);
             var g = Gamepad.current;
             if (g != null && (g.buttonNorth.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame)) return true;
             var k = Keyboard.current;
@@ -325,6 +378,7 @@ namespace Crosse
         /// <summary>Hold to put your stick up and block high throws: L1 / V / right mouse (when you don't have the ball).</summary>
         public static bool UpHeld()
         {
+            if (src != null) return src.Held(PlayerInput.B.Up);
             var g = Gamepad.current;
             if (g != null && g.leftShoulder.isPressed) return true;
             var k = Keyboard.current;
@@ -336,6 +390,7 @@ namespace Crosse
         /// <summary>Hold for the defensive stance: left trigger, or Ctrl / C on the keyboard.</summary>
         public static bool DefenseHeld()
         {
+            if (src != null) return src.Held(PlayerInput.B.Defense);
             // check every connected gamepad (not just .current), and fall back to any device exposing a trigger-like control,
             // so a pad seen as a generic joystick (Steam Input, DS4Windows, Bluetooth) still works
             foreach (var pad in Gamepad.all)
@@ -353,6 +408,7 @@ namespace Crosse
         /// <summary>Change stick hand: click either thumbstick (L3 / R3), E, or middle mouse.</summary>
         public static bool HandSwitchPressed()
         {
+            if (src != null) return src.Pressed(PlayerInput.B.Hand);
             var g = Gamepad.current;
             if (g != null && (g.leftStickButton.wasPressedThisFrame || g.rightStickButton.wasPressedThisFrame)) return true;
             var k = Keyboard.current;
@@ -365,6 +421,7 @@ namespace Crosse
         public static bool SwitchPressed(bool hasBall)
         {
             if (hasBall) return false;
+            if (src != null) return src.Pressed(PlayerInput.B.Switch);
             var g = Gamepad.current;
             if (g != null && g.buttonEast.wasPressedThisFrame) return true;
             var k = Keyboard.current;

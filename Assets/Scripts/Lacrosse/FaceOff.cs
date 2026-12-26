@@ -58,16 +58,40 @@ namespace Crosse
         public FaceOff(LacrosseMatch m) { match = m; }
 
         // in a solo game nobody else's draw is yours to take, so while you sit in the box the bots play it
-        bool Human { get { return !LacrosseMatch.Sim && centre[0] != null && !(LacrosseMatch.Solo && match.controlled != null && match.controlled.Out); } }
-        bool IsHuman(int t) { return t == 0 && Human; }
-
-        static bool Pressed()
+        bool Human
         {
-            var g = Gamepad.current;
-            if (g != null && g.buttonSouth.wasPressedThisFrame) return true;
-            var k = Keyboard.current;
-            return k != null && k.spaceKey.wasPressedThisFrame;
+            get
+            {
+                if (LacrosseMatch.Online) return IsHuman(0) || IsHuman(1);
+                return !LacrosseMatch.Sim && centre[0] != null && !(LacrosseMatch.Solo && match.controlled != null && match.controlled.Out);
+            }
         }
+        bool IsHuman(int t) { return LacrosseMatch.Online ? centre[t] != null && centre[t].isControlled : t == 0 && Human; }
+
+        // online either centre can be a person, each with their own controls
+        PlayerInput Hands(int t) { return centre[t] != null && centre[t].seat != null ? centre[t].seat.input : null; }
+
+        bool Pressed(int t)
+        {
+            if (!IsHuman(t)) return false;
+            var was = Controls.Use(Hands(t));
+            bool yes = Controls.DrawPressed();
+            Controls.Use(was);
+            return yes;
+        }
+
+        /// <summary>The team whose man this computer's player is taking the draw with, -1 = just watching.</summary>
+        int Mine
+        {
+            get
+            {
+                if (!LacrosseMatch.Online) return Human ? 0 : -1;
+                for (int t = 0; t < 2; t++) if (centre[t] != null && centre[t] == match.controlled) return t;
+                return -1;
+            }
+        }
+
+        int draws; // online: people on a team take turns
 
         static string Key { get { return Gamepad.current == null ? "SPACE" : Controls.IsPlayStation() ? "CROSS" : "A"; } }
 
@@ -87,8 +111,8 @@ namespace Crosse
                 if (centre[t] == null) continue;
 
                 // you take the draw with the player you are controlling; the usual centre lines up in his place
-                Athlete you = match.controlled;
-                if (IsHuman(t) && you != null && you != centre[t] && you.team == t && !you.isGoalie && !you.Out)
+                Athlete you = LacrosseMatch.Online ? match.NextToDraw(t, draws) : match.controlled;
+                if ((LacrosseMatch.Online || IsHuman(t)) && you != null && you != centre[t] && you.team == t && !you.isGoalie && !you.Out)
                 {
                     centre[t].Teleport(you.homePos, you.AttackDir);
                     centre[t] = you;
@@ -99,9 +123,10 @@ namespace Crosse
             }
             for (int t = 0; t < 2; t++)
                 if (centre[t] != null) centre[t].StartDraw(centre[1 - t]);
+            draws++;
             push = wait = 0f;
             Show();
-            if (Human && match.controlled == null) match.SwitchTo(centre[0]); // first face-off of a match
+            if (!LacrosseMatch.Online && Human && match.controlled == null) match.SwitchTo(centre[0]); // first face-off of a match
         }
 
         void Go(Stage s)
@@ -131,7 +156,7 @@ namespace Crosse
                     return false;
 
                 case Stage.Down:
-                    if (Human && Pressed()) { Violation(); return true; }
+                    if (JumpedGun()) return true;
                     if (Time.time < next) return false;
                     Go(Stage.Set);
                     next = Time.time + Random.Range(0.7f, 1.7f);
@@ -139,7 +164,7 @@ namespace Crosse
                     return false;
 
                 case Stage.Set:
-                    if (Human && Pressed()) { Violation(); return true; }
+                    if (JumpedGun()) return true;
                     if (Time.time >= next) Whistle();
                     return false;
 
@@ -189,18 +214,28 @@ namespace Crosse
             if (IsHuman(t)) Sfx.Play(Sfx.Crack);
         }
 
+        const float LateHands = 0.35f; // online: a press in time on their own screen may take this long to get here
+
         void ClampTick(float since)
         {
             float end = sweep * 2f;
+            bool late = false;
             // his clamp shows once yours is in, like his mark on the bar, so it can't be copied
             for (int t = 0; t < 2; t++)
             {
                 if (pressed[t]) continue;
-                if (IsHuman(t)) { if (Pressed() && since < end) Press(t, since); }
+                var far = IsHuman(t) ? Hands(t) : null;
+                if (far != null && !centre[t].seat.local)
+                {
+                    // someone far away sees the marker a moment later than it is here: go by what was on their screen
+                    if (Pressed(t) && far.drawAt >= 0f) Press(t, Mathf.Clamp(far.drawAt, 0f, end));
+                    else late |= since < end + LateHands;
+                }
+                else if (IsHuman(t)) { if (Pressed(t) && since < end) Press(t, since); }
                 else if (since >= planAt[t]) Press(t, planAt[t]);
             }
-            for (int t = 0; t < 2; t++) if (pressed[t] && clampAt[t] < 0f && (pressed[0] || !Human)) clampAt[t] = Time.time;
-            if (!(pressed[0] && pressed[1]) && since < end) return;
+            for (int t = 0; t < 2; t++) if (pressed[t] && clampAt[t] < 0f && (pressed[1 - t] || !IsHuman(1 - t))) clampAt[t] = Time.time;
+            if (!(pressed[0] && pressed[1]) && (since < end || late)) return;
             for (int t = 0; t < 2; t++) if (clampAt[t] < 0f) clampAt[t] = Time.time;
 
             for (int t = 0; t < 2; t++) if (!pressed[t]) off[t] = 1f; // never pressed
@@ -220,7 +255,7 @@ namespace Crosse
             if (Human) Banner = "";
             for (int t = 0; t < 2; t++)
             {
-                if (IsHuman(t)) { if (t0 < ScrumSecs && Pressed()) taps[t] += 1f; }
+                if (IsHuman(t)) { if (t0 < ScrumSecs && Pressed(t)) taps[t] += 1f; }
                 else taps[t] = tapRate[t] * Mathf.Min(t0, ScrumSecs);
             }
             if (t0 >= ScrumSecs) Won(taps[0] == taps[1] ? (off[0] <= off[1] ? 0 : 1) : taps[0] > taps[1] ? 0 : 1);
@@ -241,8 +276,10 @@ namespace Crosse
             Vector3 dir = new Vector3(Random.Range(-1f, 1f), 0f, winner == 0 ? -1f : 1f); // back toward his own end
             if (IsHuman(winner))
             {
+                var was = Controls.Use(Hands(winner));
                 Vector2 m = Controls.Move();
-                if (m.magnitude > 0.5f) dir = match.cam.ToWorld(m);
+                Controls.Use(was);
+                if (m.magnitude > 0.5f) dir = centre[winner].ToWorld(m);
                 else if (since < RakeMax) return false;
             }
             dir.y = 0f;
@@ -323,14 +360,20 @@ namespace Crosse
 
         bool Clamped(int t) { return clampAt[t] >= 0f && Time.time - clampAt[t] >= 5f / FaceoffV1.Fps; }
 
-        void Violation()
+        bool JumpedGun()
+        {
+            for (int t = 0; t < 2; t++) if (Pressed(t)) { Violation(t); return true; }
+            return false;
+        }
+
+        void Violation(int by)
         {
             Release(false);
             Sfx.Play(Sfx.Whistle);
-            Athlete other = centre[1];
+            Athlete other = centre[1 - by];
             match.ball.ResetTo(new Vector3(0f, 0.45f, 0f));
             if (other != null) other.TakeFreeBall();
-            match.Flash("FACE-OFF VIOLATION - " + TeamSetup.Name(1) + " BALL", 2.0f);
+            match.Flash("FACE-OFF VIOLATION - " + TeamSetup.Name(1 - by) + " BALL", 2.0f);
         }
 
         // ---------------------------------------------------------------- HUD
@@ -338,11 +381,12 @@ namespace Crosse
         /// <summary>The bar and its one-line instruction. Only for a human player.</summary>
         public void Draw(float w, float h, GUIStyle small)
         {
-            if (!Human) return;
+            int me = Mine;
+            if (me < 0) return;
             string hint;
-            if (stage == Stage.Clamp) hint = pressed[0] ? "" : "Press " + Key + " when the marker is in the middle";
+            if (stage == Stage.Clamp) hint = pressed[me] ? "" : "Press " + Key + " when the marker is in the middle";
             else if (stage == Stage.Scrum) hint = "Close one! MASH " + Key;
-            else if (stage == Stage.Rake) hint = winner == 0 ? "Left stick: choose where the ball goes" : "";
+            else if (stage == Stage.Rake) hint = winner == me ? "Left stick: choose where the ball goes" : "";
             else hint = "Wait for the whistle, then stop the marker in the middle with " + Key;
             LacrosseMatch.Shadowed(new Rect(0f, h * 0.53f, w, h / 30f), hint, small, Color.white);
             if (stage < Stage.Clamp) return;
@@ -362,10 +406,50 @@ namespace Crosse
 
             Box(x + bw * (0.5f - SweetSpot * 0.5f), y, bw * SweetSpot, bh, new Color(0.25f, 0.85f, 0.35f));
             Box(x + bw * 0.5f - 1f, y, 2f, bh, Color.white);
-            if (stage == Stage.Clamp && !pressed[0]) Notch(x, y, bw, bh, MarkerAt(Time.time - stageAt), Color.white, "", small);
-            if (pressed[0]) Notch(x, y, bw, bh, mark[0], new Color(1f, 0.92f, 0.2f), "YOU", small);
+            if (stage == Stage.Clamp && !pressed[me]) Notch(x, y, bw, bh, MarkerAt(Time.time - stageAt), Color.white, "", small);
+            if (pressed[me]) Notch(x, y, bw, bh, mark[me], new Color(1f, 0.92f, 0.2f), "YOU", small);
             // his press shows once yours is in, so it can't be copied
-            if (pressed[1] && (pressed[0] || stage == Stage.Rake)) Notch(x, y, bw, bh, mark[1], TeamSetup.Away, "\n" + TeamSetup.AwayName, small);
+            int him = 1 - me;
+            if (pressed[him] && (pressed[me] || stage == Stage.Rake)) Notch(x, y, bw, bh, mark[him], him == 0 ? TeamSetup.Home : TeamSetup.Away, "\n" + TeamSetup.Name(him), small);
+        }
+
+        // ---------------------------------------------------------------- online: the host's face-off on a guest's screen
+
+        /// <summary>Seconds after the whistle right now, -1 = it has not gone. Sent with a press.</summary>
+        internal float SinceWhistle { get { return stage == Stage.Clamp ? Time.time - stageAt : stage > Stage.Clamp ? 0f : -1f; } }
+
+        internal void Write(Unity.Netcode.FastBufferWriter w)
+        {
+            w.WriteValueSafe((byte)stage);
+            Wire.Half(w, Time.time - stageAt);
+            Wire.Half(w, sweep);
+            w.WriteValueSafe((byte)((fromRight ? 1 : 0) | (pressed[0] ? 2 : 0) | (pressed[1] ? 4 : 0) | (winner == 1 ? 8 : 0)));
+            for (int t = 0; t < 2; t++)
+            {
+                Wire.Half(w, mark[t]);
+                Wire.Half(w, taps[t]);
+                w.WriteValueSafe((sbyte)(centre[t] != null ? match.athletes.IndexOf(centre[t]) : -1));
+            }
+        }
+
+        internal void Read(Unity.Netcode.FastBufferReader r, float age)
+        {
+            r.ReadValueSafe(out byte s);
+            stage = (Stage)s;
+            stageAt = Time.time - Wire.Half(r) - age;
+            sweep = Mathf.Max(0.1f, Wire.Half(r));
+            r.ReadValueSafe(out byte bits);
+            fromRight = (bits & 1) != 0;
+            pressed[0] = (bits & 2) != 0;
+            pressed[1] = (bits & 4) != 0;
+            winner = (bits & 8) != 0 ? 1 : 0;
+            for (int t = 0; t < 2; t++)
+            {
+                mark[t] = Wire.Half(r);
+                taps[t] = Wire.Half(r);
+                r.ReadValueSafe(out sbyte who);
+                centre[t] = who >= 0 && who < match.athletes.Count ? match.athletes[who] : null;
+            }
         }
 
         static void Notch(float x, float y, float bw, float bh, float at, Color c, string name, GUIStyle small)
