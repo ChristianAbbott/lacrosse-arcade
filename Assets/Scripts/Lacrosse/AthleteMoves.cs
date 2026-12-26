@@ -180,13 +180,14 @@ namespace Crosse
 
         bool DodgeShotOpen { get { return Time.time < dodgeShotUntil; } }
 
-        /// <summary>A shot straight out of a dodge: the burst stops carrying him and he lets it go.</summary>
-        void ShootOutOfDodge()
+        /// <summary>A shot straight out of a dodge: the burst itself ends, but he keeps its speed (KeepRunning). True if there was one.</summary>
+        bool ShootOutOfDodge()
         {
             dodgeModifier = DodgeShotOpen && Controls.ModifierHeld();
-            if (!DodgeShotOpen) return;
+            if (!DodgeShotOpen) return false;
             dashUntil = Mathf.Min(dashUntil, Time.time);
             dodgeShotUntil = 0f;
+            return true;
         }
 
         /// <summary>Cross again right after a dodge: up and shooting, no wind-up to start first.</summary>

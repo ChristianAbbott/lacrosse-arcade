@@ -43,6 +43,8 @@ namespace Crosse
         static readonly Vector3 MaskMiddle = new Vector3(0f, 1.78f, 0.14f), MaskSize = new Vector3(0.42f, 0.47f, 0.5f); // his helmet, standing: middle and half size
         const float CatchReach = 0.16f;         // s: after a catch the stick goes on to meet the ball this long, then gives
         const float StandEase = 0.16f;          // s: how softly his spot in the goal moves with the ball
+        const float SlideEase = 0.32f;          // s: the same while the other team swings the ball: a quick pass across the cage leaves him behind it
+        const float SlideSecs = 0.9f;           // s after the pass is thrown that he is still catching up
         const float PipeFrom = 54f, PipeFull = 68f; // degrees off the middle: from playing the angle to hugging the pipe
 
         const float SaveTurn = 45f;             // how far he may turn from square toward a save (degrees)
@@ -259,11 +261,20 @@ namespace Crosse
             shownLow = Mathf.SmoothDamp(shownLow, saveLow, ref shownLowVel, secs, Mathf.Infinity, dt);
         }
 
+        bool Sliding
+        {
+            get
+            {
+                Ball b = match.ball;
+                return b.lastKind == Ball.ThrowKind.Pass && b.lastThrower != null && b.lastThrower.team != team && Time.time - b.releasedAt < SlideSecs;
+            }
+        }
+
         /// <summary>His spot moves softly with the ball, so a pass across does not send him off in jerks.</summary>
         Vector3 EaseStand(Vector3 want)
         {
             if (!standSet || (standAt - want).sqrMagnitude > 16f) { standSet = true; standAt = want; standVel = Vector3.zero; }
-            standAt = Vector3.SmoothDamp(standAt, want, ref standVel, StandEase);
+            standAt = Vector3.SmoothDamp(standAt, want, ref standVel, Sliding ? SlideEase : StandEase);
             return standAt;
         }
 

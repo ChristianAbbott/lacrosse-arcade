@@ -376,7 +376,7 @@ namespace Crosse
             if (pendingThrow)
             {
                 if (!HasBall || Stunned) pendingThrow = false;
-                else if (Time.time >= pendingAt) { pendingThrow = false; ThrowNow(pDir, pSpeed, pDist, pHeight, pKind); }
+                else if (Time.time >= pendingAt) ReleasePending();
             }
             if (!isControlled && !isGoalie && !Stunned) BotSprint(desired);
             UpdateSprint(desired, dt);
@@ -562,7 +562,7 @@ namespace Crosse
         void Locomote(Vector3 desired, float dt)
         {
             float speed = HasBall ? 6.6f : (isGoalie ? 6.2f : 7.8f);
-            if (charging) speed *= 1f - 0.35f * charge;
+            if (charging) speed *= 1f - WindSlow * charge;
             if (Time.time < dazeUntil) speed *= 0.55f; // dazed after a big hit
             float accel = RunAccel;
             bool omni = stance || isGoalie; // the stance (and the goalie) can shuffle in any direction
@@ -582,6 +582,7 @@ namespace Crosse
             if (sticksUp) speed *= 0.8f;
             if (screening) speed *= 0.25f; // planted: a screen is a wall, not a runner
             speed *= runMul * (stance ? stanceMul : 1f) * SprintMul * BotPace();
+            if (shotPhase != ShotPhase.None && Time.time < shotPaceUntil) speed = Mathf.Max(speed, shotPace); // shooting on the run
             Vector3 screenPush = Vector3.zero;
             if (!isGoalie)
             {

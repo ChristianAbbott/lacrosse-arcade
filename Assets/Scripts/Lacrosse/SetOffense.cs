@@ -369,8 +369,8 @@ namespace Crosse
                 {
                     float t = x / speed;
                     if (1.9f + vy * t - 0.5f * g * t * t > 2.4f) continue;
-                    // he needs a moment to read it, then he steps into the lane
-                    float reach = 1.5f + (onPasser ? 3f * t : 2f * Mathf.Max(0f, t - 0.2f));
+                    // he needs a moment to read it, then he steps into the lane with his stick
+                    float reach = 1.2f + (onPasser ? 2f * t : 1.5f * Mathf.Max(0f, t - 0.3f));
                     room = Mathf.Min(room, Flat(e.Pos, from + dir * x) - reach);
                 }
             }

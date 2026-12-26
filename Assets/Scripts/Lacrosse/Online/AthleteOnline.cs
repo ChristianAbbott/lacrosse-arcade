@@ -92,7 +92,7 @@ namespace Crosse
         /// <summary>Another person takes him over, or he goes back to being a bot (null).</summary>
         internal void GiveTo(Seat s)
         {
-            if (isControlled) CancelShot(false);
+            if (isControlled || shotPhase != ShotPhase.None) CancelShot(false);
             seat = s;
             isControlled = s != null;
         }

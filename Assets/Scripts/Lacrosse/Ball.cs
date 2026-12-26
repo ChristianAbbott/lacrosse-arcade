@@ -8,7 +8,8 @@ namespace Crosse
         public SphereCollider col;
         public Athlete holder;
         /// <summary>Lighter than real gravity so shots stay flat and arcade-y.</summary>
-        public float gravityScale = 0.45f;
+        public float gravityScale = Floaty;
+        const float Floaty = 0.45f;
 
         public Vector3 Velocity { get { return LacrosseMatch.Puppet ? mirrored : rb.linearVelocity; } }
 
@@ -72,7 +73,7 @@ namespace Crosse
         {
             if (holder == null && !rb.isKinematic)
             {
-                if (transform.position.y < 0.26f) grounded = true;
+                if (transform.position.y < 0.26f) { grounded = true; gravityScale = Floaty; }
                 rb.AddForce(Physics.gravity * (gravityScale - 1f), ForceMode.Acceleration);
 
                 // bounce shot: skip off the grass once
@@ -186,7 +187,7 @@ namespace Crosse
         public bool hitIron;
         /// <summary>The teammate a pass was thrown to (null for shots, loose balls and passes with no target). Receivers use it to come to the ball.</summary>
         public Athlete intended;
-        /// <summary>A high lob: nobody on the other team can stick it on the way up.</summary>
+        /// <summary>The arching pass: it goes over the sticks between here and there (it falls faster than other throws, so it can go up and still be quick).</summary>
         public bool lob;
 
         void OnCollisionEnter(Collision c)
@@ -213,6 +214,7 @@ namespace Crosse
             shownAt = false;
             intended = null;
             lob = false;
+            gravityScale = Floaty;
             hitIron = false;
             bounceShot = false;
             hasBounced = false;
@@ -235,6 +237,7 @@ namespace Crosse
             lastKind = kind;
             intended = null;
             lob = false;
+            gravityScale = Floaty;
             release = Athlete.ShotRelease.Overhand;
             readDelay = 0f;
             hitIron = false;
@@ -271,6 +274,7 @@ namespace Crosse
             holder = null;
             grounded = true;
             lob = false;
+            gravityScale = Floaty;
             bounceShot = false;
             hasBounced = false;
             lastThrower = null;

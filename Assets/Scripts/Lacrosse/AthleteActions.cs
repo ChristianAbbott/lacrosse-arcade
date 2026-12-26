@@ -10,13 +10,13 @@ namespace Crosse
         // ---- throw: the ball leaves the stick a beat after the stick starts moving, so you see the cock-back and the whip ----
         bool pendingThrow;
         float pendingAt, lastReleaseAt = -9f, cock;
-        Vector3 pDir; float pSpeed, pDist, pHeight; Ball.ThrowKind pKind;
+        Vector3 pDir, pAimAt; float pSpeed, pDist, pHeight; Ball.ThrowKind pKind;
 
         public void Throw(Vector3 dirH, float speed, float targetDist, float targetHeight, Ball.ThrowKind kind = Ball.ThrowKind.Pass)
         {
             if (pendingThrow) return;
             pLobSecs = 0f;
-            float delay = kind == Ball.ThrowKind.Pass ? (isGoalie ? 0.3f : 0.11f) : ((shotQuick || !isControlled) ? SnapDelay : 0f); // charged shots are already cocked
+            float delay = kind == Ball.ThrowKind.Pass ? (isGoalie ? 0.3f : 0.11f) : ((shotQuick || !isControlled && !botWound) ? SnapDelay : 0f); // charged shots are already cocked
             if (BallRolling) delay = Mathf.Max(delay, SeatLeft + 0.06f); // not before the ball is in the pocket
             if (delay <= 0f) { ThrowNow(dirH, speed, targetDist, targetHeight, kind); return; }
             dirH.y = 0f;
@@ -24,6 +24,17 @@ namespace Crosse
             pendingThrow = true;
             pendingAt = Time.time + delay;
             pDir = dirH; pSpeed = speed; pDist = targetDist; pHeight = targetHeight; pKind = kind;
+            pAimAt = Pos + dirH.normalized * targetDist;
+        }
+
+        /// <summary>The ball leaves now. He has run on since he let go: a shot still goes at the spot he picked, not beside it.</summary>
+        void ReleasePending()
+        {
+            pendingThrow = false;
+            Vector3 to = pAimAt - Pos;
+            to.y = 0f;
+            if (pKind == Ball.ThrowKind.Shot && to.magnitude > 1.5f) { pDir = to; pDist = to.magnitude; }
+            ThrowNow(pDir, pSpeed, pDist, pHeight, pKind);
         }
 
         /// <summary>
@@ -83,12 +94,24 @@ namespace Crosse
         }
 
         float readDelay;
+        const float CrossLate = 0.24f;                // s the keeper is late to a shot straight off a pass across the cage, at most
+        const float CrossFrom = 30f, CrossFull = 75f; // degrees the ball swung round the cage for any of that, and for all of it
+        const float CrossSoon = 0.5f, CrossOver = 0.9f; // s after the catch: all of it until then, none of it after
+
+        /// <summary>Quick stick off a cross-crease pass: the keeper is still sliding over, so he reads the shot late.</summary>
+        float CrossedLate()
+        {
+            if (receivedFrom == null || receivedFrom.team != team) return 0f;
+            Vector3 cage = match.GoalPos(1 - team), a = receivedFrom.Pos - cage, b = Pos - cage;
+            a.y = b.y = 0f;
+            return CrossLate * Mathf.InverseLerp(CrossFrom, CrossFull, Vector3.Angle(a, b)) * Mathf.InverseLerp(CrossOver, CrossSoon, Time.time - pickupTime);
+        }
 
         // what the keeper and a raised stick need to know about a shot; the next one starts plain again
         void MarkShot(Ball b)
         {
             b.release = release;
-            b.readDelay = readDelay;
+            b.readDelay = readDelay + CrossedLate();
             readDelay = 0f;
             release = ShotRelease.Overhand;
         }
@@ -104,13 +127,13 @@ namespace Crosse
             MoveToReleasePoint(ref dirH, ref targetDist, kind == Ball.ThrowKind.Shot);
             float startY = b.transform.position.y;
             float t = Mathf.Max(0.15f, targetDist / speed);
-            float g = 9.81f * b.gravityScale;
-            float vy = (targetHeight - startY) / t + 0.5f * g * t;
             float lobSecs = kind == Ball.ThrowKind.Pass ? pLobSecs : 0f;
+            float g = lobSecs > 0f ? pLobFall : 9.81f * b.gravityScale;
+            float vy = (targetHeight - startY) / t + 0.5f * g * t;
             pLobSecs = 0f;
             if (lobSecs > 0f)
             {
-                // a lob hangs long enough for the air to shorten it a lot: solve for the speed that still gets there
+                // the air shortens it: solve for the speed that still gets there on time
                 float k = b.rb.linearDamping, reach = (1f - Mathf.Exp(-k * lobSecs)) / k;
                 speed = targetDist / reach;
                 vy = (targetHeight - startY + g * lobSecs / k) / reach - g / k;
@@ -120,6 +143,7 @@ namespace Crosse
             facing = dirH;
             Sfx.Play(Sfx.Whoosh, Mathf.Clamp01(speed / 30f));
             b.Release(dirH * speed + Vector3.up * vy, this, kind);
+            if (lobSecs > 0f) b.gravityScale = g / 9.81f;
             if (kind == Ball.ThrowKind.Pass && passTarget != null && passTarget.team == team)
             {
                 b.intended = passTarget;
@@ -165,13 +189,17 @@ namespace Crosse
             else Throw(aim, power == Controls.PassPower.Zip ? 24f : 15f, 12f, 1.2f);
         }
 
-        // ---- the lob: a soft, high rainbow that goes to the man however far across he is ----
+        // ---- the arching pass (skip pass): about as quick as a normal one, but up and over the sticks in between ----
         const float LobCone = 0.5f;                        // how close to him you have to aim (0.5 = 60 degrees either side)
-        const float LobRiseShort = 3.2f, LobRiseLong = 5f; // metres it climbs above the stick, for a short one and a cross-field one
+        const float LobRiseShort = 1.5f, LobRiseLong = 2.5f; // metres it bows above a straight line, for a short one and a cross-field one
         const float LobShort = 8f, LobLong = 35f;          // and the distances those two are for
-        const float LobLead = 1f, LobLeadMost = 6f;        // seconds of his running it is thrown ahead of him, and no farther than this
+        const float LobPace = 24f, LobDrop = 1.9f;         // m/s along the ground at most, and how hard it may fall (1 = real gravity)
+        const float LobLeadMost = 6f;                      // it is thrown ahead of a running man, but no farther than this
         const float LobNoMan = 16f;                        // how far it goes with nobody that way
-        float pLobSecs;                                    // hang time of the lob being thrown (0 = not a lob)
+        float pLobSecs, pLobFall;                          // flight time of the one being thrown (0 = a plain pass), and how fast it falls
+
+        static float LobRise(float dist) { return Mathf.Lerp(LobRiseShort, LobRiseLong, Mathf.InverseLerp(LobShort, LobLong, dist)); }
+        static float LobSecs(float dist) { return Mathf.Max(dist / LobPace, Mathf.Sqrt(8f * LobRise(dist) / (9.81f * LobDrop))); }
 
         /// <summary>The teammate a lob is for: the one you are aiming at most nearly, near or far.</summary>
         Athlete FindLobTarget(Vector3 aim)
@@ -190,14 +218,14 @@ namespace Crosse
             return best;
         }
 
-        /// <summary>L1 + pass, or a light squeeze: a slow, high ball that clears everybody in between and drops to your man.</summary>
+        /// <summary>L1 + pass, or a light squeeze: a quick ball that arches over everybody in between and drops to your man.</summary>
         void Lob(Vector3 aim, Athlete mate)
         {
             if (pendingThrow) return;
             Vector3 spot = Pos + aim * LobNoMan;
             if (mate != null)
             {
-                Vector3 lead = mate.velocity * LobLead;
+                Vector3 lead = mate.velocity * (LobSecs(Mathf.Max(6f, Vector3.Distance(Pos, mate.Pos))) + 0.11f);
                 lead.y = 0f;
                 spot = mate.Pos + Vector3.ClampMagnitude(lead, LobLeadMost);
                 spot.x = Mathf.Clamp(spot.x, -LacrosseMatch.HalfWid + 1.5f, LacrosseMatch.HalfWid - 1.5f);
@@ -215,11 +243,10 @@ namespace Crosse
             Vector3 way = spot - Pos;
             way.y = 0f;
             float dist = Mathf.Max(6f, way.magnitude);
-            float g = 9.81f * match.ball.gravityScale;
-            float rise = Mathf.Lerp(LobRiseShort, LobRiseLong, Mathf.InverseLerp(LobShort, LobLong, dist));
-            float secs = Mathf.Sqrt(2f * rise / g) + Mathf.Sqrt(2f * (rise + 0.6f) / g); // up, then down to chest height
+            float secs = LobSecs(dist);
             Throw(way, dist / secs, dist, 1.4f);
             pLobSecs = secs;
+            pLobFall = 8f * LobRise(dist) / (secs * secs);
             if (mate != null && isControlled) match.FollowBall(this, mate);
         }
 
@@ -356,6 +383,7 @@ namespace Crosse
             foreach (var o in match.athletes)
             {
                 if (o == this || o.isGoalie || o.Out || !o.hasStick || o.Stunned || Time.time < o.cantPickupUntil) continue;
+                if (o.PassGoingBy(b)) continue; // being near the other team's pass is not having it (PickOff)
                 bool his = b.intended == o && b.lastKind == Ball.ThrowKind.Pass;
                 Vector3 d = b.transform.position - o.Pos;
                 if (d.y > (his ? 2.7f : 2.2f)) continue;
@@ -400,6 +428,7 @@ namespace Crosse
             {
                 // nobody but the keeper catches a live shot out of the air: field players only stop one with their body
                 if (b.lastKind == Ball.ThrowKind.Shot && b.Velocity.magnitude > 10f) return;
+                if (PassGoingBy(b)) { contestUntil = -1f; return; } // the other team's pass takes a stick in the lane (PickOff)
                 bool mine = b.intended == this && b.lastKind == Ball.ThrowKind.Pass;
                 // a low ball takes a scoop (AthleteScoop.cs), falling or rolling; one up by his hands he catches
                 if (Scoops != null && b.lastKind == Ball.ThrowKind.Loose && !b.grounded && Time.time - b.releasedAt < KnockedLoose) { contestUntil = -1f; return; } // nobody plucks it out of the air the moment it is knocked loose
@@ -451,7 +480,9 @@ namespace Crosse
             b.Pickup(this);
             match.ClearAward();
             pickupTime = Time.time;
-            shootDist = Random.Range(7f, 12f);
+            shootDist = PickRange();
+            nextLookAt = 0f;
+            quickTried = false;
             passHold = Random.Range(0.7f, 1.7f);
             charging = false;
             charge = 0f;

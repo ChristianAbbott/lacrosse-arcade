@@ -25,7 +25,12 @@ namespace Crosse
         float shotRunUntil;
         const float RunOnSecs = 0.25f; // after the ball is gone, before a stick still held on the target steers him again
 
-        const float FullChargeSecs = 0.6f;  // right stick all the way back: this long to full power
+        const float FullChargeSecs = 0.36f; // right stick all the way back: this long to full power
+        const float QuickBelow = 0.3f;      // let go with less than this wound up and it is a quick stick
+        const float AimQuick = 0.1f, AimLight = 0.1f, AimFull = 0.18f; // s from letting go to the ball leaving: quick stick, lightest, full wind-up
+        const float WindSlow = 0.1f;        // share of his speed a full wind-up costs
+        const float QuickAsk = 0.6f;        // a quick stick asked for this long before the pass gets there goes the moment it does
+        float quickAskAt = -9f;
         const float TapSecs = 0.16f;  // let go within this and it was a tap
         float dashWantedUntil, tapFrom = -1f;
         internal bool lobStickRested; // he has let the left stick go since the lob was thrown to him: it is his again
@@ -57,7 +62,8 @@ namespace Crosse
             if (stance)
             {
                 Athlete bh = match.ball.holder;
-                bool defending = bh != null && bh.team != team;
+                bool theirPass = PassGoingBy(match.ball); // still defending while they move it: square up to the ball
+                bool defending = theirPass || bh != null && bh.team != team;
                 if (defending)
                 {
                     // defense: ASSISTED, not locked. The body turns toward the carrier at a limited rate, so a defender who is
@@ -67,7 +73,7 @@ namespace Crosse
                     stanceFace = cur;
                     if (tgt != null)
                     {
-                        Vector3 f = tgt.Pos - Pos;
+                        Vector3 f = (theirPass ? match.ball.transform.position : tgt.Pos) - Pos;
                         f.y = 0f;
                         if (f.sqrMagnitude > 0.01f)
                         {
@@ -126,6 +132,8 @@ namespace Crosse
             {
                 CancelShot(false);
                 Athlete carrier = match.ball.holder;
+                // flick (or tap) while the pass is still coming: he one-times it
+                if (PassComingToMe() && !modifier && (btnHeld || rs.y > 0.75f && prevRsY <= 0.75f && Time.time - lastNeutralAt < 0.3f && Mathf.Abs(rs.x) < 0.7f)) quickAskAt = Time.time;
                 if (carrier != null && carrier.team == team && Controls.CallPressed())
                 {
                     if (hasStick)
@@ -145,6 +153,7 @@ namespace Crosse
                 {
                     bool startBtn = btnHeld && !holdUsed && Controls.HoldTime() < 0.5f;
                     bool stickFree = !stickBusy && !stickLock;
+                    bool oneTime = receivedFrom != null && !btnHeld && pickupTime - quickAskAt < QuickAsk && Time.time - pickupTime < 0.1f;
                     if (stance)
                     {
                         // protecting the stick: no shooting until you let go
@@ -154,7 +163,7 @@ namespace Crosse
                     }
                     else if (padPull && stickFree || startBtn)
                     {
-                        ShootOutOfDodge();
+                        bool dodged = ShootOutOfDodge();
                         shotPhase = ShotPhase.Winding;
                         windByStick = !startBtn;
                         release = ShotRelease.Overhand;
@@ -163,14 +172,14 @@ namespace Crosse
                         charging = true;
                         charge = 0f;
                         shotTarget = new Vector2(0f, 0.5f);
-                        shotRun = m.magnitude < 0.15f ? Vector3.zero : dir; // the line he keeps while the left stick aims
+                        KeepRunning(m, dir, dodged); // the line he keeps while the left stick aims
                     }
-                    else if (stickFree && rs.y > 0.75f && prevRsY <= 0.75f && Time.time - lastNeutralAt < 0.3f && Mathf.Abs(rs.x) < 0.7f)
+                    else if (oneTime || stickFree && rs.y > 0.75f && prevRsY <= 0.75f && Time.time - lastNeutralAt < 0.3f && Mathf.Abs(rs.x) < 0.7f)
                     {
+                        quickAskAt = -9f;
                         shotBounce = false;
                         release = ShotRelease.Overhand;
-                        ShootOutOfDodge();
-                        shotRun = m.magnitude < 0.15f ? Vector3.zero : dir;
+                        KeepRunning(m, dir, ShootOutOfDodge());
                         BeginAim(0.15f, true, m); // a quick flick forward with no wind-up = quick stick
                     }
                 }
@@ -190,11 +199,11 @@ namespace Crosse
                         // it has to go before he lands
                         if (letGo || Time.time - jumpFrom >= JumpShootBy)
                         {
-                            BeginAim(charge, charge < 0.2f, m);
+                            BeginAim(charge, charge < QuickBelow, m);
                             aimEndAt = Mathf.Min(aimEndAt, jumpFrom + JumpRelease);
                         }
                     }
-                    else if (letGo) BeginAim(charge, charge < 0.2f, m);
+                    else if (letGo) BeginAim(charge, charge < QuickBelow, m);
                     else if (windByStick && Time.time - lastPullAt > 0.4f && rs.magnitude < 0.25f) CancelShot(false); // let it drop back to centre = abort
                 }
                 else // Aiming: a short window where the left stick places the shot anywhere in the goal
@@ -249,7 +258,7 @@ namespace Crosse
                 else
                 {
                     // let go quickly: a move, even if pressed a moment early. Straight out of a dodge it is the jump shot
-                    if (tapFrom >= 0f && HasBall && DodgeShotOpen) { shotRun = m.magnitude < 0.15f ? Vector3.zero : dir; DodgeJumpShot(); }
+                    if (tapFrom >= 0f && HasBall && DodgeShotOpen) { KeepRunning(m, dir, true); DodgeJumpShot(); }
                     else if (tapFrom >= 0f) dashWantedUntil = Time.time + MoveBuffer;
                     tapFrom = -1f;
                     sprintHeld = false;
@@ -303,12 +312,24 @@ namespace Crosse
             shotTarget = mouseShot ? want : Vector2.MoveTowards(shotTarget, want, 9f * dt);
         }
 
+        const float RunShotSecs = 0.6f, RunShotMost = 8.5f; // a shot off a dodge or a sprint keeps that speed this long, up to this (m/s)
+        float shotPace, shotPaceUntil;
+
+        /// <summary>A shot has started: his feet carry on. Straight out of a dodge he goes on the way the dodge took him.</summary>
+        void KeepRunning(Vector2 m, Vector3 dir, bool dodged)
+        {
+            Vector3 going = new Vector3(velocity.x, 0f, velocity.z);
+            shotRun = m.magnitude < 0.15f ? Vector3.zero : dodged && going.magnitude > 3f ? going.normalized : dir;
+            shotPace = Mathf.Min(going.magnitude, RunShotMost);
+            shotPaceUntil = Time.time + RunShotSecs;
+        }
+
         void BeginAim(float c, bool quick, Vector2 m)
         {
             shotPhase = ShotPhase.Aiming;
             shotQuick = quick;
             charge = c;
-            aimEndAt = Time.time + (quick ? 0.14f : Mathf.Lerp(0.2f, 0.4f, c));
+            aimEndAt = Time.time + (quick ? AimQuick : Mathf.Lerp(AimLight, AimFull, c));
             shotTarget = WantedAim(m);
         }
 
@@ -380,7 +401,7 @@ namespace Crosse
             // and loosens with range; a loaded shot holds its line from far out
             float err = quick ? 0.14f : Mathf.Lerp(0.22f, 0.06f, charge);
             if (Time.time < pressuredUntil) err += 0.15f;                   // a defender is in your face
-            err += 0.015f * new Vector3(velocity.x, 0f, velocity.z).magnitude; // shooting on the run
+            err += 0.01f * new Vector3(velocity.x, 0f, velocity.z).magnitude; // shooting on the run
             err += dist * (quick ? 0.022f : Mathf.Lerp(0.018f, 0.006f, charge)); // farther = harder, less so with more on it
             if (Mathf.Abs(shotTarget.x) > 0.85f || shotTarget.y > 0.85f || shotTarget.y < 0.1f) err += 0.10f; // picking a corner is risky
             err += ReleaseError(dist);
@@ -410,7 +431,7 @@ namespace Crosse
             if (dirH.sqrMagnitude < 0.01f) dirH = AttackDir;
             dirH.Normalize();
 
-            float speed = (quick ? 19f : Mathf.Lerp(15f, 33f, c)) * shotPowerMul * (release == ShotRelease.Sidearm ? 0.94f : 1f);
+            float speed = (quick ? 23f : Mathf.Lerp(15f, 33f, c)) * shotPowerMul * (release == ShotRelease.Sidearm ? 0.94f : 1f);
             float maxRange = quick ? 13f : Mathf.Lerp(10f, 44f, c);
             float th = tw.y;
             if (td > maxRange)

@@ -25,7 +25,7 @@ Menu **Lacrosse -> Practice Field - Open And Play** skips the menu.
 | Turn the camera | Right stick | Z / C, arrows |
 | Bump check | R1 or Triangle | F |
 | Poke / lift / slap left or right (on defense) | Hold L1, flick right stick up / down / left or right | Hold Shift, tap W A S D |
-| Sticks up (block high throws) / set a screen when your team has the ball | L1 | Shift |
+| Sticks up (block passes and high throws) / set a screen when your team has the ball | L1 | Shift |
 | Defensive stance (back-pedal, shuffle; works with L1 and checks) | L2 | Ctrl |
 | Dash | Cross | Space |
 | Switch stick hand | L3 / R3 | E |

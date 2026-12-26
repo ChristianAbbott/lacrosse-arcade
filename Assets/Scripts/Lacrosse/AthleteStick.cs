@@ -55,7 +55,7 @@ namespace Crosse
                 float w = Mathf.Clamp01(0.4f + 0.6f * charge);
                 c = Vector3.Lerp(cradleC, new Vector3(0.58f, 1.1f, 0.0f), w);
                 d = Vector3.Slerp(cradleD.normalized, new Vector3(0.78f, 0.08f, -0.62f).normalized, w);
-                rate = 14f;
+                rate = 24f;
             }
             else if (winding)
             {
@@ -63,7 +63,7 @@ namespace Crosse
                 float w = Mathf.Clamp01(0.3f + 0.7f * charge);
                 c = Vector3.Lerp(cradleC, new Vector3(0.46f, 1.68f, -0.08f), w);
                 d = Vector3.Slerp(cradleD.normalized, new Vector3(0.3f, 0.5f, -0.81f).normalized, w);
-                rate = 14f;
+                rate = 24f;
             }
             else if (pendingThrow)
             {

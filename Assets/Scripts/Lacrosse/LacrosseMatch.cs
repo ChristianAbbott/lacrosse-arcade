@@ -663,6 +663,7 @@ namespace Crosse
                 controlled.CancelShot(false);
             }
             controlled = a;
+            if (!a.isControlled) a.CancelShot(false); // a shot he had started on his own is not yours
             a.isControlled = true;
         }
 

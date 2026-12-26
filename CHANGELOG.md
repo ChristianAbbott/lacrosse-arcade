@@ -2,6 +2,18 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · Friends' playtest: faster shots, passes that get through, bots that shoot from anywhere
+- Shooting is quicker: a full wind-up takes 0.36 s (was 0.6) and the ball is away 0.1 to 0.18 s after you let go. A full shot from pull to release went from 1.03 to 0.58 s, a short pull from 0.45 to 0.30 s. There is still a wind-up to poke, lift or slap at.
+- Shooting no longer slows you: a shot on the run or straight out of a dodge keeps that speed (up to 8.5 m/s) for 0.6 s.
+- Quick stick: flick (or click) while the pass is still coming and he shoots it the moment he catches it. Quick sticks are harder (23 m/s) and the keeper is late to one straight off a pass across the cage.
+- Fixed: a quick shot on the run went about half a metre beside the spot you picked, because he ran on while the stick came through. It goes at the spot now.
+- The arching pass is as quick as a normal pass and bows 1.5 to 2.5 m over the straight line, enough to clear the sticks in between: a 20 m one takes 0.9 s (was 2.8).
+- A pass now goes by a defender whose stick is down. A raised stick in the lane catches or knocks down about two in three, a squared-up stance with the pass right in front of him about one in three. One try per pass, and bots need a moment to get the stick up.
+- Bots on both teams shoot from all over: in close, from inside the arch and for two, winding up from range, and they shoot passes out of the air in front of the cage.
+- Looks: without the ball a sprint is one-handed at once, on offense and defense. On offense any other run is two hands with the stick up beside the helmet, ready for a pass.
+- Online: everybody needs the new build (room version 3).
+- Tested in Unity with scripted plays and bot games. Not yet played by a person.
+
 ## 2026-12-25 · Goalie: hands on the stick, nothing passes through his body
 - Both gloves are closed round the shaft all the time, as on field players. In the old build a hand came up to 20 cm off it in a save; now it stays within about 2 cm. The low glove slides along the shaft to where that arm holds it best.
 - `GoalieBodyV1` (art) fits his body to the stick after the save pose: the chest leans to reach while his head stays up, helmet and chest keep clear of the stick, elbows bend round him, crossed arms pass over and under, and his knees bend so his feet stand on the grass instead of sinking into it.

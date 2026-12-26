@@ -19,7 +19,7 @@ namespace Crosse
     public sealed class NetGame : MonoBehaviour
     {
         /// <summary>Raise this whenever what is sent changes: different builds can't play together.</summary>
-        const int Version = 2;
+        const int Version = 3;
         public const int Port = 7777;
         public const string NamePref = "LacrosseOnlineName", AddressPref = "LacrosseOnlineAddress";
         public const int NameLength = 12;

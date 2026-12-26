@@ -37,10 +37,17 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 ## Shooting
 | What | File | Search for | Now |
 |---|---|---|---|
-| Shot speed (quick stick, weakest to full wind-up) | `AthleteControl.cs` | `float speed = (quick ?` | 19, 15 to 31 |
+| Shot speed (quick stick, weakest to full wind-up) | `AthleteControl.cs` | `float speed = (quick ?` | 23, 15 to 33 |
 | How far a shot carries | `AthleteControl.cs` | `maxRange = quick ?` | 13 m, 10 to 44 m |
-| Time to aim after releasing (quick, charged) | `AthleteControl.cs` | `aimEndAt =` | 0.14 s, 0.2 to 0.4 s |
-| Time to fill the wind-up | `AthleteControl.cs` | `FullChargeSecs =` | 0.6 s |
+| Time to aim after releasing (quick, charged) | `AthleteControl.cs` | `AimQuick =`, `AimLight =`, `AimFull =` | 0.1 s, 0.1 to 0.18 s |
+| Time to fill the wind-up | `AthleteControl.cs` | `FullChargeSecs =` | 0.36 s |
+| How long before the catch a flick still counts as a quick stick | `AthleteControl.cs` | `QuickAsk =` | 0.6 s |
+| Speed a wind-up costs | `AthleteControl.cs` | `WindSlow =` | 10% at full |
+| How long a shot on the run or off a dodge keeps that speed, and the most it keeps | `AthleteControl.cs` | `RunShotSecs =`, `RunShotMost =` | 0.6 s, 8.5 m/s |
+| How late the keeper is to a quick stick off a pass across the cage | `AthleteActions.cs` | `CrossLate =` | up to 0.24 s |
+| Where bots look to shoot from: in close, inside the arch (the rest is for two) | `AthleteAi.cs` | `InsideShare =`, `MidShare =` | 30%, 40% |
+| How readily a bot takes an open look: in close, inside the arch, for two | `AthleteAi.cs` | `LikeClose =` | 0.7, 0.45, 0.4 |
+| Chance a bot shoots a pass out of the air, and from how far | `AthleteAi.cs` | `OneTimer =`, `OneTimerFrom =` | 65%, 8.5 m |
 | Aim target size (quick stick; no charge to full charge; per metre of range) | `AthleteControl.cs` | `float err = quick ?` | 0.14; 0.22 to 0.06; 0.022 quick, 0.018 to 0.006 |
 | How long the ball takes to flow out of the stick | `Ball.cs` | `FlowSecs =` | 0.12 s |
 | Extra miss distance (pressure, running, corners) | `AthleteControl.cs` | `err += 0.15f` | added to the aim target size above |
@@ -96,7 +103,10 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | R1 is a body check: how close, and from what speed | `AthleteHits.cs` | `BodyReach =` | 1.5 m, 6.5 m/s |
 | How long the crease line does not hold a man who was hit | `AthleteCrease.cs` | `CreaseOpenSecs =` | 0.55 s |
 | Shoving the carrier near a goal: how far out, how close, share of the drive, slowest and fastest | `AthleteCrease.cs` | `PushZone =`, `LeanReach =`, `PushShare =`, `PushLeast =` | 6.5 m, 1.45 m, 0.6, 1.8 and 3.5 m/s |
-| Lob: how high it climbs (short, long), how near you must aim | `AthleteActions.cs` | `LobRiseShort =`, `LobCone =` | 3.2 and 5 m, 0.5 (60 degrees) |
+| Arching pass: how far it bows above a straight line (short, long), how near you must aim | `AthleteActions.cs` | `LobRiseShort =`, `LobCone =` | 1.5 and 2.5 m, 0.5 (60 degrees) |
+| Arching pass: speed along the ground | `AthleteActions.cs` | `LobPace =` | 24 m/s |
+| How near a pass must come to a raised stick, and to a man in his stance | `AthleteAi.cs` | `UpReach =`, `ReadyReach =` | 1.4, 1.15 m |
+| Chance he then catches it, or knocks it down: stick up, in his stance | `AthleteAi.cs` | `UpPick =`, `ReadyPick =` | 35% and 35%, 12% and 20% |
 | Slashing: chance from behind, how near the stick must come to his body | `AthleteAi.cs` | `SlashChance =`, `TouchBody =` | 0.15, 0.65 m |
 | Leaning a carrier into the crease: how close, how hard, how long he holds, how fast he goes in | `AthleteCrease.cs` | `LeanReach =`, `LeanAfter =` | 1.35 m, 1.5 m/s, 0.3 s, 2.6 m/s |
 | How far a knocked-out stick lands (stick check, big hit) | `AthleteActions.cs` | `DropStick(away, Random.Range` | 2.4 to 3.4, 4.2 to 6 m |
@@ -152,6 +162,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | What | File | Search for | Now |
 |---|---|---|---|
 | Stick speed back to the guard, and to a shot | `AthleteGoalie.cs` | `StickReach =` | 4, 13 m/s |
+| How softly the keeper follows the ball: normally, and while the other team swings it | `AthleteGoalie.cs` | `StandEase =`, `SlideEase =` | 0.16, 0.32 s |
 | How softly the stick starts and stops | `AthleteGoalie.cs` | `ReachIn =` | 0.05, 0.02 s |
 | How softly he follows the ball around the goal | `AthleteGoalie.cs` | `StandEase =` | 0.16 s |
 | Where the goalie's hands go for a high and a low save | `AthleteGoalie.cs` | `Vector3 hold =` | 1.3, 1.05 m up |
