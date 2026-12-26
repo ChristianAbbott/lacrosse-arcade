@@ -448,20 +448,28 @@ namespace Crosse
                 // on the shooter until it leaves his stick, then with the ball
                 Vector3 ball = Where(BallPart, time);
                 Vector3 man = s >= 0 ? Where(s, time) + Vector3.up * 1.2f : ball;
-                l = Vector3.Lerp(man, ball, s < 0 ? 1f : Mathf.SmoothStep(0.25f, 1f, (time - keyA) / 0.25f));
-                e = l - along * 3f + side * 5f;
-                e.y = 2.1f;
+                // in the build-up the ball may be on a teammate's stick: keep both in view, standing back as they spread
+                float apart = s >= 0 ? Flat(ball - man) * (1f - Mathf.Clamp01((time - keyA) / 0.25f)) : 0f;
+                Vector3 before = Vector3.Lerp(man, (man + ball) * 0.5f, Mathf.InverseLerp(1.5f, 4f, apart));
+                l = Vector3.Lerp(before, ball, s < 0 ? 1f : Mathf.SmoothStep(0.25f, 1f, (time - keyA) / 0.25f));
+                float back = 1f + Mathf.Max(0f, apart - 2f) * 0.13f;
+                e = l + (side * 5f - along * 3f) * back;
+                e.y = 2.1f * Mathf.Sqrt(back);
             }
             else
             {
-                l = (Where(s, time) + Where(o, time)) * 0.5f + Vector3.up * 1.1f;
+                Vector3 one = Where(s, time), two = Where(o, time);
+                l = (one + two) * 0.5f + Vector3.up * 1.1f;
                 float turn = Mathf.Lerp(-14f, 14f, Mathf.InverseLerp(from, to, time)); // drifts round them
-                e = l + Quaternion.AngleAxis(turn, Vector3.up) * side * 5.2f;
-                e.y = 1.9f;
+                float back = 1f + Mathf.Max(0f, Flat(two - one) - 2f) * 0.16f; // they start apart: stand back until they close
+                e = l + Quaternion.AngleAxis(turn, Vector3.up) * side * (5.2f * back);
+                e.y = 1.9f * Mathf.Sqrt(back);
             }
             e.x = Mathf.Clamp(e.x, -LacrosseMatch.HalfWid - 3f, LacrosseMatch.HalfWid + 3f);
             e.z = Mathf.Clamp(e.z, -LacrosseMatch.HalfLen - 2f, LacrosseMatch.HalfLen + 2f);
         }
+
+        static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
 
         void Draw()
         {
