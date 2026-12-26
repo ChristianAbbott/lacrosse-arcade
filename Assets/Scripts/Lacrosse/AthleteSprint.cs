@@ -16,7 +16,8 @@ namespace Crosse
         const float RefillPause = 0.6f;       // breather before it starts to come back
         const float TiredSecs = 3f, TiredSpeed = 0.6f;
         const float SprintAgainAt = 0.3f;     // after being gassed he needs this much back before he can sprint
-        const float MissCost = 0.12f;         // share of the tank a missed stick check uses
+        const float CheckCost = 0.25f;        // share of the tank every stick check uses, hit or miss: four and he is spent
+        const float CheckPause = 1.2f;        // no refill for this long after a check (swings come 1 s apart at most)
 
         const float DigEvery = 20f;           // how often a team's bot sells out on the carrier
         float digUntil, digAt = -100f;
@@ -64,7 +65,7 @@ namespace Crosse
             {
                 sprintBuild = Mathf.Min(1f, Mathf.Max(0.001f, sprintBuild + dt / SprintBuildSecs));
                 stamina = Mathf.Max(0f, stamina - dt / SprintLasts);
-                refillAt = Time.time + RefillPause;
+                refillAt = Mathf.Max(refillAt, Time.time + RefillPause);
                 if (stamina <= 0f)
                 {
                     winded = true;
@@ -82,11 +83,13 @@ namespace Crosse
             }
         }
 
-        /// <summary>A stick check that found nothing costs a bit of the tank, so swinging all the time leaves no legs.</summary>
-        void MissedCheck()
+        bool CanPayForCheck { get { return stamina > CheckCost - 0.001f; } }
+
+        /// <summary>Every stick check comes out of the tank, so swinging all the time leaves no legs and then no checks.</summary>
+        void PayForCheck()
         {
-            stamina = Mathf.Max(0f, stamina - MissCost);
-            refillAt = Time.time + RefillPause;
+            stamina = Mathf.Max(0f, stamina - CheckCost);
+            refillAt = Time.time + CheckPause;
             if (stamina <= 0f) winded = true; // no sprint until some of it is back
         }
 

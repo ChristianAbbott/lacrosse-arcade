@@ -65,7 +65,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 |---|---|---|---|
 | Stick check strength (normal, from stance) | `AthleteAi.cs` | `stance ? 0.52f : 0.40f` | 0.40, 0.52 (the hit angle, your build and bot skill also change the odds) |
 | Time between stick checks | `AthleteAi.cs` | `checkReadyAt = Time.time +` | 1 s |
-| Sprint tank a missed check costs | `AthleteSprint.cs` | `MissCost =` | 0.12 |
+| Sprint tank every stick check costs, and the wait before it refills | `AthleteSprint.cs` | `CheckCost =`, `CheckPause =` | 0.25, 1.2 s |
 | Double team: how close, and what it adds to a check | `AthleteCrowd.cs` | `DoubleReach =`, `DoubleStripBonus =` | 2.4 m, +0.2 |
 | Double team: losing it without a check (how close, chance a second driving in, standing) | `AthleteCrowd.cs` | `SqueezeReach =`, `SqueezeInto =` | 2 m, 0.7, 0.2 (L2 halves) |
 | How far out bot defenders meet the carrier in an even game, and how far the situation moves it | `TeamDefense.cs` | `PickUpAt =`, `PickUpSwing =` | 12 m, 7 m |
@@ -130,8 +130,9 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 ## Ground balls
 | What | File | Search for | Now |
 |---|---|---|---|
-| How close the stick head must come to the ball to take it | `AthleteScoop.cs` | `HeadReach =` | 0.24 m |
-| Slower than this he sets his feet (stationary scoop) | `AthleteScoop.cs` | `SetBelow =` | 2.5 m/s |
+| How close the stick head must come to the ball to take it | `AthleteScoop.cs` | `HeadReach =` | 0.3 m |
+| How far back from the middle of the head a ball under the stick still counts | `AthleteScoop.cs` | `Rake =` | 0.65 m |
+| Slower than this he sets his feet (stationary scoop) | `AthleteScoop.cs` | `SetBelow =` | 3.5 m/s |
 | Speed he keeps while he scoops | `AthleteScoop.cs` | `ScoopPace =` | 0.85 |
 | Help lining up: drift to the side on the run, step when set | `AthleteScoop.cs` | `SideStep =`, `StepSpeed =` | 1.4 and 2.2 m/s |
 | How much the back rounds in a scoop, and how far the hips tip (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `BackCurl =`, `HipTip =` | 100 and 22 degrees |

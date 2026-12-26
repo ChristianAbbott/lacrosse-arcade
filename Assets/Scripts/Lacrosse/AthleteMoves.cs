@@ -242,7 +242,6 @@ namespace Crosse
         void MissedTheDrag()
         {
             checkResolved = true;
-            MissedCheck();
             beatenUntil = Mathf.Max(beatenUntil, Time.time + 0.9f);
         }
 

@@ -157,12 +157,14 @@ namespace Crosse
                         charging = true;
                         charge = 0f;
                         shotTarget = new Vector2(0f, 0.5f);
+                        shotRun = m.magnitude < 0.15f ? Vector3.zero : dir; // the line he keeps while the left stick aims
                     }
                     else if (stickFree && rs.y > 0.75f && prevRsY <= 0.75f && Time.time - lastNeutralAt < 0.3f && Mathf.Abs(rs.x) < 0.7f)
                     {
                         shotBounce = false;
                         release = ShotRelease.Overhand;
                         ShootOutOfDodge();
+                        shotRun = m.magnitude < 0.15f ? Vector3.zero : dir;
                         BeginAim(0.15f, true, m); // a quick flick forward with no wind-up = quick stick
                     }
                 }
@@ -212,12 +214,12 @@ namespace Crosse
             }
             prevRsY = rs.y;
 
-            // Shooting never stops his feet. While the left stick places the shot he runs on the way he was going; letting the
-            // stick go stops him, for a planted shot, and from a standstill he stays planted.
-            if (shotPhase == ShotPhase.Aiming && !mouseShot) // with the mouse aiming, the keys stay his feet
+            // Shooting never stops his feet. From the moment he winds up, the left stick only places the shot: he runs on the way
+            // he was going. Letting the stick go stops him, for a planted shot, and from a standstill he stays planted.
+            if (shotPhase != ShotPhase.None && !mouseShot) // with the mouse aiming, the keys stay his feet
             {
-                if (m.magnitude < 0.15f) shotRun = Vector3.zero;
-                dir = shotRun;
+                if (m.magnitude < 0.15f && shotPhase == ShotPhase.Aiming) shotRun = Vector3.zero;
+                dir = m.magnitude < 0.15f ? Vector3.zero : shotRun; // in the wind-up, pushing again picks the run back up
                 shotRunStick = m;
                 shotRunUntil = Time.time + RunOnSecs;
             }
@@ -236,7 +238,7 @@ namespace Crosse
                 else
                 {
                     // let go quickly: a move, even if pressed a moment early. Straight out of a dodge it is the jump shot
-                    if (tapFrom >= 0f && HasBall && DodgeShotOpen) DodgeJumpShot();
+                    if (tapFrom >= 0f && HasBall && DodgeShotOpen) { shotRun = m.magnitude < 0.15f ? Vector3.zero : dir; DodgeJumpShot(); }
                     else if (tapFrom >= 0f) dashWantedUntil = Time.time + MoveBuffer;
                     tapFrom = -1f;
                     sprintHeld = false;
@@ -295,8 +297,6 @@ namespace Crosse
             shotPhase = ShotPhase.Aiming;
             shotQuick = quick;
             charge = c;
-            shotRun = ToWorld(m);
-            if (m.magnitude < 0.15f) shotRun = Vector3.zero;
             aimEndAt = Time.time + (quick ? 0.14f : Mathf.Lerp(0.2f, 0.4f, c));
             shotTarget = WantedAim(m);
         }

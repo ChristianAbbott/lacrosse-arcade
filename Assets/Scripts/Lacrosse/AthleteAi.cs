@@ -131,6 +131,12 @@ namespace Crosse
         public bool TryStickCheck(Vector3 dir, bool bait = false, DefenderV1.Move? kind = null)
         {
             if (Time.time < checkReadyAt || Stunned || !hasStick || HasBall) return false;
+            if (!CanPayForCheck)
+            {
+                if (isControlled) match.Tell(this, "TOO TIRED TO CHECK", 0.8f);
+                return false;
+            }
+            PayForCheck();
             dir.y = 0f;
             if (dir.sqrMagnitude < 0.01f) dir = facing;
             dir.Normalize();
@@ -142,7 +148,6 @@ namespace Crosse
             checkResolved = bait; // a bait swing plays out but can never connect (the defender bit on a fake)
             checkHit = false;
             slashRolled = slashComing = false;
-            if (bait) MissedCheck(); // he bit on a fake: that is a miss
             DefenderV1.Move move = kind ?? FittingCheck();
             checkDrives = !bait && move == DefenderV1.Move.Bump && Vector3.Dot(velocity, dir) >= BodyFrom;
             if (poser != null) poser.Check(move);
@@ -172,7 +177,7 @@ namespace Crosse
             if (checkResolved) return;
             float t = Time.time - checkStartAt;
             if (t < 0.12f) { facing = checkDir; return; }
-            if (t > 0.28f) { checkResolved = true; MissedCheck(); return; }
+            if (t > 0.28f) { checkResolved = true; return; }
             if (!hasStick || Stunned) { checkResolved = true; return; }
 
             Athlete h = match.ball.holder;

@@ -18,6 +18,11 @@ Newest first. Add a line for every change that affects play, code structure or a
 - After a low catch he keeps the ball down for a moment, and he brings the stick back in front of his mask, not through it.
 - Tested in Unity with 924 shots from 8 to 9 m at 24 and 29 m/s, aimed all over the goal. Saves at the wide off side with a left-handed keeper: low 11% to 33%, hip high 14% to 42%. The whole grid: 55% to 72%. Not yet played in a match.
 
+## 2026-12-25 · Playtest fixes: aiming on the run, check stamina, ground balls
+- Once you wind up a shot the left stick only aims. You keep running your line; let go of the stick to plant.
+- Every stick check now uses a quarter of the sprint bar, hit or miss, and you can't check with less than that.
+- Ground balls: running into a loose ball no longer kicks it ahead of you, you can scoop one that is still moving or right beside you, and the scoop predicts bounces. The stick still has to be over the ball.
+
 ## 2026-12-25 · Keyboard and mouse, jump shot button, online replays
 - Keyboard and mouse: your player now faces the way he runs instead of the mouse pointer, and the move keys swing smoothly between directions.
 - Mouse shooting: point at the cage, hold left click and let go. The shot goes where the pointer is (just inside the pipes at most) and W A S D keeps moving you.
