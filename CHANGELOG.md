@@ -14,6 +14,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Replays last 5 s: they reach back far enough to show how the goal or penalty came about.
 - Fixed: winding up while backing away, pushing the stick the other way now turns him round instead of keeping him going backwards.
 - Calling for the ball: L1 with the pass button, or a light squeeze of R2, asks for the arc pass. An arc call is answered even with a defender in the lane.
+- The wide cyan disc under a player setting a screen (L1 while a teammate has the ball) is now a thin white ring.
 - Each person's player has a small ring in his own colour underneath (cyan solo, a colour each online). Whoever has the ball has a wider yellow ring.
 - The ball's trail and the sprint wind are shorter and plainer, like speed lines. The two curls round the ball are gone.
 - Dead balls: the other team, you included, cannot come within 4.6 m (5 yards) of the ball until it is picked up.

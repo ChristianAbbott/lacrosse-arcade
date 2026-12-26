@@ -226,9 +226,7 @@ namespace Crosse
             pk.localPosition = new Vector3(0.5f, 1.43f, 1.01f);
             a.pocket = pk;
 
-            var disc = Mats.Prim(PrimitiveType.Cylinder, root.transform, "ScreenDisc", new Vector3(0f, 0.04f, 0f), new Vector3(2.2f, 0.01f, 2.2f), new Color(0.3f, 0.9f, 1f), false);
-            disc.SetActive(false);
-            a.screenDisc = disc;
+            a.screenDisc = PlayerRings.ScreenRing(root.transform);
             a.tumble = Tumble.Attach(a);
             StickSwoosh.Attach(a);
             if (!goalie) SprintWind.Attach(a);

@@ -7,7 +7,7 @@ namespace Crosse
     public sealed class PlayerRings : MonoBehaviour
     {
         // ---- tuning (see TUNING.md)
-        const float YourSize = 1.15f, CarrierSize = 1.75f; // metres across
+        const float YourSize = 1.15f, CarrierSize = 1.75f, ScreenSize = 1.45f; // metres across
         const float GroundY = 0.05f;
         static readonly Color CarrierColor = new Color(1f, 0.9f, 0.1f, 0.95f);
         // one per player on the field online, by team and number; yellow is kept for the ball
@@ -63,6 +63,23 @@ namespace Crosse
             if (!on) return;
             Vector3 p = a.Pos;
             r.transform.position = new Vector3(p.x, GroundY, p.z);
+        }
+
+        /// <summary>The mark under a player who is setting a screen: a thin white ring, switched on and off by him.</summary>
+        public static GameObject ScreenRing(Transform parent)
+        {
+            var go = new GameObject("ScreenRing");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localScale = Vector3.one * ScreenSize;
+            var r = go.AddComponent<SpriteRenderer>();
+            r.sprite = MakeRing();
+            r.color = new Color(1f, 1f, 1f, 0.7f);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            go.SetActive(false);
+            return go;
         }
 
         SpriteRenderer Make(string name, float size)
