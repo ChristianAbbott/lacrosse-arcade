@@ -11,6 +11,9 @@ Newest first. Add a line for every change that affects play, code structure or a
 - The aim goes past the frame: about 0.4 m outside each post and 0.5 m over the bar, so a shot can miss.
 - The harder the wind-up, the more the aim ring shakes (up to about 0.22 m); the ball goes where the ring is when it leaves.
 
+## 2026-12-25 · Hip-to-back curvature refinement
+- Refined the visual back curve after Christian’s gameplay recording: the lower back follows hip flexion and the upper back rounds more distinctly, rather than the two intermediate joints bowing equally. All existing motion, equipment attachment and gameplay remain intact. Offline art compilation and curve checks passed; Unity visual review pending.
+
 ## 2026-12-25 · Ground ball scoops (Ground Ball Scoop V4)
 - Field players now scoop ground balls with ChatGPT's approved V4 animations: running and stationary (set, slow or a dead ball). An opponent on him changes nothing: V4 also has a contested clip, but it is not used, by Christian's say. He scoops with the hand he has on top right now, R3 changes included, and a lefty is the exact mirror. A scoop never switches hands; an R3 press during one counts right after it. Both hands stay on the shaft, and he comes up into the cradle of that hand.
 - No more magnet: the ball stays on the grass until the stick head touches it, then rolls from the lip into the pocket. A ball that is gone when he gets there means an empty stick. It used to jump to any player within 1.4 m.
