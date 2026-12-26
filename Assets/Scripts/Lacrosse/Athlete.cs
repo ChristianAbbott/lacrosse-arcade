@@ -87,7 +87,6 @@ namespace Crosse
         bool dashIsDodge;
         bool dashHit;
         Vector3 laneDir = Vector3.forward;
-        bool aimActive;
         Vector3 heading = Vector3.forward; // the way the body is pointing/running; it turns at a limited rate
 
         public bool isControlled;
@@ -667,7 +666,7 @@ namespace Crosse
         {
             if (facing.sqrMagnitude < 0.001f) facing = AttackDir;
             float runSpeed = new Vector3(velocity.x, 0f, velocity.z).magnitude;
-            bool aimBody = stance || isGoalie || charging || Swinging || runSpeed < 1.2f || Stunned || (isControlled && aimActive && HasBall);
+            bool aimBody = stance || isGoalie || charging || Swinging || runSpeed < 1.2f || Stunned;
             Vector3 look = aimBody ? facing : heading;
             if (ShotFacing(out Vector3 cage)) look = cage;
             if (ScoopFacing(out Vector3 ground)) look = ground;

@@ -145,7 +145,7 @@ namespace Crosse
         static readonly string[] PadControls = {
             "Move / aim passes: left stick",
             "Shoot: right stick back, then forward. Left stick places the shot",
-            "Shot types: pull back to the stick side = sidearm, Cross in the wind-up = jump shot, L1 in the wind-up = bounce",
+            "Shot types: pull back to the stick side = sidearm, R1 (or Cross) in the wind-up = jump shot, L1 in the wind-up = bounce",
             "Stick moves: hold L1, right stick forward = face, side = split, back corner = roll, back = toe drag, R3 = between the legs",
             "Pass: R2 or Square (hold L1 to lob)        Switch player (no ball): Circle        Call for the ball: Square or R2",
             "L2: protect the stick with the ball, shuffle / stance without it        Sticks up / screen: L1",
@@ -155,15 +155,15 @@ namespace Crosse
             "Turn camera: right stick left / right        Pause: Options or Share" };
         static readonly string[] KeyControls = {
             "Move: W A S D        Aim passes: mouse",
-            "Shoot: hold left click and release (tap for a quick stick)",
-            "Shot types: Z in the wind-up = sidearm, Space in the wind-up = jump shot, V in the wind-up = bounce",
-            "Stick moves: hold V, Up = face, Left / Right = split, Down + side = roll, Down = toe drag, E = between the legs",
-            "Pass: right click (hold V to lob)        Switch player: Q or Tab        Call for the ball: X or right click",
-            "Ctrl or C: protect the stick with the ball, shuffle / stance without it        Sticks up / screen: V",
-            "Checks: F = bump. Hold V, Up = poke, Down = lift, Left / Right = slap",
+            "Shoot: point at the cage, hold left click and let go (tap for a quick stick)",
+            "Shot types: Z in the wind-up = sidearm, Space in the wind-up = jump shot, Shift in the wind-up = bounce",
+            "Stick moves: hold Shift and tap: W = face, A / D = split, S + A / D = roll, S = toe drag, E = between the legs",
+            "Pass: right click (hold Shift to lob)        Switch player: Q or Tab        Call for the ball: X or right click",
+            "Ctrl: protect the stick with the ball, shuffle / stance without it        Sticks up / screen: Shift",
+            "Checks: F = bump. Hold Shift and tap: W = poke, S = lift, A / D = slap",
             "Dash: Space (with the ball: push sideways = split dodge, back = roll dodge)",
-            "Face-off: after the whistle, Space to stop the marker (mash if close), W A S D to aim        Fake: G        Switch hands: E",
-            "Turn camera: Left / Right arrows        Pause: Esc or P" };
+            "Face-off: after the whistle, Space to stop the marker (mash if close), W A S D to aim        Fake: F        Switch hands: E",
+            "Turn camera: Z / C        Pause: Esc or P" };
 
         public static string[] ControlLines { get { return Gamepad.current != null ? PadControls : KeyControls; } }
     }

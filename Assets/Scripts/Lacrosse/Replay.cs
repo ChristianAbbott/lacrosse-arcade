@@ -34,7 +34,7 @@ namespace Crosse
         }
 
         /// <summary>Replays are on and this is a game a person is playing.</summary>
-        public bool Wanted { get { return GameSettings.Replays && !LacrosseMatch.Practice && !LacrosseMatch.Sim && !LacrosseMatch.Online; } } // it stops the clock, and online that is everybody's
+        public bool Wanted { get { return GameSettings.Replays && !LacrosseMatch.Practice && !LacrosseMatch.Sim; } }
         public bool Showing { get; private set; }
         int endedFrame = -1;
         /// <summary>Showing, or it ended this very frame (so the button that skipped it does nothing in play).</summary>
@@ -210,6 +210,12 @@ namespace Crosse
         void LateUpdate()
         {
             if (Showing) { Capture(Live, true); over = true; Draw(); return; }
+            if (!LacrosseMatch.Puppet) Record(); // a guest's poses arrive later in the frame: NetMatch records them then
+        }
+
+        /// <summary>Remember how everybody looks now.</summary>
+        internal void Record()
+        {
             if (!Wanted || match.Loading || match.Paused || Time.timeScale <= 0f) return;
             if (match.ball.throwId != throwId) { throwId = match.ball.throwId; throwAt = Time.time; }
             if (Stale()) Build();
@@ -265,6 +271,42 @@ namespace Crosse
             to = keyA + FoulTail;
         }
 
+        // ---- online: each computer remembers what it showed; the host says what to show again, in seconds before now
+
+        /// <summary>Host, straight after Play: what is being shown.</summary>
+        internal void Write(Unity.Netcode.FastBufferWriter w)
+        {
+            w.WriteValueSafe(goal);
+            w.WriteValueSafe((sbyte)match.athletes.IndexOf(star));
+            w.WriteValueSafe((sbyte)match.athletes.IndexOf(other));
+            w.WriteValueSafe(title);
+            Wire.Half(w, Time.time - keyA);
+            Wire.Half(w, Time.time - keyB);
+            Wire.Half(w, Time.time - from);
+            Wire.Half(w, Time.time - to);
+        }
+
+        /// <summary>Guest: read the same. The action it returns plays it, when the screen has got that far.</summary>
+        internal System.Action Read(Unity.Netcode.FastBufferReader r)
+        {
+            r.ReadValueSafe(out bool isGoal);
+            r.ReadValueSafe(out sbyte s);
+            r.ReadValueSafe(out sbyte o);
+            r.ReadValueSafe(out string text);
+            float a = Wire.Half(r), b = Wire.Half(r), c = Wire.Half(r), d = Wire.Half(r);
+            return () =>
+            {
+                if (Showing) Stop();
+                goal = isGoal;
+                star = s >= 0 && s < match.athletes.Count ? match.athletes[s] : null;
+                other = o >= 0 && o < match.athletes.Count ? match.athletes[o] : null;
+                if (!goal && (star == null || other == null)) return;
+                title = text;
+                keyA = Time.time - a; keyB = Time.time - b; from = Time.time - c; to = Time.time - d;
+                Play();
+            };
+        }
+
         /// <summary>Show what was marked. False = there is nothing to show.</summary>
         public bool Play()
         {
@@ -306,7 +348,8 @@ namespace Crosse
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             shownFor += dt;
             Step(ref playhead, ref speed, dt * pace);
-            if (playhead < to && !(shownFor > SkipAfter && SkipPressed())) return true;
+            // online the game waits for the host, so only the host can cut it short (for everybody)
+            if (playhead < to && !(!LacrosseMatch.Puppet && shownFor > SkipAfter && SkipPressed())) return true;
             Stop();
             return false;
         }
@@ -475,7 +518,7 @@ namespace Crosse
             LacrosseMatch.Shadowed(new Rect(0f, 0f, w, bar), "REPLAY", mid, new Color(1f, 0.85f, 0.2f));
             LacrosseMatch.Shadowed(new Rect(0f, h - bar, w, bar * 0.6f), title, small, Color.white);
             string key = Gamepad.current == null ? "Space" : Controls.IsPlayStation() ? "Cross" : "A";
-            LacrosseMatch.Shadowed(new Rect(0f, h - bar * 0.5f, w, bar * 0.45f), key + ": skip", small, new Color(1f, 1f, 1f, 0.65f));
+            LacrosseMatch.Shadowed(new Rect(0f, h - bar * 0.5f, w, bar * 0.45f), LacrosseMatch.Puppet ? "The host can skip" : key + ": skip", small, new Color(1f, 1f, 1f, 0.65f));
 
             float left = (to - playhead) / (Mathf.Max(0.05f, speed) * pace);
             float dark = Mathf.Max(1f - shownFor / FadeSecs, 1f - left / FadeSecs);

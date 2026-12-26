@@ -122,10 +122,14 @@ namespace Crosse
 
         internal GameMenu Menu { get { return menu; } }
 
+        internal Replay Replayer { get { return replay; } }
+        bool hostReplaying; // guest: what the host last said
+
         internal void WriteState(Unity.Netcode.FastBufferWriter w, Athlete own)
         {
             w.WriteValueSafe((byte)phase);
             w.WriteValueSafe(overtime);
+            w.WriteValueSafe(Replaying);
             Wire.Half(w, timeLeft);
             w.WriteValueSafe((byte)Mathf.Clamp(score[0], 0, 255));
             w.WriteValueSafe((byte)Mathf.Clamp(score[1], 0, 255));
@@ -156,6 +160,9 @@ namespace Crosse
             r.ReadValueSafe(out byte p);
             phase = (Phase)p;
             r.ReadValueSafe(out overtime);
+            r.ReadValueSafe(out bool showing);
+            if (!showing && hostReplaying) replay.Stop(); // the host skipped it, or his is over
+            hostReplaying = showing;
             timeLeft = Wire.Half(r);
             r.ReadValueSafe(out byte home); r.ReadValueSafe(out byte away);
             score[0] = home; score[1] = away;

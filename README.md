@@ -15,16 +15,18 @@ Menu **Lacrosse -> Practice Field - Open And Play** skips the menu.
 |---|---|---|
 | Move / aim passes | Left stick | WASD / mouse cursor |
 | Wind up and shoot | Right stick back, then forward (quick flick = quick stick) | Hold left click, release (tap = quick) |
-| Place the shot in the goal | Left stick during the short aim window | WASD |
-| Bounce shot | Hold L1 when releasing | Hold V |
+| Place the shot in the goal | Left stick during the short aim window | Mouse pointer over the cage |
+| Bounce shot | Hold L1 when releasing | Hold Shift |
 | Pass (with the ball) | R2 or Square | Right click |
 | Call for the ball (teammate has it) | Square or R2 | X, right click |
 | Switch player (without the ball) | Circle | Q, Tab |
-| Fake a shot | Circle | G |
+| Fake a shot | Circle | F, G |
+| Jump shot (in a wind-up) | R1, Triangle or Cross | Space |
+| Turn the camera | Right stick | Z / C, arrows |
 | Bump check | R1 or Triangle | F |
-| Poke / lift / slap left or right (on defense) | Hold L1, flick right stick up / down / left or right | Hold V + arrow keys |
-| Sticks up (block high throws) / set a screen when your team has the ball | L1 | V |
-| Defensive stance (back-pedal, shuffle; works with L1 and checks) | L2 | Ctrl / C |
+| Poke / lift / slap left or right (on defense) | Hold L1, flick right stick up / down / left or right | Hold Shift, tap W A S D |
+| Sticks up (block high throws) / set a screen when your team has the ball | L1 | Shift |
+| Defensive stance (back-pedal, shuffle; works with L1 and checks) | L2 | Ctrl |
 | Dash | Cross | Space |
 | Switch stick hand | L3 / R3 | E |
 | Reset (practice) / back to menu | Options / Share | R / Esc |

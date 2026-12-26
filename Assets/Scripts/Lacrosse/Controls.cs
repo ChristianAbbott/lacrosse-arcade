@@ -11,13 +11,14 @@ namespace Crosse
     ///                         R2 light = lob where you aim, half = normal pass, all the way = zip to the man
     ///   L2 / Ctrl           : defensive stance (two hands, back-pedal and shuffle)
     ///   R1 / Triangle / F   : stick check
-    ///   L1 / V / RMB        : sticks up (block high throws)
-    ///   L1 + right stick    : on defense, a check: up poke, down lift, sideways slap (V + arrow keys): see AthleteDefense.cs
-    ///   L1 + right stick    : with the ball, stick moves (V + arrow keys): see AthleteMoves.cs
+    ///   L1 / Shift / RMB    : sticks up (block high throws)
+    ///   L1 + right stick    : on defense, a check: up poke, down lift, sideways slap (Shift + tap W/A/D/S): see AthleteDefense.cs
+    ///   L1 + right stick    : with the ball, stick moves (Shift + tap W/A/S/D): see AthleteMoves.cs
     ///   L2 with the ball    : protect the stick
-    ///   Cross in a wind-up  : jump shot
+    ///   R1 / Triangle       : in a wind-up, jump shot (Cross / Space do it too)
     ///   Cross / Space       : dash
-    ///   Circle              : switch player (without the ball); during a shot: cancel = fake (G)
+    ///   Circle              : switch player (without the ball); during a shot: cancel = fake (F, G)
+    ///   Right stick / Z, C  : turn the camera
     ///   Q / Tab             : switch player
     ///   L3, R3 / E          : switch stick hand
     ///   Mouse + keyboard    : hold left click to wind up, release to shoot (tap = quick stick)
@@ -74,10 +75,51 @@ namespace Crosse
                 if (k.sKey.isPressed) kv.y -= 1f;
                 if (k.dKey.isPressed) kv.x += 1f;
                 if (k.aKey.isPressed) kv.x -= 1f;
-                if (kv.sqrMagnitude > 0.01f) v = kv;
+                if (kv.sqrMagnitude > 0.01f) v = SmoothKeys(kv.normalized);
+                else keyDir = Vector2.zero;
             }
             return Vector2.ClampMagnitude(v, 1f);
         }
+
+        // Keys only point eight ways and jump from one to the next. Swing between them the way a thumb stick would.
+        const float KeyTurn = 720f; // degrees per second
+        static Vector2 keyDir;
+        static int keyFrame = -1;
+
+        static Vector2 SmoothKeys(Vector2 want)
+        {
+            // a fresh press, or straight back the other way, is taken at once
+            if (keyDir == Vector2.zero || Vector2.Angle(keyDir, want) > 135f) keyDir = want;
+            else if (keyFrame != Time.frameCount)
+                keyDir = Vector3.RotateTowards(keyDir, want, KeyTurn * Mathf.Deg2Rad * Time.unscaledDeltaTime, 0f);
+            keyFrame = Time.frameCount;
+            return keyDir;
+        }
+
+        /// <summary>
+        /// Mouse shooting: the pointer over the cage is where the shot goes. x = -1..1 post to post as seen on screen,
+        /// y = 0..1 up to the crossbar. False = this person is not aiming with a mouse.
+        /// </summary>
+        public static bool TryGetShotAim(Camera cam, Vector3 goal, out Vector2 aim)
+        {
+            aim = new Vector2(0f, 0.5f);
+            if (src != null) { if (src.shotAiming) aim = src.shotAim; return src.shotAiming; }
+            var m = Mouse.current;
+            if (m == null || cam == null) return false;
+            if (m.leftButton.isPressed) lastMouseMove = Time.time; // holding it counts, and so does the moment after letting go
+            if (Gamepad.current != null && Time.time - lastMouseMove > 2f) return false;
+            Vector3 mid = cam.WorldToScreenPoint(goal + Vector3.up * (FieldBuilder.GoalHeight * 0.5f));
+            if (mid.z <= 0f) return false;
+            Vector3 post = cam.WorldToScreenPoint(goal + Vector3.up * (FieldBuilder.GoalHeight * 0.5f) + cam.transform.right * FieldBuilder.GoalHalfW);
+            // a far cage is tiny on screen: the pointer gets at least this much room, so it is not a needle to thread
+            float half = Mathf.Max(Mathf.Abs(post.x - mid.x), cam.pixelHeight * 0.07f);
+            Vector2 p = m.position.ReadValue();
+            aim = new Vector2(Mathf.Clamp((p.x - mid.x) / half, -MouseWidest, MouseWidest),
+                              Mathf.Clamp(0.5f + (p.y - mid.y) / (2f * half), MouseLowest, MouseHighest));
+            return true;
+        }
+
+        const float MouseWidest = 0.92f, MouseLowest = 0.05f, MouseHighest = 0.93f; // the pointer alone never aims past a pipe
 
         public static bool TryGetAim(Camera cam, Vector3 from, out Vector3 dir)
         {
@@ -124,15 +166,16 @@ namespace Crosse
             return g != null ? g.rightStick.ReadValue() : Vector2.zero;
         }
 
-        /// <summary>L1 / V: modifier held while releasing a shot = bounce shot.</summary>
+        /// <summary>L1 / Shift: modifier held while releasing a shot = bounce shot.</summary>
         public static bool ModifierHeld()
         {
             if (src != null) return src.Held(PlayerInput.B.Modifier);
             var g = Gamepad.current;
             if (g != null && g.leftShoulder.isPressed) return true;
-            var k = Keyboard.current;
-            return k != null && k.vKey.isPressed;
+            return KeyModifier(Keyboard.current);
         }
+
+        static bool KeyModifier(Keyboard k) { return k != null && (k.shiftKey.isPressed || k.vKey.isPressed); }
 
         /// <summary>R3 (or E) with the modifier held: the between-the-legs shot.</summary>
         public static bool TrickPressed()
@@ -144,12 +187,22 @@ namespace Crosse
             return k != null && k.eKey.wasPressedThisFrame;
         }
 
-        /// <summary>Keyboard stand-in for a flick of the right stick: an arrow key pressed this frame (zero if none).</summary>
+        /// <summary>
+        /// Keyboard stand-in for a flick of the right stick (zero if none): with Shift held, a tap of W A S D (S held with
+        /// A or D = back corner); the arrow keys still work too.
+        /// </summary>
         public static Vector2 KeyFlick()
         {
             if (src != null) return src.KeyFlick;
             var k = Keyboard.current;
             if (k == null) return Vector2.zero;
+            if (KeyModifier(k))
+            {
+                bool w = k.wKey.wasPressedThisFrame, s = k.sKey.wasPressedThisFrame, a = k.aKey.wasPressedThisFrame, d = k.dKey.wasPressedThisFrame;
+                if (a || d) return new Vector2(a ? -1f : 1f, k.sKey.isPressed ? -1f : 0f).normalized;
+                if (s) return new Vector2(k.aKey.isPressed ? -1f : k.dKey.isPressed ? 1f : 0f, -1f).normalized;
+                if (w) return Vector2.up;
+            }
             if (k.upArrowKey.wasPressedThisFrame) return Vector2.up;
             if (k.downArrowKey.wasPressedThisFrame) return Vector2.down;
             if (k.leftArrowKey.wasPressedThisFrame) return Vector2.left;
@@ -206,8 +259,8 @@ namespace Crosse
             var k = Keyboard.current;
             if (k != null)
             {
-                if (k.rightArrowKey.isPressed) v = 1f;
-                else if (k.leftArrowKey.isPressed) v = -1f;
+                if (k.rightArrowKey.isPressed || k.cKey.isPressed) v = 1f;
+                else if (k.leftArrowKey.isPressed || k.zKey.isPressed) v = -1f;
             }
             return v;
         }
@@ -218,7 +271,18 @@ namespace Crosse
             var g = Gamepad.current;
             if (g != null && g.buttonEast.wasPressedThisFrame) return true;
             var k = Keyboard.current;
-            return k != null && k.gKey.wasPressedThisFrame;
+            return k != null && (k.gKey.wasPressedThisFrame || k.fKey.wasPressedThisFrame); // F: with the ball there is nothing to check
+        }
+
+        /// <summary>
+        /// R1 / Triangle in a wind-up: jump shot. Cross does it too, but with one thumb on each stick nothing is left to
+        /// press it with. (The keyboard uses Space.)
+        /// </summary>
+        public static bool JumpPressed()
+        {
+            if (src != null) return src.Pressed(PlayerInput.B.Jump);
+            var g = Gamepad.current;
+            return g != null && (g.rightShoulder.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame);
         }
 
         static void PollShoot()
@@ -353,7 +417,7 @@ namespace Crosse
             var g = Gamepad.current;
             if (g != null && g.buttonSouth.isPressed) return true;
             var k = Keyboard.current;
-            return k != null && (k.spaceKey.isPressed || k.leftShiftKey.isPressed);
+            return k != null && k.spaceKey.isPressed;
         }
 
         public static bool DashPressed()
@@ -362,7 +426,7 @@ namespace Crosse
             var g = Gamepad.current;
             if (g != null && g.buttonSouth.wasPressedThisFrame) return true;
             var k = Keyboard.current;
-            return k != null && (k.spaceKey.wasPressedThisFrame || k.leftShiftKey.wasPressedThisFrame);
+            return k != null && k.spaceKey.wasPressedThisFrame;
         }
 
         /// <summary>Stick check: Y on a pad, F on the keyboard.</summary>
@@ -375,19 +439,18 @@ namespace Crosse
             return k != null && k.fKey.wasPressedThisFrame;
         }
 
-        /// <summary>Hold to put your stick up and block high throws: L1 / V / right mouse (when you don't have the ball).</summary>
+        /// <summary>Hold to put your stick up and block high throws: L1 / Shift / right mouse (when you don't have the ball).</summary>
         public static bool UpHeld()
         {
             if (src != null) return src.Held(PlayerInput.B.Up);
             var g = Gamepad.current;
             if (g != null && g.leftShoulder.isPressed) return true;
-            var k = Keyboard.current;
-            if (k != null && k.vKey.isPressed) return true;
+            if (KeyModifier(Keyboard.current)) return true;
             var m = Mouse.current;
             return m != null && m.rightButton.isPressed;
         }
 
-        /// <summary>Hold for the defensive stance: left trigger, or Ctrl / C on the keyboard.</summary>
+        /// <summary>Hold for the defensive stance: left trigger, or Ctrl on the keyboard.</summary>
         public static bool DefenseHeld()
         {
             if (src != null) return src.Held(PlayerInput.B.Defense);
@@ -402,7 +465,7 @@ namespace Crosse
                 if (c != null && c.ReadValue() > 0.35f) return true;
             }
             var k = Keyboard.current;
-            return k != null && (k.leftCtrlKey.isPressed || k.cKey.isPressed);
+            return k != null && k.leftCtrlKey.isPressed;
         }
 
         /// <summary>Change stick hand: click either thumbstick (L3 / R3), E, or middle mouse.</summary>

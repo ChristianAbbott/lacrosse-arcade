@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-25 · Keyboard and mouse, jump shot button, online replays
+- Keyboard and mouse: your player now faces the way he runs instead of the mouse pointer, and the move keys swing smoothly between directions.
+- Mouse shooting: point at the cage, hold left click and let go. The shot goes where the pointer is (just inside the pipes at most) and W A S D keeps moving you.
+- New keys close to W A S D: **Shift** is L1 (V still works); hold it and tap W A S D for stick moves and checks; **Z / C** turn the camera; **F** also fakes. Shift no longer dashes (Space does), and C is no longer the stance key (Ctrl is).
+- Controller: **R1 (or Triangle)** in a wind-up is the jump shot, so you can aim and pull back at the same time. Cross still works.
+- Online games now have slow-mo replays of goals and penalties. Only the host can skip one. Everybody needs the new build.
+
 ## 2026-12-25 · Online multiplayer, first playtest version
 - The main menu has PLAY ONLINE: type a name, then host a game or join a friend by address. In the room everybody picks a side, yours or the rival's, and the host sets 3v3 to 6v6 and starts. Bots fill the empty places.
 - Everybody controls one player and can switch to a free bot on his team. Passing to a bot takes control along unless "stay off ball" is on; a pass to a person doesn't. People on the same team take turns at the face-off, and two people can take a draw against each other.

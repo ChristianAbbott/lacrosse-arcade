@@ -10,13 +10,15 @@ namespace Crosse
     /// </summary>
     public sealed class PlayerInput
     {
-        public enum B { Modifier, Trick, FlickUp, FlickDown, FlickLeft, FlickRight, Sidearm, Cancel, Shoot, Call, Pass, Dash, Check, Up, Defense, Hand, Switch, Draw, Count }
+        public enum B { Modifier, Trick, FlickUp, FlickDown, FlickLeft, FlickRight, Sidearm, Cancel, Shoot, Call, Pass, Dash, Check, Up, Defense, Hand, Switch, Draw, Jump, Count }
 
         internal readonly Controls.Memory mem = new Controls.Memory();
         internal Vector2 move, look;
         internal float squeeze;      // R2
         internal bool aiming;        // the mouse is choosing where passes go
         internal Vector3 aim = Vector3.forward;
+        internal bool shotAiming;    // the mouse is placing the shot ...
+        internal Vector2 shotAim;    // ... here on the cage (see Controls.TryGetShotAim)
         internal float yaw;          // which way their camera looks: the sticks are relative to it
         internal bool behind;        // ... and it is the behind-player view
         /// <summary>Face-off: seconds after the whistle on their own screen when they last pressed (-1 = before it).</summary>
@@ -32,7 +34,7 @@ namespace Crosse
         public bool Pressed(B b) { return (pressed & (1u << (int)b)) != 0; }
         public Vector2 KeyFlick
         {
-            get { return Pressed(B.FlickUp) ? Vector2.up : Pressed(B.FlickDown) ? Vector2.down : Pressed(B.FlickLeft) ? Vector2.left : Pressed(B.FlickRight) ? Vector2.right : Vector2.zero; }
+            get { return new Vector2((Pressed(B.FlickRight) ? 1f : 0f) - (Pressed(B.FlickLeft) ? 1f : 0f), (Pressed(B.FlickUp) ? 1f : 0f) - (Pressed(B.FlickDown) ? 1f : 0f)).normalized; } // two at once = a corner
         }
 
         /// <summary>Let go of everything (a menu is open, or nothing has been heard from them for a while).</summary>
@@ -42,10 +44,11 @@ namespace Crosse
             squeeze = 0f;
             held = 0;
             aiming = false;
+            shotAiming = false;
         }
 
-        /// <summary>Read the devices on this computer. Once a frame.</summary>
-        internal void ReadDevices(CameraRig rig, Vector3 from, float sinceWhistle)
+        /// <summary>Read the devices on this computer. Once a frame. 'cage' = the goal this person shoots at.</summary>
+        internal void ReadDevices(CameraRig rig, Vector3 from, Vector3 cage, float sinceWhistle)
         {
             var was = Controls.Use(null);
             move = Controls.Move();
@@ -53,6 +56,7 @@ namespace Crosse
             squeeze = Controls.PassSqueeze();
             aiming = Controls.TryGetAim(rig != null ? rig.Cam : null, from, out Vector3 to);
             if (aiming) aim = to;
+            shotAiming = Controls.TryGetShotAim(rig != null ? rig.Cam : null, cage, out shotAim);
             held = 0;
             Hold(B.Modifier, Controls.ModifierHeld());
             Hold(B.Sidearm, Controls.SidearmHeld());
@@ -70,6 +74,7 @@ namespace Crosse
             Press(B.Check, Controls.CheckPressed());
             Press(B.Hand, Controls.HandSwitchPressed());
             Press(B.Switch, Controls.SwitchPressed(false));
+            Press(B.Jump, Controls.JumpPressed());
             if (Controls.DrawPressed()) { Press(B.Draw, true); drawAt = sinceWhistle; }
             Controls.Use(was);
             View(rig);
@@ -101,7 +106,7 @@ namespace Crosse
 
         // ---------------------------------------------------------------- over the network
 
-        internal const int Bytes = 64;
+        internal const int Bytes = 72;
 
         internal void Write(FastBufferWriter w)
         {
@@ -111,6 +116,8 @@ namespace Crosse
             Wire.Half(w, look.x); Wire.Half(w, look.y);
             Wire.Half(w, squeeze);
             Wire.Half(w, aiming ? aim.x : 0f); Wire.Half(w, aiming ? aim.z : 0f);
+            w.WriteValueSafe(shotAiming);
+            Wire.Half(w, shotAim.x); Wire.Half(w, shotAim.y);
             Wire.Half(w, yaw);
             w.WriteValueSafe(behind);
             Wire.Half(w, drawAt);
@@ -129,6 +136,8 @@ namespace Crosse
             Vector3 to = new Vector3(Wire.Half(r), 0f, Wire.Half(r));
             aiming = to.sqrMagnitude > 0.25f;
             if (aiming) aim = to.normalized;
+            r.ReadValueSafe(out shotAiming);
+            shotAim = new Vector2(Mathf.Clamp(Wire.Half(r), -1f, 1f), Mathf.Clamp01(Wire.Half(r)));
             yaw = Wire.Half(r);
             r.ReadValueSafe(out behind);
             drawAt = Wire.Half(r);

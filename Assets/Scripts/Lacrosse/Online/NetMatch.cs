@@ -80,7 +80,7 @@ namespace Crosse
 
         void EndOfFrame()
         {
-            if (LacrosseMatch.Puppet) { if (clock > 0f) poses.Show(clock); }
+            if (LacrosseMatch.Puppet) { if (clock > 0f && !match.Replaying) { poses.Show(clock); match.Replayer.Record(); } } // a replay has the players just now
             else HostSend();
         }
 
@@ -94,7 +94,8 @@ namespace Crosse
             {
                 if (s.local)
                 {
-                    if (match.HandsOff) s.input.Rest(); else s.input.ReadDevices(match.cam, s.man != null ? s.man.Pos : Vector3.zero, 0f);
+                    if (match.HandsOff) s.input.Rest();
+                    else s.input.ReadDevices(match.cam, s.man != null ? s.man.Pos : Vector3.zero, match.GoalPos(1 - (s.man != null ? s.man.team : 0)), 0f);
                     s.input.View(match.cam);
                 }
                 else if (Time.unscaledTime - s.input.heardAt > Quiet) s.input.Rest();
@@ -191,13 +192,15 @@ namespace Crosse
             if (Time.unscaledTime < nextSend) return;
             nextSend = Mathf.Max(nextSend + SendEvery, Time.unscaledTime - SendEvery);
             if (far.Count == 0) return;
-            poses.Capture(Time.time, w => room.SendPose(far, w));
+            // times are unscaled: a replay stops the game's clock, but not what goes over the network. And while one is
+            // on, the players here are posed as they were, which is not for sending: every guest plays his own.
+            if (!match.Replaying) poses.Capture(Time.unscaledTime, w => room.SendPose(far, w));
             foreach (var s in seats)
             {
                 if (s.local) continue;
                 using (var w = new FastBufferWriter(512, Allocator.Temp, 1200))
                 {
-                    w.WriteValueSafe(Time.time);
+                    w.WriteValueSafe(Time.unscaledTime);
                     match.WriteState(w, s.man);
                     room.SendState(s.id, w);
                 }
@@ -205,14 +208,16 @@ namespace Crosse
         }
 
         // ---- events
-        enum Kind : byte { Flash, Banner, Sound, Shake, Burst, Results }
+        enum Kind : byte { Flash, Banner, Sound, Shake, Burst, Results, Replay }
+
+        internal void SendReplay(Replay replay) { Event(far, Kind.Replay, replay.Write); }
 
         void Event(IReadOnlyList<ulong> to, Kind k, Action<FastBufferWriter> fill)
         {
             if (to.Count == 0) return;
             using (var w = new FastBufferWriter(256, Allocator.Temp, 16384))
             {
-                w.WriteValueSafe(Time.time);
+                w.WriteValueSafe(Time.unscaledTime);
                 w.WriteValueSafe((byte)k);
                 fill(w);
                 room.SendEvent(to, w);
@@ -335,6 +340,9 @@ namespace Crosse
                     act = () => match.Menu.Received = lines;
                     break;
                 }
+                case Kind.Replay:
+                    act = match.Replayer.Read(r);
+                    break;
                 default: return;
             }
             events.Add(new KeyValuePair<float, Action>(t, act));
@@ -383,8 +391,8 @@ namespace Crosse
             }
 
             if (match.Loading || Time.unscaledTime < 0f) return;
-            if (match.HandsOff || match.controlled == null) mine.Rest();
-            else mine.ReadDevices(match.cam, match.controlled.Pos, match.SinceWhistle);
+            if (match.HandsOff || match.Replaying || match.controlled == null) mine.Rest();
+            else mine.ReadDevices(match.cam, match.controlled.Pos, match.GoalPos(1 - match.controlled.team), match.SinceWhistle);
             mine.View(match.cam);
             if (Time.unscaledTime < nextInput) return;
             nextInput = Mathf.Max(nextInput + 1f / 60f, Time.unscaledTime - 1f / 60f);

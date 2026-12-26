@@ -63,13 +63,13 @@ namespace Crosse
         static readonly string[] KeyLessons = {
             "MOVE: run around with W A S D",
             "DASH: press Space",
-            "CAMERA: turn the view with the Left / Right arrows",
+            "CAMERA: turn the view with Z and C",
             "HANDS: press E to switch hands",
-            "SHUFFLE: hold Ctrl or C and side-step",
+            "SHUFFLE: hold Ctrl and side-step",
             "WIND UP: hold the left mouse button",
-            "SCORE: release to shoot, then aim with W A S D",
-            "STICK UP: the goalie has the ball. Hold V to raise your stick",
-            "CHECKS: hold V and press an arrow key (up poke, down lift, sideways slap)" };
+            "SCORE: point at the cage and release to shoot",
+            "STICK UP: the goalie has the ball. Hold Shift to raise your stick",
+            "CHECKS: hold Shift and tap a move key (W poke, S lift, A or D slap)" };
 
         /// <summary>The defense lessons: the goalie keeps the ball, so you play without it.</summary>
         public bool GoalieBall { get { return kind == Tutorial && !Done && step >= FirstDefenseLesson; } }

@@ -731,7 +731,7 @@ namespace Crosse
             if (replayAt >= 0f && Time.time >= replayAt)
             {
                 replayAt = -1f;
-                if (replay.Play()) return;
+                if (replay.Play()) { if (Hosting && net != null) net.SendReplay(replay); return; }
                 AfterReplay();
             }
             if (!Online && Controls.TeamSizePressed() && !Season.InGame)
@@ -799,7 +799,8 @@ namespace Crosse
         /// <summary>The replay has filled the wait: straight on with the game.</summary>
         void AfterReplay()
         {
-            if (phase == Phase.GoalPause) phaseTimer = 0f;
+            if (Puppet) return; // the host runs the game
+            if(phase == Phase.GoalPause) phaseTimer = 0f;
             else if (phase == Phase.Penalty) SendOff(foulBy, fouled, foulName, foulSecs);
         }
 
@@ -1111,14 +1112,14 @@ namespace Crosse
             {
                 if (Controls.IsPlayStation())
                 {
-                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    Cross in the wind-up: Jump shot    L1 in the wind-up: Bounce    Circle: Fake    R2: Pass"
+                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    R1 in the wind-up: Jump shot    L1 in the wind-up: Bounce    Circle: Fake    R2: Pass"
                         : "L Stick: Move    R1: Bump check    L1: Sticks up / screen    L1 + R Stick: Poke (up) / lift (down) / slap (side)    L2: Shuffle / stance";
                     line2 = carrying ? "L1 + R Stick: Face / split / roll / toe drag    L1 + R3: Between the legs    L2: Protect    Cross: Dash    R3: Hand    Options: Pause"
                         : "Circle: Switch    R2 / Square: Call for the ball    Cross: Dash    L3/R3: Hand    Options: Pause";
                 }
                 else
                 {
-                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    A in the wind-up: Jump shot    LB in the wind-up: Bounce    B: Fake    RT: Pass"
+                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    RB in the wind-up: Jump shot    LB in the wind-up: Bounce    B: Fake    RT: Pass"
                         : "L Stick: Move    RB: Bump check    LB: Sticks up / screen    LB + R Stick: Poke (up) / lift (down) / slap (side)    LT: Shuffle / stance";
                     line2 = carrying ? "LB + R Stick: Face / split / roll / toe drag    LB + R3: Between the legs    LT: Protect    A: Dash    R3: Hand    Start: Pause"
                         : "B: Switch    RT / X: Call for the ball    A: Dash    L3/R3: Hand    Start: Pause";
@@ -1126,14 +1127,14 @@ namespace Crosse
             }
             else
             {
-                line1 = carrying ? "Left click: hold and release to shoot (tap = quick, Z = sidearm)    Space in the wind-up: Jump shot    V: Bounce    G: Fake    Right click: Pass"
-                    : "WASD: Move    F: Bump check    V: Sticks up / screen    V + Arrows: Poke (up) / lift (down) / slap (side)    Ctrl: Shuffle / stance";
-                line2 = carrying ? "V + Arrows: Face / split / roll / toe drag    V + E: Between the legs    Ctrl: Protect    Space: Dash    E: Hand    Esc: Pause"
+                line1 = carrying ? "Point at the cage, hold left click, let go to shoot (tap = quick, Z = sidearm)    Space in the wind-up: Jump shot    Shift: Bounce    F: Fake    Right click: Pass"
+                    : "WASD: Move    F: Bump check    Shift: Sticks up / screen    Shift + tap W/A/D/S: Poke (W) / lift (S) / slap (A, D)    Ctrl: Shuffle / stance";
+                line2 = carrying ? "Shift + tap: Face (W) / split (A, D) / roll (S+A, S+D) / toe drag (S)    Shift + E: Between the legs    Ctrl: Protect    Space: Dash    E: Hand    Esc: Pause"
                     : "Q: Switch    X / Right click: Call for the ball    Space: Dash    E: Hand    Esc: Pause";
             }
 
             if (Solo) line2 = line2.Replace("Circle: Switch    ", "").Replace("B: Switch    ", "").Replace("Q: Switch    ", "");
-            line2 += pad ? "   R Stick: Look" : "   Arrows: Look";
+            line2 += pad ? "   R Stick: Look" : "   Z / C: Look";
 
             float barH = lineH * 3f + 10f;
             GUI.color = new Color(0f, 0f, 0f, 0.45f);

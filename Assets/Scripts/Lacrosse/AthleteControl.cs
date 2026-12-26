@@ -39,8 +39,7 @@ namespace Crosse
             // passes go where the left stick points (like the NHL games); with no stick input, the way you're running.
             // Keyboard + mouse: the cursor aims passes.
             Vector3 aim;
-            aimActive = Controls.TryGetAim(match.cam.Cam, Pos, out aim);
-            if (aimActive) facing = aim;
+            if (Controls.TryGetAim(match.cam.Cam, Pos, out aim)) facing = aim;
             else if (dir.sqrMagnitude > 0.09f) facing = dir.normalized;
             else facing = heading;
 
@@ -175,7 +174,7 @@ namespace Crosse
                     UpdateShotTarget(m, dt); // the target follows the left stick while you wind up, so you can line it up early
 
                     ReadRelease(rs, padPull);
-                    if (release != ShotRelease.Jump && Controls.DashPressed()) JumpShot(); // Cross / Space in the wind-up
+                    if (release != ShotRelease.Jump && (Controls.JumpPressed() || Controls.DashPressed())) JumpShot(); // R1 / Cross / Space in the wind-up
 
                     bool letGo = windByStick ? padPush : !btnHeld;
                     if (release == ShotRelease.Jump)
@@ -215,7 +214,7 @@ namespace Crosse
 
             // Shooting never stops his feet. While the left stick places the shot he runs on the way he was going; letting the
             // stick go stops him, for a planted shot, and from a standstill he stays planted.
-            if (shotPhase == ShotPhase.Aiming)
+            if (shotPhase == ShotPhase.Aiming && !mouseShot) // with the mouse aiming, the keys stay his feet
             {
                 if (m.magnitude < 0.15f) shotRun = Vector3.zero;
                 dir = shotRun;
@@ -275,10 +274,20 @@ namespace Crosse
             return ToWorld(Vector2.right).x < 0f ? -1f : 1f;
         }
 
+        bool mouseShot; // this shot is placed with the pointer, not the left stick
+
+        /// <summary>Where this person is pointing the shot: the mouse over the cage, or else the left stick.</summary>
+        Vector2 WantedAim(Vector2 m)
+        {
+            Vector2 p;
+            mouseShot = Controls.TryGetShotAim(match.cam != null ? match.cam.Cam : null, match.GoalPos(1 - team), out p);
+            return mouseShot ? new Vector2(p.x * AimSide(), p.y) : AimFor(m);
+        }
+
         void UpdateShotTarget(Vector2 m, float dt)
         {
-            Vector2 want = AimFor(m);
-            shotTarget = Vector2.MoveTowards(shotTarget, want, 9f * dt);
+            Vector2 want = WantedAim(m);
+            shotTarget = mouseShot ? want : Vector2.MoveTowards(shotTarget, want, 9f * dt);
         }
 
         void BeginAim(float c, bool quick, Vector2 m)
@@ -289,7 +298,7 @@ namespace Crosse
             shotRun = ToWorld(m);
             if (m.magnitude < 0.15f) shotRun = Vector3.zero;
             aimEndAt = Time.time + (quick ? 0.14f : Mathf.Lerp(0.2f, 0.4f, c));
-            shotTarget = AimFor(m);
+            shotTarget = WantedAim(m);
         }
 
         // the aim goes past the frame: x = 1 is a post and y = 1 the crossbar, so a stick all the way over misses the cage
