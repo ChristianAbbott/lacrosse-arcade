@@ -369,7 +369,7 @@ namespace Crosse
         void Violation(int by)
         {
             Release(false);
-            Sfx.Play(Sfx.Whistle);
+            Sfx.Play(Sfx.Foul);
             Athlete other = centre[1 - by];
             match.ball.ResetTo(new Vector3(0f, 0.45f, 0f));
             if (other != null) other.TakeFreeBall();

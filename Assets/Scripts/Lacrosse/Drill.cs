@@ -120,7 +120,7 @@ namespace Crosse
 
             if (step < Gates)
             {
-                if (d.magnitude < GateRadius) { step++; Sfx.Play(Sfx.Whoosh); }
+                if (d.magnitude < GateRadius) { step++; Sfx.Play(Sfx.Pass); }
             }
             else if (scored && shotFromSpot)
             {
@@ -174,7 +174,7 @@ namespace Crosse
             {
                 step++;
                 meter = 0f;
-                if (!skip) Sfx.Play(Sfx.Whoosh);
+                if (!skip) Sfx.Play(Sfx.Pass);
                 if (Done) Sfx.Play(Sfx.Whistle);
             }
         }

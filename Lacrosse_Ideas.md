@@ -166,7 +166,7 @@ Keyboard: WASD, mouse aim, left click wind-up (tap = quick), right click pass, S
 ### Look and sound
 - Players have a helmet and cage, shoulder pads, shorts, socks, cleats and gloves
 - Field with stands and a colored crowd, ad boards, corner pylons, a darker apron and fog
-- Generated sound effects (whistle, crack, hit, horn, whoosh, crowd)
+- Sound effects, a small crowd and menu music, all chosen by Crispy
 - Directional running, back-pedal and side shuffle
 
 ### Project

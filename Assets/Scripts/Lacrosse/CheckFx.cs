@@ -8,9 +8,6 @@ namespace Crosse
     /// </summary>
     public class CheckFx : MonoBehaviour
     {
-        const int Rate = 44100;
-        static AudioClip ding, tap;
-
         float born, life, size;
         Transform[] rays;
         Camera cam;
@@ -18,7 +15,7 @@ namespace Crosse
         /// <summary>The check knocked the ball out.</summary>
         public static void Strip(Athlete victim, Athlete by)
         {
-            Sfx.Play(Ding);
+            Sfx.Play(Sfx.Ding);
             Spawn(victim, by.team == 0 ? TeamSetup.Home : TeamSetup.Away, 1.5f, 0.55f, 8);
             if (by.isControlled) by.match.Tell(by, "GREAT CHECK!", 1.2f);
             else if (victim.isControlled) victim.match.Tell(victim, "STRIPPED!", 1.2f);
@@ -27,7 +24,7 @@ namespace Crosse
         /// <summary>Stick on stick, but he keeps the ball.</summary>
         public static void Tap(Athlete victim)
         {
-            Sfx.Play(Knock);
+            Sfx.Play(Sfx.Tap);
             Spawn(victim, Color.white, 0.55f, 0.22f, 4);
         }
 
@@ -37,25 +34,8 @@ namespace Crosse
             Spawn(victim, new Color(1f, 0.75f, 0.2f), Mathf.Lerp(0.6f, 1.2f, hard), Mathf.Lerp(0.25f, 0.5f, hard), 6);
         }
 
-        internal static AudioClip Ding { get { if (ding == null) ding = Tone("GoodCheck", 0.35f, 1320f, 1980f, 11f, 0.45f); return ding; } }
-        internal static AudioClip Knock { get { if (tap == null) tap = Tone("CheckTap", 0.08f, 520f, 780f, 50f, 0.35f); return tap; } }
-
         /// <summary>Told about every burst (an online host passes them on): place, colour, size, life, rays.</summary>
         internal static System.Action<Vector3, Color, float, float, int> Seen;
-
-        static AudioClip Tone(string name, float secs, float low, float high, float decay, float gain)
-        {
-            int n = (int)(secs * Rate);
-            var d = new float[n];
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)Rate;
-                d[i] = (Mathf.Sin(2f * Mathf.PI * low * t) + 0.6f * Mathf.Sin(2f * Mathf.PI * high * t)) * Mathf.Exp(-t * decay) * gain;
-            }
-            var c = AudioClip.Create(name, n, 1, Rate, false);
-            c.SetData(d, 0);
-            return c;
-        }
 
         static void Spawn(Athlete at, Color color, float size, float life, int count)
         {

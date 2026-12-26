@@ -26,11 +26,14 @@ namespace Crosse
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.07f, 0.16f, 0.12f);
             cam.tag = "MainCamera";
+            cam.gameObject.AddComponent<AudioListener>();
             Season.InGame = false;
             Time.timeScale = 1f;
             GameSettings.ApplyVolume();
             if (NetGame.CameBack) { NetGame.CameBack = false; page = Page.Online; }
             if (NetGame.Now != null && NetGame.Now.GoStraightOn) { enabled = false; Destroy(gameObject); LoadingScreen.StartMatch(); return; }
+            Sfx.Init();
+            Sfx.Loop(gameObject, Sfx.Music);
             if (PlayerPrefs.GetInt(OpenSeasonPref, 0) == 1) { PlayerPrefs.SetInt(OpenSeasonPref, 0); page = Page.Season; }
         }
 

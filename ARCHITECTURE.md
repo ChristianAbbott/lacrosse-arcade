@@ -22,7 +22,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `CameraRig` | Two views to choose from (`PlayerPrefs LacrosseCamMode`: 0 broadcast, 1 behind player) and a close one that solo games always use (`LacrosseMatch.Solo`). While a shot is wound up `AimAtCage` swings the view to the cage; `FollowPlay` turns it toward the ball if `GameSettings.FollowCamera` is on. `Yaw` is the heading the sticks go by (sent online), which can differ from the view just after a shot. `ToWorld(stick)` converts stick input to world movement for the current view; `Athlete.HumanControl` uses it |
 | `LoadingScreen` | The only place that creates a `LacrosseMatch`. Covers the screen, holds the match with `match.Loading`, waits for the art drivers (`ScanNow`, `CountReady`), fades, then calls `match.BeginPlay`. Also covers restarts (`LoadingScreen.Restart`). Optional parts in `Resources/Art/Loading`: `Background`, `Logo`, `BarTrack`, `BarFill` (images) and `Tips` (text); a missing image falls back to plain colours or text |
 | `Controls` | All input in one place: sticks, buttons, keyboard/mouse, menu and team-size actions |
-| `Mats`, `Sfx` | Cached materials; generated sound effects |
+| `Mats`, `Sfx` | Cached materials; every sound and how it is played (clips in `Resources/Sounds`, recipes in `ArtSource/Sounds`). `Play` is heard by online guests too, `Local` is not |
 | `MainMenu` | IMGUI main menu: Play Now (3v3-6v6, Watch Bots), Season, Team & Player, Practice, Tutorial, Controls, Settings, Quit |
 | `GameMenu` | Pause menu and results screen during a match |
 | `MenuUi` | Input, drawing and text shared by both menus |
@@ -38,6 +38,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `AthleteGoalieContact.cs` | The rest of `Athlete`: the keeper's stick against the ball. Follows the ball's flight through the moving head every frame: catch, knock away or miss |
 | `AthleteStick.cs` | The rest of `Athlete`: stick poses, split and roll dodges, goalie save body language, penalty box |
 | `Replay` | Remembers the last 5 s of visible poses (players, sticks, the ball you see). For a goal or penalty it sets the time scale to 0 and draws them over the live poses in a late `LateUpdate`, with its own camera; `ReplayRestore` puts the live poses back before any other code runs, so play never sees them. `LacrosseMatch` decides when (`replayAt`) and what follows (`AfterReplay`); `Phase.Penalty` is the moment between the whistle and the box. Online, a guest records after `PoseStream` has placed the parts, and plays when the host says |
+| `FootSound` | A soft step each time a foot you see lands. One per player; works for online guests too |
 | `HudMarkers` | "YOU" marker and off-screen arrows |
 | `AthleteHits.cs` | The rest of `Athlete`: how the body takes a hit (thrown loose, or folded at the waist), and how likely a hit is to put him down |
 | `AthleteCrease.cs` | The rest of `Athlete`: the crease line, and being hit or leaned over it (the turnover is `LacrosseMatch.PushedIntoCrease`) |

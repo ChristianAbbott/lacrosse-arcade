@@ -189,7 +189,7 @@ namespace Crosse
                 StartRecoup();
                 SimStats.ShotClock(possTeam);
                 Flash("SHOT CLOCK - TURNOVER", 2.0f);
-                Sfx.Play(Sfx.Whistle);
+                Sfx.Play(Sfx.Foul);
                 possTeam = -1;
                 shotClock = ShotClockSecs;
             }
@@ -256,7 +256,7 @@ namespace Crosse
             possTeam = -1;
             shotClock = ShotClockSecs;
             SimStats.OverAndBack(t);
-            Sfx.Play(Sfx.Whistle);
+            Sfx.Play(Sfx.Foul);
             Flash("OVER AND BACK - " + TeamSetup.Name(1 - t) + " BALL", 2.0f);
         }
 
@@ -274,7 +274,7 @@ namespace Crosse
             possTeam = -1;
             shotClock = ShotClockSecs;
             SimStats.CreasePush(carrier.team);
-            Sfx.Play(Sfx.Whistle);
+            Sfx.Play(Sfx.Foul);
             Flash("IN THE CREASE - " + TeamSetup.Name(1 - carrier.team) + " BALL", 2.0f);
         }
 
@@ -432,13 +432,13 @@ namespace Crosse
                 foulName = name;
                 foulSecs = secs;
                 phase = Phase.Penalty;
-                Sfx.Play(Sfx.Whistle);
+                Sfx.Play(Sfx.Foul);
                 Flash("PENALTY - " + name, FoulPause + 1f);
                 replay.MarkPenalty(by, victim, name + "  -  " + Who(by));
                 replayAt = Time.time + FoulPause;
                 return true;
             }
-            Sfx.Play(Sfx.Whistle);
+            Sfx.Play(Sfx.Foul);
             SendOff(by, victim, name, secs);
             return true;
         }
@@ -499,7 +499,8 @@ namespace Crosse
             defense = new TeamDefense[] { new TeamDefense(this, 0), new TeamDefense(this, 1) };
             offense = new OffenseBrain[] { new OffenseBrain(this, 0), new OffenseBrain(this, 1) };
             ConfigureInput();
-            Sfx.Init(gameObject);
+            Sfx.Init();
+            if (!Practice) Sfx.Loop(gameObject, Sfx.Murmur);
 
             var world = new GameObject("World").transform;
             world.SetParent(transform, false);
@@ -765,7 +766,7 @@ namespace Crosse
                         {
                             timeLeft = 0f;
                             if (score[0] == score[1]) { overtime = true; banner = "SUDDEN DEATH!"; bannerExpire = Time.time + 2.5f; }
-                            else EndMatch();
+                            else { Sfx.Play(Sfx.Buzzer); EndMatch(); }
                         }
                     }
                     CheckOutOfBounds();
@@ -825,6 +826,17 @@ namespace Crosse
             }
         }
 
+        const float OohAgain = 5f; // s: the crowd does not react to every shot in a scramble
+        float oohAt = -9f;
+
+        /// <summary>A shot has left a stick.</summary>
+        internal void CrowdSeesShot(Athlete shooter)
+        {
+            if (Practice || shooter.isGoalie || Time.time - oohAt < OohAgain) return;
+            oohAt = Time.time;
+            Sfx.Play(Sfx.Ooh);
+        }
+
         public void OnGoal(int defendingTeam)
         {
             if (phase != Phase.Playing || Puppet) return;
@@ -835,6 +847,7 @@ namespace Crosse
             {
                 pGoals++;
                 if (drill != null) drill.OnGoal();
+                Sfx.Play(Sfx.Net);
                 Sfx.Play(Sfx.Horn);
                 cam.Shake(0.3f);
                 bool two2 = ball.lastKind == Ball.ThrowKind.Shot && ball.shotFromArc;
@@ -856,7 +869,9 @@ namespace Crosse
             }
             SimStats.Goal(scorer, two);
             foreach (var a in athletes) if (a.team != scorer && a.Out) a.LeaveBox(); // releasable: a man-up goal ends it
+            Sfx.Play(Sfx.Net);
             Sfx.Play(Sfx.Horn);
+            Sfx.Play(Sfx.Cheer);
             Shake(0.5f);
             if (replay.Wanted)
             {

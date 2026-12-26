@@ -2,6 +2,14 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · New sounds, picked by Crispy
+- Every sound is replaced, and there are many new ones: catch, scoop, net, post, bounce, keeper touch, dodge, grunt, knockdown, dropped stick, end buzzer, menu sounds, menu music, and a small crowd that murmurs, goes "ooh" at a shot and cheers a goal.
+- Two whistles: a quick tweet-tweet for penalties and broken rules (shot clock, over and back, in the crease, face-off violation), and one long blow for everything else. Passes and shots sound different.
+- Footsteps play as each foot you see lands on the grass, quieter for players farther from yours. The knockdown sound waits until the body reaches the grass.
+- The clips are files now (`Resources/Sounds`), made by the recipes in `ArtSource/Sounds`. Online version 4: everybody needs the same version.
+- The goal horn and menu music are stand-ins until Crispy picks.
+- Tested in a Windows build with scripted hits and bot games. Not yet played by a person; online not tested.
+
 ## 2026-12-26 · Woodland field: athlete-scale community props
 - Expanded the bleachers, scorer’s table, chair and snack bar to suit the 2.12 m stylized athlete. The seats and footrests use short-leg-aware heights; equal midfield spacing and the opposite-side table are preserved.
 - Expanded only the nearby tree setbacks; camera occlusion bounds continue to follow the actual enlarged meshes. No gameplay changes or additional colliders. Unity live scale review pending.

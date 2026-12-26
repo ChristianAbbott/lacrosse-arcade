@@ -285,6 +285,7 @@ namespace Crosse
             dodgeReadyAt = Time.time + cooldown;
             dashIsDodge = true;
             dashHit = true;
+            Sfx.Play(Sfx.Dodge, isControlled ? 1f : 0.45f);
             BeatNearbyDefenders(dir);
         }
 

@@ -1,136 +1,99 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Crosse
 {
-    /// <summary>All sounds are generated in code (no audio files): whistle, stick crack, body hit, goal horn, throw.</summary>
+    /// <summary>
+    /// Every sound in the game. The clips are in Resources/Sounds; the recipes they were made from are in ArtSource/Sounds.
+    /// Play: something that happens in the match (an online host passes it on to the guests).
+    /// Local: only on this computer (menus, footsteps, the crowd's murmur).
+    /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Sfx
     {
-        const int Rate = 44100;
-        static AudioSource src;
-        public static AudioClip Whistle, Hit, Crack, Horn, Whoosh, Oops;
+        const string Folder = "Sounds/";
+        public static AudioClip Whistle, Foul, Horn, Buzzer;                       // Foul: penalties and broken rules; Whistle: everything else
+        public static AudioClip Pass, Shot, Catch, Scoop, Net, Post, Bounce, Oops;
+        public static AudioClip Crack, Tap, Ding, Hit, Grunt, Knockdown, StickDrop, Keeper, Dodge;
+        public static AudioClip Ooh, Cheer, Murmur, Music, MenuMove, MenuPick;
+        static AudioClip[] steps, sprints;
 
-        public static void Init(GameObject host)
+        /// <summary>What a host sends a guest, by its place in this list. Changing it means a new NetGame.Version.</summary>
+        internal static AudioClip[] Shared { get; private set; }
+
+        static AudioSource src;
+
+        public static void Init()
         {
-            if (Whistle == null) Build();
-            src = host.AddComponent<AudioSource>();
-            src.playOnAwake = false;
-            src.spatialBlend = 0f;
+            if (Whistle == null) Load();
+            if (src != null) return;
+            var go = new GameObject("Sound"); // its own object, so a menu click is not cut off when the menu goes
+            Object.DontDestroyOnLoad(go);
+            src = Source(go);
         }
 
-        /// <summary>Told about every sound the game makes (an online host passes them on).</summary>
+        static void Load()
+        {
+            Whistle = Clip("Whistle"); Foul = Clip("PenaltyWhistle"); Horn = Clip("Horn"); Buzzer = Clip("Buzzer");
+            Pass = Clip("Pass"); Shot = Clip("Shot"); Catch = Clip("Catch"); Scoop = Clip("Scoop");
+            Net = Clip("Net"); Post = Clip("Post"); Bounce = Clip("Bounce"); Oops = Clip("Oops");
+            Crack = Clip("StickCheck"); Tap = Clip("LightCheck"); Ding = Clip("GoodCheck"); Hit = Clip("BodyHit"); Grunt = Clip("Grunt");
+            Knockdown = Clip("Knockdown"); StickDrop = Clip("StickDrop"); Keeper = Clip("Keeper"); Dodge = Clip("Dodge");
+            Ooh = Clip("CrowdOoh"); Cheer = Clip("CrowdCheer"); Murmur = Clip("CrowdMurmur");
+            Music = Clip("MenuMusic"); MenuMove = Clip("MenuMove"); MenuPick = Clip("MenuPick");
+            steps = new[] { Clip("Step1"), Clip("Step2"), Clip("Step3"), Clip("Step4") };
+            sprints = new[] { Clip("Sprint1"), Clip("Sprint2"), Clip("Sprint3"), Clip("Sprint4") };
+            Shared = new[] { Whistle, Foul, Horn, Buzzer, Pass, Shot, Catch, Scoop, Net, Post, Bounce, Oops, Crack, Tap, Ding, Hit, Grunt, Knockdown,
+                             StickDrop, Keeper, Dodge, Ooh, Cheer };
+        }
+
+        static AudioClip Clip(string name)
+        {
+            var c = Resources.Load<AudioClip>(Folder + name);
+            if (c == null) Debug.LogWarning("[Lacrosse] no sound: " + name);
+            else c.LoadAudioData(); // now, or the first one of each comes late
+            return c;
+        }
+
+        static AudioSource Source(GameObject host)
+        {
+            var s = host.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.spatialBlend = 0f;
+            return s;
+        }
+
+        /// <summary>Told about every sound of the match (an online host passes them on).</summary>
         internal static System.Action<AudioClip, float> Heard;
 
         public static void Play(AudioClip c, float volume = 1f)
         {
             if (c != null && Heard != null) Heard(c, volume);
-            if (src == null || c == null) return;
-            src.PlayOneShot(c, volume);
+            Local(c, volume);
         }
 
-        static AudioClip Make(string name, float[] data)
+        internal static void Local(AudioClip c, float volume = 1f)
         {
-            var c = AudioClip.Create(name, data.Length, 1, Rate, false);
-            c.SetData(data, 0);
-            return c;
+            if (src != null && c != null) src.PlayOneShot(c, volume);
         }
 
-        static void Build()
+        /// <summary>One foot landing on the grass.</summary>
+        internal static void Step(bool sprinting, float volume)
         {
-            var rng = new System.Random(7);
-            System.Func<float> noise = () => (float)(rng.NextDouble() * 2.0 - 1.0);
+            if (steps == null) return;
+            var from = sprinting ? sprints : steps;
+            Local(from[Random.Range(0, from.Length)], volume);
+        }
 
-            // referee whistle: a ~2.9 kHz tone with a fast "pea" flutter
-            {
-                int n = (int)(0.55f * Rate);
-                var d = new float[n];
-                float ph = 0f;
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / (float)Rate;
-                    float env = Mathf.Clamp01(t / 0.02f) * Mathf.Clamp01((0.55f - t) / 0.1f);
-                    float f = 2900f + 90f * Mathf.Sin(2f * Mathf.PI * 7f * t);
-                    ph += 2f * Mathf.PI * f / Rate;
-                    float flutter = 0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * 34f * t);
-                    d[i] = Mathf.Sin(ph) * env * flutter * 0.45f;
-                }
-                Whistle = Make("Whistle", d);
-            }
-
-            // body hit: low thump + a burst of dull noise
-            {
-                int n = (int)(0.25f * Rate);
-                var d = new float[n];
-                float y = 0f;
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / (float)Rate;
-                    y += 0.18f * (noise() - y);
-                    d[i] = (y * 2.2f * Mathf.Exp(-t * 18f) + Mathf.Sin(2f * Mathf.PI * 70f * t) * Mathf.Exp(-t * 14f)) * 0.8f;
-                }
-                Hit = Make("Hit", d);
-            }
-
-            // stick on stick: short, bright crack
-            {
-                int n = (int)(0.1f * Rate);
-                var d = new float[n];
-                float prev = 0f;
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / (float)Rate;
-                    float x = noise();
-                    d[i] = (x - prev) * 0.5f * Mathf.Exp(-t * 45f) * 1.1f + Mathf.Sin(2f * Mathf.PI * 1800f * t) * Mathf.Exp(-t * 60f) * 0.3f;
-                    prev = x;
-                }
-                Crack = Make("Crack", d);
-            }
-
-            // goal horn: stacked low tones
-            {
-                int n = (int)(0.9f * Rate);
-                var d = new float[n];
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / (float)Rate;
-                    float env = Mathf.Clamp01(t / 0.03f) * Mathf.Clamp01((0.9f - t) / 0.2f);
-                    float s = Mathf.Sin(2f * Mathf.PI * 150f * t) + 0.6f * Mathf.Sin(2f * Mathf.PI * 300f * t) + 0.4f * Mathf.Sin(2f * Mathf.PI * 450f * t) + 0.25f * Mathf.Sin(2f * Mathf.PI * 600f * t);
-                    d[i] = s * env * 0.28f;
-                }
-                Horn = Make("Horn", d);
-            }
-
-            // throw: short whoosh (noise whose brightness rises)
-            {
-                int n = (int)(0.28f * Rate);
-                var d = new float[n];
-                float y = 0f;
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / (float)Rate;
-                    float k = Mathf.Lerp(0.03f, 0.3f, t / 0.28f);
-                    y += k * (noise() - y);
-                    d[i] = y * 2f * Mathf.Sin(Mathf.PI * t / 0.28f) * 0.5f;
-                }
-                Whoosh = Make("Whoosh", d);
-            }
-
-            // a bobbled ball: a quick two-step "uh-oh", falling in pitch
-            {
-                int n = (int)(0.22f * Rate);
-                var d = new float[n];
-                float ph = 0f;
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / (float)Rate;
-                    float f = t < 0.09f ? 620f : 390f;
-                    float env = t < 0.09f ? Mathf.Clamp01(t / 0.008f) * Mathf.Clamp01((0.09f - t) / 0.02f)
-                                          : Mathf.Clamp01((t - 0.11f) / 0.008f) * Mathf.Clamp01((0.22f - t) / 0.05f);
-                    ph += 2f * Mathf.PI * f / Rate;
-                    d[i] = Mathf.Sin(ph) * env * 0.35f;
-                }
-                Oops = Make("Oops", d);
-            }
+        /// <summary>A sound that goes round and round for as long as its host is there.</summary>
+        internal static void Loop(GameObject host, AudioClip c, float volume = 1f)
+        {
+            if (c == null) return;
+            var s = Source(host);
+            s.clip = c;
+            s.loop = true;
+            s.volume = volume;
+            s.Play();
         }
     }
 }

@@ -26,6 +26,7 @@ namespace Crosse
         Vector3 reelDir = Vector3.forward;
         float reelFrom = -9f, reelDegrees;
         float shovedUntil;
+        const float GruntFrom = 0.25f;                          // a shove this hard (0 to 1) gets a grunt out of him
         bool checkDrives; // the R1 check being thrown has his weight behind it
 
         /// <summary>A big hit: he leaves his feet the way he was hit. The harder the hit, the farther he goes.</summary>
@@ -82,6 +83,7 @@ namespace Crosse
             by.Reel(-away, 14f);
             Shove(away, push, degrees);
             Sfx.Play(Sfx.Hit, 0.6f + 0.4f * hard);
+            if (hard > GruntFrom) Sfx.Play(Sfx.Grunt, isControlled || by.isControlled ? 1f : 0.7f);
         }
 
         void Shove(Vector3 away, float push, float degrees)

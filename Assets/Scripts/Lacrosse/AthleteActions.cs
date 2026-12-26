@@ -69,7 +69,7 @@ namespace Crosse
             lastReleaseAt = Time.time;
             cantPickupUntil = Time.time + 0.45f;
             facing = dirH;
-            Sfx.Play(Sfx.Whoosh, Mathf.Clamp01(speed / 30f));
+            Sfx.Play(Sfx.Shot, Mathf.Clamp01(speed / 30f));
             b.Release(dirH * speed + Vector3.up * bestVy, this, Ball.ThrowKind.Shot);
             b.bounceShot = true;
             NoteRelease(Ball.ThrowKind.Shot);
@@ -110,6 +110,7 @@ namespace Crosse
         // what the keeper and a raised stick need to know about a shot; the next one starts plain again
         void MarkShot(Ball b)
         {
+            match.CrowdSeesShot(this);
             b.release = release;
             b.readDelay = readDelay + CrossedLate();
             readDelay = 0f;
@@ -141,7 +142,8 @@ namespace Crosse
 
             cantPickupUntil = Time.time + 0.45f;
             facing = dirH;
-            Sfx.Play(Sfx.Whoosh, Mathf.Clamp01(speed / 30f));
+            if (kind == Ball.ThrowKind.Shot) Sfx.Play(Sfx.Shot, Mathf.Clamp01(speed / 30f));
+            else Sfx.Play(Sfx.Pass, Mathf.Clamp01(speed / 20f));
             b.Release(dirH * speed + Vector3.up * vy, this, kind);
             if (lobSecs > 0f) b.gravityScale = g / 9.81f;
             if (kind == Ball.ThrowKind.Pass && passTarget != null && passTarget.team == team)
@@ -467,6 +469,8 @@ namespace Crosse
             if (isGoalie && b.lastKind == Ball.ThrowKind.Shot) { SimStats.Save(team); statSaves++; }
             SimStats.ShotEnded();
             if (!isGoalie && b.lastKind != Ball.ThrowKind.Pass && b.transform.position.y < 0.9f) statGroundBalls++;
+            bool offGrass = b.transform.position.y < 0.6f; // else out of the air
+            Sfx.Play(offGrass ? Sfx.Scoop : Sfx.Catch, isControlled ? 1f : 0.6f);
             receivedFrom = b.lastKind == Ball.ThrowKind.Pass ? b.lastThrower : null;
             b.Pickup(this);
             match.ClearAward();
@@ -513,7 +517,7 @@ namespace Crosse
                 if (!match.CallPenalty(by, this, "ILLEGAL BODY CHECK", 20f))
                 {
                     match.Flash("FOUL - HIT FROM BEHIND", 1.5f);
-                    Sfx.Play(Sfx.Whistle);
+                    Sfx.Play(Sfx.Foul);
                 }
                 return;
             }
@@ -571,6 +575,7 @@ namespace Crosse
             charge = 0f;
             charging = false;
             Sfx.Play(stickCheck ? Sfx.Crack : Sfx.Hit);
+            if (!stickCheck) Sfx.Play(Sfx.Grunt, isControlled || by.isControlled ? 1f : 0.7f);
             if (carrier) CheckFx.Strip(this, by);
             if (carrier) match.ball.Release(away * 5f + Vector3.up * 3.5f);
 

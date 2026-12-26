@@ -245,7 +245,7 @@ namespace Crosse
         }
         internal void Announce(string text) { match.Flash(text, 1.6f); }
 
-        static AudioClip[] Clips { get { return new[] { Sfx.Whistle, Sfx.Hit, Sfx.Crack, Sfx.Horn, Sfx.Whoosh, Sfx.Oops, CheckFx.Ding, CheckFx.Knock }; } }
+        static AudioClip[] Clips { get { return Sfx.Shared; } }
 
         // ---------------------------------------------------------------- guest
 

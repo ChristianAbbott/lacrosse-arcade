@@ -40,6 +40,8 @@ namespace Crosse
                 if (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) confirm = true;
                 if (k.escapeKey.wasPressedThisFrame || k.backspaceKey.wasPressedThisFrame) back = true;
             }
+            if (confirm) Sfx.Local(Sfx.MenuPick);
+            else if (back || move != 0 || side != 0) Sfx.Local(Sfx.MenuMove);
         }
 
         void Styles()
@@ -86,7 +88,7 @@ namespace Crosse
                 GUI.DrawTexture(r, Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 Text(r, rows[i], item, on ? new Color(0.1f, 0.1f, 0.1f) : Color.white);
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) clicked = i;
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { clicked = i; Sfx.Local(Sfx.MenuPick); }
             }
             return clicked;
         }

@@ -176,7 +176,7 @@ namespace Crosse
             v = into < 0f ? (v - n * into) * RubKeep - n * (into * bounce) : v;
             b.KnockAway(at, v + stick, t);
             b.OffKeeper(this);
-            Sfx.Play(Sfx.Hit, Mathf.Clamp01(-into / 30f));
+            Sfx.Play(Sfx.Keeper, Mathf.Clamp01(-into / 30f));
         }
 
         internal Quaternion HeadTurn { get { return stickRig.rotation * HeadInRig; } }

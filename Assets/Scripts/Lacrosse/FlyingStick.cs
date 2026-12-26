@@ -20,6 +20,7 @@ namespace Crosse
         Vector3 from, to, axis;
         Quaternion fromRot, toRot;
         float startAt, flight;
+        bool landed;
 
         /// <summary>Starts the throw and returns how long until it lies still, in seconds.</summary>
         /// <param name="spot">The dropped stick, already where it will lie; 'lying' is the stick itself in its final pose.</param>
@@ -47,6 +48,7 @@ namespace Crosse
         {
             float t = Time.time - startAt;
             Pose(t);
+            if (!landed && t >= flight) { landed = true; Sfx.Play(Sfx.StickDrop); }
             if (t < flight + SkipSecs) return;
             StickMarker.Attach(gameObject); // lying still: ring it so he can find it
             Destroy(this);

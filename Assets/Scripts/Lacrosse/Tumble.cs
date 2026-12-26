@@ -22,6 +22,8 @@ namespace Crosse
         readonly RagdollBody body = new RagdollBody();
         readonly Vector3[] stand = new Vector3[RagdollBody.Count];
         float upAt;
+        bool landed;                        // this fall has been heard
+        const float LandHeight = 0.45f;     // his hips are on the grass, metres
         bool holdsStick;
 
         /// <summary>The loose body is showing instead of the normal pose.</summary>
@@ -123,6 +125,7 @@ namespace Crosse
             wasMoving.y = 0f;
             Vector3 twist = Vector3.up * Random.Range(-MaxTwist, MaxTwist);
             body.Begin(stand, player.Pos, keepsStick, new Vector2(armL.stretchU, armR.stretchU), wasMoving * 0.15f, away * speed, Mathf.Lerp(SoftLift, HardLift, hard), twist);
+            landed = false;
             Active = true;
             return true;
         }
@@ -279,6 +282,7 @@ namespace Crosse
             Read(stand);
             body.Tick(Time.deltaTime, player.Pos, stand, getUp);
             Show(getUp);
+            if (!landed && pelvis.position.y < LandHeight) { landed = true; Sfx.Play(Sfx.Knockdown); }
         }
 
         // ---------------------------------------------------------------- bones to points

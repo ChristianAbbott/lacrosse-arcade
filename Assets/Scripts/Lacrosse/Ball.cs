@@ -89,7 +89,8 @@ namespace Crosse
                         rb.position = bp;
                         feel.Squash(bv);
                         rb.linearVelocity = new Vector3(bv.x * BounceFwd, -bv.y * BounceUp, bv.z * BounceFwd);
-                        Sfx.Play(Sfx.Hit, 0.3f);
+                        Sfx.Play(Sfx.Bounce);
+                        bouncedAt = Time.time;
                     }
                 }
 
@@ -279,12 +280,29 @@ namespace Crosse
         /// <summary>The arching pass: it goes over the sticks between here and there (it falls faster than other throws, so it can go up and still be quick).</summary>
         public bool lob;
 
+        float bouncedAt = -9f;
+        const float SoundAgain = 0.12f, SoftestBounce = 2f, LoudBounce = 9f; // s between two bounces heard; m/s into it for the first sound and full loudness
+
+        // off the pipes, the keeper's body or the grass
+        void Sounds(Collision c, ContactPoint hit)
+        {
+            float into = Mathf.Abs(Vector3.Dot(c.relativeVelocity, hit.normal));
+            if (into < SoftestBounce || Time.time - bouncedAt < SoundAgain) return;
+            var who = c.collider.GetComponentInParent<Athlete>();
+            AudioClip clip = c.collider.gameObject.name == "Pipe" ? Sfx.Post : who != null && who.isGoalie ? Sfx.Keeper
+                           : who == null && hit.normal.y > 0.7f ? Sfx.Bounce : null;
+            if (clip == null) return;
+            bouncedAt = Time.time;
+            Sfx.Play(clip, Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(SoftestBounce, LoudBounce, into)));
+        }
+
         void OnCollisionEnter(Collision c)
         {
             if (holder == null)
             {
                 ContactPoint hit = c.GetContact(0);
                 feel.Squash(Vector3.Project(c.relativeVelocity, hit.normal));
+                Sounds(c, hit);
                 if (path.Count > 0)
                 {
                     Vector4 last = path[path.Count - 1];
