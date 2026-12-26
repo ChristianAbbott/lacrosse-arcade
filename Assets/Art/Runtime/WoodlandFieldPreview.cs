@@ -17,6 +17,7 @@ namespace Crosse
         readonly Vector4[] feet = new Vector4[28];
         readonly List<Transform> cleats = new();
         Mesh[] trees;
+        WoodlandCommunityProps community;
         Shader surface, sky;
         Material oldSky;
         Camera cam;
@@ -53,6 +54,7 @@ namespace Crosse
                 }
             }
             if(visuals==null) return;
+            community?.Tick(active,Camera.main);
             int count=0;
             foreach(var foot in cleats)
             {
@@ -94,6 +96,7 @@ namespace Crosse
                 var random=new System.Random(813);
                 BuildTerrain(hw,hl,apron);
                 BuildTrees(hw,hl,random,leaves);
+                community=new WoodlandCommunityProps(visuals.transform,hw,hl,leaves,ownedMeshes);
                 BuildGrass(hw,hl,random,grass);
                 // Commit visual changes only after resources and meshes have been constructed.
                 foreach(Transform child in world)
@@ -145,6 +148,7 @@ namespace Crosse
         {
             void Tree(float x,float z,float scale)
             {
+                WoodlandCommunityProps.ClearTree(ref x,ref z,hw,hl);
                 var obj=ApprovedArtMesh.Place("Woodland tree",visuals.transform,trees[r.Next(trees.Length)],mat);
                 obj.transform.localPosition=new Vector3(x,Height(x,z,hw,hl),z);
                 obj.transform.localRotation=Quaternion.Euler(0,Range(r,0,360),0);
@@ -206,7 +210,7 @@ namespace Crosse
         {
             foreach(var p in replaced)if(p.Key!=null)p.Key.sharedMaterial=p.Value;
             foreach(var p in hidden)if(p.Key!=null)p.Key.enabled=p.Value;
-            replaced.Clear();hidden.Clear();cleats.Clear();
+            replaced.Clear();hidden.Clear();cleats.Clear();community=null;
             if(cam!=null){cam.clearFlags=oldClear;RenderSettings.skybox=oldSky;}
             cam=null;oldSky=null;
             Shader.SetGlobalInt("_WoodlandFootCount",0);

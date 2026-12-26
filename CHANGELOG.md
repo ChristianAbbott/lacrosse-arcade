@@ -2,6 +2,11 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · Woodland field: community add-ons V1
+- Added three equally spaced, centered aluminum bleachers on one sideline, a folding scorer’s table and chair directly opposite at midfield, and a small cedar snack bar off one end.
+- The manual flip-card scorekeeper reads the existing match score and flips changed digits on goals; no scoring rules or gameplay state changed. Local tree setbacks and camera occlusion protection preserve the cozy scene and play visibility.
+- Runtime-only art meshes use the existing Woodland shader, no colliders. Unity live camera and performance checks are pending.
+
 ## 2026-12-26 · Camera: sees the cage while you wind up, and can follow the play
 - Winding up a shot swings the view round until the cage is in it, also from the side or behind the cage. It stays through the shot, then goes back to where you had it. Quick sticks do not move it.
 - A stick held since the shot keeps you running the same way while the view goes back.
