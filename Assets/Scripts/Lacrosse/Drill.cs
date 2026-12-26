@@ -53,7 +53,7 @@ namespace Crosse
             "MOVE: run around with the left stick",
             "DASH: press Cross",
             "CAMERA: turn the view with the right stick (left / right)",
-            "HANDS: click a stick (L3 / R3) to switch hands",
+            "HANDS: click the right stick (R3) to switch hands",
             "SHUFFLE: hold L2 and side-step",
             "WIND UP: pull the right stick back",
             "SCORE: push forward to shoot, then aim with the left stick",

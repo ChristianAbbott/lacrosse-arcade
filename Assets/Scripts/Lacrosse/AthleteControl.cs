@@ -30,6 +30,9 @@ namespace Crosse
         float dashWantedUntil, tapFrom = -1f;
         internal bool lobStickRested; // he has let the left stick go since the lob was thrown to him: it is his again
         bool sprintHeld;
+        internal bool sprintOn;        // L3 sprint: stays on until the stick is let go or L3 is clicked again
+        float sprintStickAt;           // last time the move stick was pushed
+        const float SprintLetGo = 0.15f; // a stick swung through the middle does not end the sprint
 
         Vector3 HumanControl(float dt)
         {
@@ -43,7 +46,9 @@ namespace Crosse
             else if (dir.sqrMagnitude > 0.09f) facing = dir.normalized;
             else facing = heading;
 
-            if (Controls.HandSwitchPressed() && !(HasBall && Controls.ModifierHeld())) SwitchHand(); // with L1 held, R3 is the trick shot
+            bool handClick = Controls.HandSwitchPressed();
+            bool winding = HasBall && shotPhase == ShotPhase.Winding; // no changing hands mid wind-up: R3 cancels the shot instead
+            if (handClick && !winding && !(HasBall && Controls.ModifierHeld())) SwitchHand(); // with L1 held, R3 is the trick shot
 
             // shuffle (hold L2 / Ctrl): two hands on the stick, side-step and back-pedal while keeping your eyes on the man you're guarding.
             // On offense you can shuffle too, with or without the ball: you face the nearest defender and your stick stays up.
@@ -133,7 +138,8 @@ namespace Crosse
             }
             else
             {
-                if (shotPhase != ShotPhase.None && Controls.CancelPressed() && !Airborne) CancelShot(true); // Circle / G = fake
+                bool cancel = Controls.CancelPressed() || (winding && handClick); // Circle / G, or R3 in the wind-up = fake
+                if (shotPhase != ShotPhase.None && cancel && !Airborne) CancelShot(true);
 
                 if (shotPhase == ShotPhase.None)
                 {
@@ -226,7 +232,12 @@ namespace Crosse
             else if (shotPhase != ShotPhase.None || (m - shotRunStick).magnitude > 0.35f) shotRunUntil = 0f;
             else if (Time.time < shotRunUntil) dir = shotRun;
 
-            // the sprint button: hold it to sprint, tap it for a move (a dodge to the side or back with the ball, a body check without)
+            // Cross is the move button (a dodge to the side or back with the ball, a body check without) and L3 sprints.
+            // On the keyboard Space does both: tap for the move, hold to sprint.
+            if (Controls.SprintClicked()) { sprintOn = !sprintOn; sprintStickAt = Time.time; }
+            if (Time.time - sprintStickAt > SprintLetGo || shotPhase != ShotPhase.None || stance || Gassed || winded) sprintOn = false;
+            if (m.magnitude > 0.35f) sprintStickAt = Time.time;
+
             if (shotPhase != ShotPhase.None) { dashWantedUntil = 0f; tapFrom = -1f; }
             else
             {
@@ -243,7 +254,7 @@ namespace Crosse
                     tapFrom = -1f;
                     sprintHeld = false;
                 }
-                if (sprintHeld) wantSprint = true;
+                if (sprintHeld || sprintOn) wantSprint = true;
             }
 
             // a lob hangs long enough that control has already moved to the man it is for: he runs under it by himself.

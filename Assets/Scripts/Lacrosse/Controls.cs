@@ -16,11 +16,12 @@ namespace Crosse
     ///   L1 + right stick    : with the ball, stick moves (Shift + tap W/A/S/D): see AthleteMoves.cs
     ///   L2 with the ball    : protect the stick
     ///   R1 / Triangle       : in a wind-up, jump shot (Cross / Space do it too)
-    ///   Cross / Space       : dash
+    ///   Cross / Space       : dash (hold Space to sprint)
+    ///   L3                  : sprint, click once and it lasts until you let the stick go or click again
     ///   Circle              : switch player (without the ball); during a shot: cancel = fake (F, G)
     ///   Right stick / Z, C  : turn the camera
     ///   Q / Tab             : switch player
-    ///   L3, R3 / E          : switch stick hand
+    ///   R3 / E              : switch stick hand; in a wind-up it cancels the shot instead
     ///   Mouse + keyboard    : hold left click to wind up, release to shoot (tap = quick stick)
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -410,14 +411,20 @@ namespace Crosse
             return true;
         }
 
-        /// <summary>The same button, still down: hold to sprint.</summary>
+        /// <summary>Keyboard only: Space still down = sprint. (A pad sprints with L3, see SprintClicked.)</summary>
         public static bool DashHeld()
         {
             if (src != null) return src.Held(PlayerInput.B.Dash);
-            var g = Gamepad.current;
-            if (g != null && g.buttonSouth.isPressed) return true;
             var k = Keyboard.current;
             return k != null && k.spaceKey.isPressed;
+        }
+
+        /// <summary>L3: start or stop sprinting.</summary>
+        public static bool SprintClicked()
+        {
+            if (src != null) return src.Pressed(PlayerInput.B.Sprint);
+            var g = Gamepad.current;
+            return g != null && g.leftStickButton.wasPressedThisFrame;
         }
 
         public static bool DashPressed()
@@ -468,12 +475,12 @@ namespace Crosse
             return k != null && k.leftCtrlKey.isPressed;
         }
 
-        /// <summary>Change stick hand: click either thumbstick (L3 / R3), E, or middle mouse.</summary>
+        /// <summary>Change stick hand: click the right thumbstick (R3), E, or middle mouse.</summary>
         public static bool HandSwitchPressed()
         {
             if (src != null) return src.Pressed(PlayerInput.B.Hand);
             var g = Gamepad.current;
-            if (g != null && (g.leftStickButton.wasPressedThisFrame || g.rightStickButton.wasPressedThisFrame)) return true;
+            if (g != null && g.rightStickButton.wasPressedThisFrame) return true;
             var k = Keyboard.current;
             if (k != null && k.eKey.wasPressedThisFrame) return true;
             var m = Mouse.current;

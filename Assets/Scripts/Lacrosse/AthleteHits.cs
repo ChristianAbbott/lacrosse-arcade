@@ -9,6 +9,10 @@ namespace Crosse
         const float SoftestKnockdown = 8.5f, HardestHit = 14f; // impact, m/s (see GetChecked): a running check is 7.8, a sprinting one 10, head-on 14 or more
         const float SoftKnockChance = 0.25f, HardKnockChance = 1f; // how often those two put a man down
         const float ShieldedKnock = 0.7f;                      // share of that chance into his shielded side
+        // Winding up for a shot he is open: the price of being able to pull out of it.
+        const float LoadingStrip = 0.15f;                     // added to the chance a check knocks it loose
+        const float LoadingCover = -0.7f;                     // only a check from well round his far side is shielded (-0.3 normally)
+        const float LoadingImpact = 1f, LoadingKnock = 1.3f;  // a hit counts this much harder (m/s) and puts him down more often
         const float LooseBallRange = 5f;                       // a man without the ball can be hit this close to a loose ball, metres
         const float ShortSlide = 9.5f, LongSlide = 12.5f;      // how fast a flattened player slides off: about 2.3 to 3.9 m
         const float ReelSecs = 0.75f;                          // how long a stumble takes to straighten out

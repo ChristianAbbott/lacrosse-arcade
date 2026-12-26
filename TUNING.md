@@ -65,6 +65,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 |---|---|---|---|
 | Stick check strength (normal, from stance) | `AthleteAi.cs` | `stance ? 0.52f : 0.40f` | 0.40, 0.52 (the hit angle, your build and bot skill also change the odds) |
 | Time between stick checks | `AthleteAi.cs` | `checkReadyAt = Time.time +` | 1 s |
+| How much more open a player winding up is: added strip chance, shield angle, extra hit speed, knockdown multiplier | `AthleteHits.cs` | `LoadingStrip =`, `LoadingImpact =` | 0.15, -0.7, 1 m/s, 1.3 |
 | Sprint tank every stick check costs, and the wait before it refills | `AthleteSprint.cs` | `CheckCost =`, `CheckPause =` | 0.25, 1.2 s |
 | Double team: how close, and what it adds to a check | `AthleteCrowd.cs` | `DoubleReach =`, `DoubleStripBonus =` | 2.4 m, +0.2 |
 | Double team: losing it without a check (how close, chance a second driving in, standing) | `AthleteCrowd.cs` | `SqueezeReach =`, `SqueezeInto =` | 2 m, 0.7, 0.2 (L2 halves) |

@@ -15,7 +15,6 @@ namespace Crosse
         public CharacterController cc;
         public Transform facingRoot;
         public Transform pocket;
-        public GameObject ring;
 
         // ---- screens (picks) ----
         /// <summary>Set by the controls / AI each frame: this player is planting to set a screen.</summary>
@@ -227,9 +226,6 @@ namespace Crosse
             pk.localPosition = new Vector3(0.5f, 1.43f, 1.01f);
             a.pocket = pk;
 
-            var ring = Mats.Prim(PrimitiveType.Cylinder, root.transform, "ControlRing", new Vector3(0f, 0.03f, 0f), new Vector3(1.6f, 0.01f, 1.6f), new Color(1f, 0.92f, 0.2f), false);
-            ring.SetActive(false);
-            a.ring = ring;
             var disc = Mats.Prim(PrimitiveType.Cylinder, root.transform, "ScreenDisc", new Vector3(0f, 0.04f, 0f), new Vector3(2.2f, 0.01f, 2.2f), new Color(0.3f, 0.9f, 1f), false);
             disc.SetActive(false);
             a.screenDisc = disc;

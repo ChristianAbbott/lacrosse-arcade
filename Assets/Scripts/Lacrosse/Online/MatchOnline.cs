@@ -86,10 +86,8 @@ namespace Crosse
         {
             if (a == controlled) return;
             int side = controlled != null ? controlled.team : -1;
-            if (controlled != null) controlled.ring.SetActive(false);
             controlled = a;
             if (a == null) return;
-            a.ring.SetActive(true);
             if (a.team != side) cam.FaceTeam(a.team);
         }
 

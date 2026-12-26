@@ -8,6 +8,12 @@ Newest first. Add a line for every change that affects play, code structure or a
 - The stick itself goes round his mask on the way to a save as well as on the way back. For a low shot it lies at an angle (`Steepest`), so the butt end no longer comes up through his mask, and he keeps to the side he picked. The ready stance holds it a little farther in front.
 - Tested in Unity with 23 kinds of save, left- and right-handed, and with a catch, hold and clear. The stick still brushes the helmet in about 2% of frames and crossing forearms touch in 2 to 3%, for a frame or a few in the fastest reaches. Saves with a left-handed keeper on the same 924 shots: 74.5%, from 72%. Not yet played in a match.
 
+## 2026-12-25 · Playtest round two: cancel, L3 sprint, open while winding up
+- R3 cancels a shot in the wind-up (Circle still does). It does not switch hands mid wind-up, and L3 no longer switches hands.
+- Sprint is a click of L3: it lasts until the left stick is let go or L3 is clicked again. Cross is the move only, and acts on the press. Keyboard is as before.
+- A player winding up is more open: check strip chance +0.15, shielded only from well round the far side, body hits count 1 m/s harder and knock down 1.3 times as often.
+- The yellow disc under the player you control is gone. The arrow over his head stays.
+
 ## 2026-12-25 · Athletic Motion V1 (field players)
 - Added weight transfer, torso counter-rotation, restrained helmet follow-through, contextual head turns and elbow clearance to V7 field players. The live grip and foot targets, contact timing, goalie rig and gameplay scripts are unchanged. See ART_DIRECTION.md for the comparison toggle and Unity checks. Offline checks only, Unity playtest pending.
 

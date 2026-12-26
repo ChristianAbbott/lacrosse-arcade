@@ -659,12 +659,11 @@ namespace Crosse
             if (controlled != null)
             {
                 controlled.isControlled = false;
-                controlled.ring.SetActive(false);
+                controlled.sprintOn = false;
                 controlled.CancelShot(false);
             }
             controlled = a;
             a.isControlled = true;
-            a.ring.SetActive(true);
         }
 
         void UpdateControlled()
@@ -1112,17 +1111,17 @@ namespace Crosse
             {
                 if (Controls.IsPlayStation())
                 {
-                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    R1 in the wind-up: Jump shot    L1 in the wind-up: Bounce    Circle: Fake    R2: Pass"
+                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    R1 in the wind-up: Jump shot    L1 in the wind-up: Bounce    R3 / Circle: Fake    R2: Pass"
                         : "L Stick: Move    R1: Bump check    L1: Sticks up / screen    L1 + R Stick: Poke (up) / lift (down) / slap (side)    L2: Shuffle / stance";
-                    line2 = carrying ? "L1 + R Stick: Face / split / roll / toe drag    L1 + R3: Between the legs    L2: Protect    Cross: Dash    R3: Hand    Options: Pause"
-                        : "Circle: Switch    R2 / Square: Call for the ball    Cross: Dash    L3/R3: Hand    Options: Pause";
+                    line2 = carrying ? "L1 + R Stick: Face / split / roll / toe drag    L1 + R3: Between the legs    L2: Protect    Cross: Dash    L3: Sprint    R3: Hand    Options: Pause"
+                        : "Circle: Switch    R2 / Square: Call for the ball    Cross: Dash    L3: Sprint    R3: Hand    Options: Pause";
                 }
                 else
                 {
-                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    RB in the wind-up: Jump shot    LB in the wind-up: Bounce    B: Fake    RT: Pass"
+                    line1 = carrying ? "R Stick: pull back, then push to shoot (back to the side = sidearm)    RB in the wind-up: Jump shot    LB in the wind-up: Bounce    R3 / B: Fake    RT: Pass"
                         : "L Stick: Move    RB: Bump check    LB: Sticks up / screen    LB + R Stick: Poke (up) / lift (down) / slap (side)    LT: Shuffle / stance";
-                    line2 = carrying ? "LB + R Stick: Face / split / roll / toe drag    LB + R3: Between the legs    LT: Protect    A: Dash    R3: Hand    Start: Pause"
-                        : "B: Switch    RT / X: Call for the ball    A: Dash    L3/R3: Hand    Start: Pause";
+                    line2 = carrying ? "LB + R Stick: Face / split / roll / toe drag    LB + R3: Between the legs    LT: Protect    A: Dash    L3: Sprint    R3: Hand    Start: Pause"
+                        : "B: Switch    RT / X: Call for the ball    A: Dash    L3: Sprint    R3: Hand    Start: Pause";
                 }
             }
             else

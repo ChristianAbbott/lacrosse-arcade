@@ -514,10 +514,11 @@ namespace Crosse
             // ball unless it is hard enough to put him down, which is less likely from there.
             bool doubled = carrier && DoubleTeamed; // two men on him: he cannot hide the stick from both
             // in a dodge what counts is where the stick really is, not which hand it is in
+            bool loading = carrier && shotPhase != ShotPhase.None; // winding up for a shot
             bool shielded = carrier && !doubled && toChecker.sqrMagnitude > 0.01f
                             && (dodging ? !StickShowingTo(by.Pos)
-                                        : Vector3.Dot(toChecker.normalized, ExposedSide) < (stickCheck && Protecting ? ProtectCover : -0.3f));
-            bool knockdown = !stickCheck && (Airborne || Random.value < KnockdownChance(impact) * (shielded ? ShieldedKnock : 1f));
+                                        : Vector3.Dot(toChecker.normalized, ExposedSide) < (loading ? LoadingCover : stickCheck && Protecting ? ProtectCover : -0.3f));
+            bool knockdown = !stickCheck && (Airborne || Random.value < KnockdownChance(loading ? impact + LoadingImpact : impact) * (shielded ? ShieldedKnock : 1f) * (loading ? LoadingKnock : 1f));
             if (shielded && !knockdown)
             {
                 if (stickCheck)
@@ -533,7 +534,7 @@ namespace Crosse
             }
 
             // Players have good stick skills: most checks don't pop the ball out, and stick-side hits are the dangerous ones.
-            if (carrier && !knockdown && Random.value > StripChance(by, baseChance) + (Airborne ? 0.25f : 0f) + (doubled ? DoubleStripBonus : 0f)) // nothing to brace with in the air
+            if (carrier && !knockdown && Random.value > StripChance(by, baseChance) + (Airborne ? 0.25f : 0f) + (doubled ? DoubleStripBonus : 0f) + (loading ? LoadingStrip : 0f)) // nothing to brace with in the air
             {
                 if (!stickCheck) { BounceOff(by, away, impact); return; } // knocked about, but he keeps the ball
                 CheckFx.Tap(this);

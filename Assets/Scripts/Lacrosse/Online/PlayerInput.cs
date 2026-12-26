@@ -10,7 +10,7 @@ namespace Crosse
     /// </summary>
     public sealed class PlayerInput
     {
-        public enum B { Modifier, Trick, FlickUp, FlickDown, FlickLeft, FlickRight, Sidearm, Cancel, Shoot, Call, Pass, Dash, Check, Up, Defense, Hand, Switch, Draw, Jump, Count }
+        public enum B { Modifier, Trick, FlickUp, FlickDown, FlickLeft, FlickRight, Sidearm, Cancel, Shoot, Call, Pass, Dash, Check, Up, Defense, Hand, Switch, Draw, Jump, Sprint, Count }
 
         internal readonly Controls.Memory mem = new Controls.Memory();
         internal Vector2 move, look;
@@ -71,6 +71,7 @@ namespace Crosse
             Press(B.Call, Controls.CallPressed());
             Press(B.Pass, Controls.PassTapped());
             Press(B.Dash, Controls.DashPressed());
+            Press(B.Sprint, Controls.SprintClicked());
             Press(B.Check, Controls.CheckPressed());
             Press(B.Hand, Controls.HandSwitchPressed());
             Press(B.Switch, Controls.SwitchPressed(false));

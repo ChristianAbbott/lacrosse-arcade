@@ -150,8 +150,8 @@ namespace Crosse
             "Pass: R2 or Square (hold L1 to lob)        Switch player (no ball): Circle        Call for the ball: Square or R2",
             "L2: protect the stick with the ball, shuffle / stance without it        Sticks up / screen: L1",
             "Checks: R1 or Triangle = bump. Hold L1, right stick up = poke, down = lift, left / right = slap",
-            "Dash: Cross (with the ball: push sideways = split dodge, back = roll dodge)",
-            "Face-off: after the whistle, Cross to stop the marker (mash if close), left stick to aim        Fake: Circle        Switch hands: L3 / R3",
+            "Sprint: click L3        Dash: Cross (with the ball: push sideways = split dodge, back = roll dodge)",
+            "Face-off: after the whistle, Cross to stop the marker (mash if close), left stick to aim        Fake: Circle (or R3 in the wind-up)        Switch hands: R3",
             "Turn camera: right stick left / right        Pause: Options or Share" };
         static readonly string[] KeyControls = {
             "Move: W A S D        Aim passes: mouse",
