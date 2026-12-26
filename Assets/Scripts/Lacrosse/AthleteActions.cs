@@ -16,7 +16,7 @@ namespace Crosse
         {
             if (pendingThrow) return;
             pLobSecs = 0f;
-            float delay = kind == Ball.ThrowKind.Pass ? (isGoalie ? 0.3f : 0.11f) : ((shotQuick || !isControlled && !botWound) ? SnapDelay : 0f); // charged shots are already cocked
+            float delay = kind == Ball.ThrowKind.Pass ? (isGoalie ? ClearWind : 0.11f) : ((shotQuick || !isControlled && !botWound) ? SnapDelay : 0f); // charged shots are already cocked
             if (BallRolling) delay = Mathf.Max(delay, SeatLeft + 0.06f); // not before the ball is in the pocket
             if (delay <= 0f) { ThrowNow(dirH, speed, targetDist, targetHeight, kind); return; }
             dirH.y = 0f;
@@ -394,37 +394,15 @@ namespace Crosse
             return false;
         }
 
+        /// <summary>Field players only: the keeper's stick has to touch the ball (AthleteGoalieContact.cs).</summary>
         void TryPickup()
         {
-            if (isGoalie && match.ball != null && match.ball.holder == null && match.ball.lastKind == Ball.ThrowKind.Shot && !match.ball.hitIron
-                && match.ball.lastThrower != null && match.ball.lastThrower.team != team)
-            {
-                // any contact with the keeper (body or stick, caught or not) resets the shot clock
-                Vector3 bp0 = match.ball.transform.position - Pos;
-                float hy = bp0.y;
-                bp0.y = 0f;
-                bool stickTouch = (match.ball.transform.position - pocket.position).magnitude < 0.9f;
-                if ((bp0.magnitude < 0.95f && hy < 2.3f) || stickTouch) match.ShotHitIron(match.ball);
-            }
             Ball b = match.ball;
             if (!hasStick || b.holder != null || Stunned || Time.time < cantPickupUntil) return;
             if (match.Recouping) return; // dead ball: nobody touches it until the recoup is over
             if (match.AwardActive && match.ballAward != this) return; // after going out of bounds only the awarded player may take it
 
             bool got;
-            if (isGoalie)
-            {
-                // goalies make saves with the stick: the ball has to reach the pocket, and harder shots are harder to catch
-                float sp = b.Velocity.magnitude;
-                float r = sp > 18f ? 0.42f : (sp > 10f ? 0.6f : 1.0f);
-                float dsd = Vector3.Dot(b.transform.position - Pos, facingRoot.right) * (rightHanded ? 1f : -1f);
-                r *= dsd > 0f ? 1.2f : 1.1f; // easier to catch on the stick side than across the body
-                Vector3 flat = b.transform.position - Pos;
-                float horiz = new Vector2(flat.x, flat.z).magnitude;
-                got = (b.transform.position - pocket.position).magnitude < r ||
-                      (sp < 8f && b.transform.position.y < 0.7f && horiz < 1.4f); // scoop a slow ground ball
-            }
-            else
             {
                 // nobody but the keeper catches a live shot out of the air: field players only stop one with their body
                 if (b.lastKind == Ball.ThrowKind.Shot && b.Velocity.magnitude > 10f) return;
@@ -476,7 +454,6 @@ namespace Crosse
             SimStats.ShotEnded();
             if (!isGoalie && b.lastKind != Ball.ThrowKind.Pass && b.transform.position.y < 0.9f) statGroundBalls++;
             receivedFrom = b.lastKind == Ball.ThrowKind.Pass ? b.lastThrower : null;
-            if (isGoalie) catchSpot = b.transform.position;
             b.Pickup(this);
             match.ClearAward();
             pickupTime = Time.time;

@@ -174,6 +174,15 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How far the stick goes in that step, low and high shots (higher = more saves in the corners) | `AthleteGoalie.cs` | `StepLow =`, `StepHigh =` | 0.95, 0.5 |
 | The least of that, picked per shot, and the share on the stick side | `AthleteGoalie.cs` | `StepLeast =`, `StepStick =` | 0.62, 0.85 |
 | How far off his read is, stick side and off side | `AthleteGoalie.cs` | `StickSideMiss =`, `OffSideMiss =` | 0.55, 1.4 |
+| How big the misread is, side to side and up and down (before the line above; higher = more misses) | `AthleteAi.cs` | `goalieNoiseStickX =`, `goalieNoiseStickY =` | 0.1 + 0.22, 0.12 + 0.25 m (the second part shrinks with difficulty) |
+| The least of the way the stick goes in the first step (higher = more catches) | `AthleteGoalie.cs` | `StepSure =` | 0.55 |
+| How far out in front he meets a shot, and the least | `AthleteGoalie.cs` | `MeetAhead =`, `MeetLeast =` | 0.8, 0.6 m |
+| How wide his body is for the ball (higher = more blocks) | `Athlete.cs` | `a.cc.radius =` | 0.33 m |
+| How far inside the rim the ball has to be to go in (higher = more rim shots) | `AthleteGoalieContact.cs` | `MouthRub =` | 0.05 m |
+| How hard the ball comes off the rim, net and gloves | `AthleteGoalieContact.cs` | `RimBounce =` | 0.45, 0.15, 0.2 of its speed |
+| Loose balls he goes for: top speed, and how far past his crease spot | `AthleteGoalie.cs` | `LooseSlow =`, `LooseReach =` | 9 m/s, 0.95 m |
+| Clear: wind-up, and the last part where the stick comes through | `AthleteGoalie.cs` | `ClearWind =`, `ClearWhip =` | 0.36, 0.08 s |
+| The keeper's cradle: turn, pace, sway | `AthleteGoalie.cs` | `CradleTurn =` | 24 degrees, 8, 0.045 m |
 | Stick speed on the way down to a low shot | `AthleteGoalie.cs` | `DropDrive =` | 1.8 times |
 | The farthest out in front the goalie's stick goes to get round his mask | `AthleteGoalie.cs` | `MaskClear =` | 0.5 m |
 | How far round the goalie's shaft may go for a low shot | `AthleteGoalie.cs` | `Steepest =` | 128 degrees |

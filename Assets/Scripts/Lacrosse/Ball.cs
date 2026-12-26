@@ -73,6 +73,8 @@ namespace Crosse
         {
             if (holder == null && !rb.isKinematic)
             {
+                AddKnot(Time.fixedTime, transform.position);
+                pathEnd = Time.fixedTime + Time.fixedDeltaTime;
                 if (transform.position.y < 0.26f) { grounded = true; gravityScale = Floaty; }
                 rb.AddForce(Physics.gravity * (gravityScale - 1f), ForceMode.Acceleration);
 
@@ -149,6 +151,9 @@ namespace Crosse
             if (caughtNow) { caughtNow = false; FlowIn(); }
             float left = Mathf.Clamp01(1f - (Time.time - flowAt) / flowFor);
             drawnAt = transform.position + flowOff * (left * left);
+            float inMesh = Time.time - meshFrom;
+            if (holder != null && holder.isGoalie && inMesh < MeshSecs)
+                drawnAt = transform.position + holder.HeadTurn * ((meshAt + (meshGoing + MeshStiff * meshAt) * inMesh) * Mathf.Exp(-MeshStiff * inMesh));
             feel.Draw(this, drawnAt, false);
         }
 
@@ -163,6 +168,90 @@ namespace Crosse
             if (far > 3f) { flowAt = -9f; return; } // handed over by a whistle, not caught
             flowFor = Mathf.Clamp(2f * far / Mathf.Max(caughtSpeed, 1f), CatchFlowLeast, CatchFlowMost);
             flowAt = Time.time - Mathf.Min(Time.deltaTime, 0.5f * flowFor); // it was already moving this frame
+        }
+
+        // ---------------------------------------------------------------- the flight you see, kept for the keeper's stick (AthleteGoalieContact.cs)
+
+        // the ball is drawn one physics step behind: where it was, and when it is drawn there, with a corner where it hit something
+        readonly System.Collections.Generic.List<Vector4> path = new System.Collections.Generic.List<Vector4>();
+        float pathEnd;          // when the ball will be drawn where the physics has it now
+        const float PathKeep = 0.5f;
+
+        void AddKnot(float t, Vector3 at)
+        {
+            if (path.Count > 0 && t <= path[path.Count - 1].w) return;
+            int old = 0;
+            while (old < path.Count - 1 && path[old + 1].w < t - PathKeep) old++;
+            if (old > 0) path.RemoveRange(0, old);
+            path.Add(new Vector4(at.x, at.y, at.z, t));
+        }
+
+        void StartPath(float t, Vector3 at, float end)
+        {
+            path.Clear();
+            path.Add(new Vector4(at.x, at.y, at.z, t));
+            pathEnd = end;
+        }
+
+        /// <summary>From when on its flight is known: it was let go, moved or knocked then.</summary>
+        internal float PathStart { get { return path.Count > 0 ? path[0].w : Mathf.Infinity; } }
+
+        void Leg(float t, out Vector4 a, out Vector4 b)
+        {
+            int i = path.Count - 1;
+            while (i > 0 && path[i].w > t) i--;
+            a = path[i];
+            Vector3 now = rb.position;
+            b = i + 1 < path.Count ? path[i + 1] : new Vector4(now.x, now.y, now.z, Mathf.Max(pathEnd, a.w + 1e-4f));
+        }
+
+        internal Vector3 PathAt(float t)
+        {
+            Vector4 a, b;
+            Leg(t, out a, out b);
+            return Vector3.Lerp(a, b, (t - a.w) / (b.w - a.w));
+        }
+
+        internal Vector3 PathVelocity(float t)
+        {
+            Vector4 a, b;
+            Leg(t, out a, out b);
+            Vector3 v = ((Vector3)b - (Vector3)a) / (b.w - a.w);
+            return b.w - a.w > 0.002f && v.sqrMagnitude > 0.01f ? v : rb.linearVelocity;
+        }
+
+        /// <summary>The keeper's stick knocked it on: it carries on from there, still the same shot.</summary>
+        internal void KnockAway(Vector3 at, Vector3 velocity, float t)
+        {
+            float end = Mathf.Max(pathEnd, t + 1e-3f);
+            at.y = Mathf.Max(at.y, 0.2f);
+            feel.Squash(rb.linearVelocity - velocity);
+            MoveTo(at);
+            StartPath(t, at, end);
+            bounceShot = false;
+            rb.linearVelocity = velocity;
+        }
+
+        /// <summary>It came off the keeper, his stick or his body: that ends his save, and resets the shot clock (once per shot).</summary>
+        internal void OffKeeper(Athlete a)
+        {
+            if (lastKind != ThrowKind.Shot || lastThrower == null || a.team == lastThrower.team) return;
+            a.TouchedByShot(throwId);
+            if (!hitIron && lastThrower.match != null) lastThrower.match.ShotHitIron(this);
+        }
+
+        Vector3 meshAt, meshGoing;  // where it came through the mouth of the keeper's stick, and how fast: seen from the head
+        float meshFrom = -9f;
+        const float MeshStiff = 30f, MeshFast = 8f, MeshSecs = 0.35f;
+
+        /// <summary>Caught in the keeper's net: it goes the last bit into the mesh from where it came in, and moves with the head.</summary>
+        internal void SettleIn(Athlete a, Vector3 local, Vector3 going)
+        {
+            caughtNow = false;
+            flowAt = -9f;
+            meshAt = local;
+            meshGoing = Vector3.ClampMagnitude(going, MeshFast);
+            meshFrom = Time.time;
         }
 
         void OnDestroy()
@@ -192,16 +281,27 @@ namespace Crosse
 
         void OnCollisionEnter(Collision c)
         {
-            if (holder == null) feel.Squash(Vector3.Project(c.relativeVelocity, c.GetContact(0).normal));
+            if (holder == null)
+            {
+                ContactPoint hit = c.GetContact(0);
+                feel.Squash(Vector3.Project(c.relativeVelocity, hit.normal));
+                if (path.Count > 0)
+                {
+                    Vector4 last = path[path.Count - 1];
+                    Vector3 middle = hit.point + hit.normal * (col.radius * transform.localScale.x);
+                    float took = (middle - (Vector3)last).magnitude / Mathf.Max(c.relativeVelocity.magnitude, 0.1f);
+                    if (took < pathEnd - last.w - 1e-3f) AddKnot(last.w + took, middle);
+                }
+            }
             if (holder != null || lastKind != ThrowKind.Shot || lastThrower == null) return;
             Collider o = c.collider;
             if (o == null) return;
             var a = o.GetComponentInParent<Athlete>();
             bool goalie = a != null && a.isGoalie && a.team != lastThrower.team;
-            if (goalie) a.TouchedByShot(throwId);
+            if (goalie) OffKeeper(a);
             if (hitIron) return;
             bool pipe = o.gameObject.name == "Pipe" && o.GetComponentInParent<Goal>() != null;
-            if ((pipe || goalie) && lastThrower.match != null) lastThrower.match.ShotHitIron(this);
+            if (pipe && lastThrower.match != null) lastThrower.match.ShotHitIron(this);
         }
 
         public void Pickup(Athlete a)
@@ -232,6 +332,7 @@ namespace Crosse
         public void Release(Vector3 velocity, Athlete thrower, ThrowKind kind)
         {
             throwId++;
+            meshFrom = -9f;
             releasedAt = Time.time;
             lastThrower = thrower;
             lastKind = kind;
@@ -248,6 +349,7 @@ namespace Crosse
             holder = null;
             col.enabled = true;
             rb.isKinematic = false;
+            StartPath(Time.time, transform.position, Time.time + Time.fixedDeltaTime);
             rb.linearVelocity = velocity;
             rb.angularVelocity = Random.insideUnitSphere * 10f;
         }
@@ -266,6 +368,7 @@ namespace Crosse
             rb.position = position;
             transform.position = position;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
+            StartPath(Time.time, position, Time.time + Time.fixedDeltaTime);
         }
 
         public void ResetTo(Vector3 position)

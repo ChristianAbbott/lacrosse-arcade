@@ -140,7 +140,7 @@ namespace Crosse
 
             a.cc = root.AddComponent<CharacterController>();
             a.cc.height = 1.8f;
-            a.cc.radius = 0.45f;
+            a.cc.radius = goalie ? 0.33f : 0.45f; // the keeper: as wide as he looks, or shots bounce off the air beside him
             a.cc.center = new Vector3(0f, 0.9f, 0f);
             a.cc.stepOffset = 0.1f;
 
@@ -392,8 +392,8 @@ namespace Crosse
             wasScreening = screening;
             if (screenDisc != null && screenDisc.activeSelf != IsScreen) screenDisc.SetActive(IsScreen);
             EnforceCrease(dt);
-            TryPickup();
-            if (isGoalie) TickSave(dt);
+            if (!isGoalie) TryPickup();
+            else TickSave(dt);
             TryRetrieveStick();
             StanceCheck(dt);
             ResolveStickCheck();
@@ -401,6 +401,7 @@ namespace Crosse
             CheckStrip();
             TickCrowd(dt);
             ApplyFacing(dt);
+            if (isGoalie) GoalieContact(); // his stick is in place for this frame
             FinishScoop(dt);
             ShowTired();
         }
