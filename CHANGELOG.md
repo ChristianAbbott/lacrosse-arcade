@@ -11,7 +11,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 
 ## 2026-12-26 · Playtest notes: rings, restarts, arc-pass calls, 3 minute games
 - The middle game length is 3:00 (was 2:30) and is the default.
-- Replays last 5 s: they reach back far enough to show how the goal or penalty came about.
+- Replays last 5 s: they reach back far enough to show how the goal or penalty came about, and the replay camera stands back while the players, or the scorer and the ball, are apart.
 - Fixed: winding up while backing away, pushing the stick the other way now turns him round instead of keeping him going backwards.
 - Calling for the ball: L1 with the pass button, or a light squeeze of R2, asks for the arc pass. An arc call is answered even with a defender in the lane.
 - The wide cyan disc under a player setting a screen (L1 while a teammate has the ball) is now a thin white ring.

@@ -450,7 +450,9 @@ namespace Crosse
                 Vector3 man = s >= 0 ? Where(s, time) + Vector3.up * 1.2f : ball;
                 // in the build-up the ball may be on a teammate's stick: keep both in view, standing back as they spread
                 float apart = s >= 0 ? Flat(ball - man) * (1f - Mathf.Clamp01((time - keyA) / 0.25f)) : 0f;
-                Vector3 before = Vector3.Lerp(man, (man + ball) * 0.5f, Mathf.InverseLerp(1.5f, 4f, apart));
+                float far = Mathf.InverseLerp(10f, 16f, apart); // too far apart for one picture: watch the ball
+                Vector3 before = Vector3.Lerp(Vector3.Lerp(man, (man + ball) * 0.5f, Mathf.InverseLerp(1.5f, 4f, apart)), ball, far);
+                apart *= 1f - far;
                 l = Vector3.Lerp(before, ball, s < 0 ? 1f : Mathf.SmoothStep(0.25f, 1f, (time - keyA) / 0.25f));
                 float back = 1f + Mathf.Max(0f, apart - 2f) * 0.13f;
                 e = l + (side * 5f - along * 3f) * back;
