@@ -28,6 +28,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `MenuUi` | Input, drawing and text shared by both menus |
 | `GameSettings` (also `TeamSetup`) | Saved settings; team, player, build and gear colour choices |
 | `Season` | Saved five-game season and title game |
+| `PracticeDefense` | The defense end of free practice: the bot you guard, his reps (wait, live, over) and his moves |
 | `Drill` | Tutorial and skills course, run on top of practice mode |
 | `FaceOff` | The face-off after each goal and at the start: stages, input, who wins, and which clip and frame each man shows |
 | `AthleteFaceoff.cs` | The rest of `Athlete`: puts the stick and hands on the Faceoff V1 pose, then lets go of it as he runs or does anything with the stick. Visual only |

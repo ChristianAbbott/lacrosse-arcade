@@ -37,7 +37,7 @@ namespace Crosse
         [System.NonSerialized] public TeamDefense[] defense;
         [System.NonSerialized] public OffenseBrain[] offense;
 
-        // ---- practice field: just you and the goalie, no clock, no score limit ----
+        // ---- practice field: you and the goalie, a bot to guard at the other end (PracticeDefense.cs), no clock, no score limit ----
         public const string PracticePref = "LacrossePractice";
         public static bool Practice { get { return !Online && PlayerPrefs.GetInt(PracticePref, 0) == 1; } }
         /// <summary>Bot-vs-bot simulation: no human player, optional fast-forward, stats logged by SimStats.</summary>
@@ -84,7 +84,7 @@ namespace Crosse
         public void RestartGame()
         {
             replay.Stop();
-            if (Practice) { if (drill != null) drill.Restart(); pGoals = pShots = pSaves = 0; PracticeReset(); }
+            if (Practice) { if (drill != null) drill.Restart(); pGoals = pShots = pSaves = dStops = dSaves = dGoals = 0; PracticeReset(); }
             else Restart();
         }
 
@@ -533,7 +533,7 @@ namespace Crosse
                 for (int i = 0; i <= TeamSize; i++) // 0..TeamSize-1 field players, TeamSize = goalie
                 {
                     bool gk = i == TeamSize;
-                    if (Practice && !((t == 0 && i == 0) || (t == 1 && gk))) continue; // practice: you + the opposing goalie only
+                    if (Practice && !OnPracticeField(t, i, gk)) continue; // PracticeDefense.cs
                     Vector3 p = SpawnPos(t, i, gk);
                     var a = Athlete.Create(this, world, t, i, p, gk);
                     athletes.Add(a);
@@ -542,7 +542,7 @@ namespace Crosse
 
             if (Practice)
             {
-                foreach (var a in athletes) { if (a.team == 0) pPlayer = a; else pGoalie = a; }
+                FindPracticePlayers();
                 controlled = null;
                 if (Drill.Kind != Drill.Free) drill = new Drill(this, Drill.Kind);
                 PracticeReset();
@@ -560,6 +560,7 @@ namespace Crosse
         {
             Vector3 spot = new Vector3(0f, 0f, 9f);
             if (drill != null) spot = drill.ResetSpot(spot);
+            DefendOff();
             pGoalie.Teleport(pGoalie.homePos, pGoalie.AttackDir);
             pPlayer.Teleport(spot, Vector3.forward);
             ball.ResetTo(spot + Vector3.up * 0.5f);
@@ -577,6 +578,7 @@ namespace Crosse
 
         void PracticeUpdate()
         {
+            if (DefendTick()) return; // you are at the other end, playing defense
             KeepBallInPlay();
             if (Controls.RestartPressed()) { if (drill != null) drill.Restart(); PracticeReset(); return; }
             if (drill != null) drill.Update(pPlayer);
@@ -843,6 +845,7 @@ namespace Crosse
             if (ball.lastThrower == null && Time.time - playStartedAt < 4f) return;
             if (Practice)
             {
+                if (DefendGoal(defendingTeam)) return;
                 pGoals++;
                 if (drill != null) drill.OnGoal();
                 Sfx.Play(Sfx.Net);
@@ -1009,7 +1012,7 @@ namespace Crosse
                     Shadowed(new Rect(0f, h * 0.20f, w, h / 20f), drill.Instruction(usePad), smallStyle, Color.white);
                     Shadowed(new Rect(0f, h * 0.25f, w, h / 30f), drill.SkipHint(usePad), smallStyle, new Color(1f, 1f, 1f, 0.7f));
                 }
-                Shadowed(new Rect(0f, 10f + h / 14f, w, h / 30f), "Goals " + pGoals + "    Saved " + pSaves + "    Shots " + pShots + "      (R / Options: reset ball     Esc / Share: pause)", smallStyle, Color.white);
+                if (!DefendHud(w, h)) Shadowed(new Rect(0f, 10f + h / 14f, w, h / 30f), "Goals " + pGoals + "    Saved " + pSaves + "    Shots " + pShots + "      (R / Options: reset ball     Esc / Share: pause" + (pBot != null ? "     other end: defense)" : ")"), smallStyle, Color.white);
             }
             else
             {

@@ -80,6 +80,7 @@ Includes new ideas and implemented prototypes that still need work.
 - [ ] **More instant replays:** standout plays (saves, big hits, steals) and more camera angles.
 - [ ] **Automatic gameplay screenshots:** capture real Unity gameplay from broadcast and behind-player cameras for sharing and progress comparisons; keep separate from Blender renders and concept art.
 - [ ] **Shareable browser-based game demo:** evaluate a Unity WebGL build with controller and keyboard support, suitable performance and a simple shareable link for friends.
+- [~] **Practice playing defense:** a bot at the other end of the practice field who dodges and shoots once you set up in front of him (built 2026-12-27, needs play-testing).
 - [ ] **Practice mode dummies:** a dummy defender and teammate in the practice field, so passes and dodges can be practiced too.
 - [ ] **"Where to change what" guide** for tuning, kept in the README.
 - [ ] **AGENTS.md** telling other AI agents who owns which folder and where the design rules are.

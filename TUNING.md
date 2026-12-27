@@ -21,6 +21,15 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Ring sizes under your player and the ball carrier | `PlayerRings.cs` | `YourSize =` | 1.15, 1.75 m |
 | Bot skill for Rookie, Pro, All-Star | `GameSettings.cs` | `BotSkills =` | 0.35, 0.6, 0.85 |
 
+## Practice: the defense end
+| What | File | Search for | Now |
+|---|---|---|---|
+| Where the bot starts: how far out from the cage, and to the side | `PracticeDefense.cs` | `BotOut =` | 15 m, 6 m |
+| How near and for how long you must be set before he goes | `PracticeDefense.cs` | `ReadyNear =` | 10 m, 0.6 s |
+| How long he may hold the ball, and the wait between reps | `PracticeDefense.cs` | `RepMost =`, `BetweenReps =` | 14 s, 1.6 s |
+| How close he comes before a move, and how long he sizes you up | `PracticeDefense.cs` | `MoveFrom =`, `ThinkWorst =` | 3 m, 1.1 to 0.45 s by difficulty |
+| When he stops waiting for a clean look and shoots | `PracticeDefense.cs` | `ForceAfter =` | 9 s, from 13 m |
+
 ## Movement
 | What | File | Search for | Now |
 |---|---|---|---|

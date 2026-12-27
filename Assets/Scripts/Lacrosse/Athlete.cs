@@ -375,7 +375,7 @@ namespace Crosse
             if (Stunned) { desired = Vector3.zero; charge = 0f; charging = false; shotPhase = ShotPhase.None; release = ShotRelease.Overhand; }
             else if (isGoalie) desired = AiGoalie();
             else if (isControlled) desired = HumanControl(dt);
-            else desired = AiControl();
+            else desired = match.IsPracticeBot(this) ? PracticeControl() : AiControl();
 
             if (pendingThrow)
             {

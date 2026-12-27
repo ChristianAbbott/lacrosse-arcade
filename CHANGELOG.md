@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-27 · Practice: play defense at the other end
+- Free practice has a bot and your own goalie at the other end. Run over midfield and he gets the ball; stand between him and the cage and he goes: split, roll and face dodges, toe drags and shots. He uses the bot difficulty from Settings.
+- The rep ends when you win the ball, push him out or into the crease, he misses, is saved or scores, or after 14 s. He lines up again by himself. Stops, saves and goals against are counted.
+- Run back over midfield and the ball is yours for shooting. The tutorial and the skills course have not changed.
+- Tested in a Windows build with a scripted player: 40 reps against a defender who checks and 20 against one who stands still, plus stick knockdowns, leaving at midfield, restart, tutorial, course and a bot game. Fixed on the way: every rep ended at once after one crease stop, and he got stuck behind the cage. Not yet played by a person.
+
 ## 2026-12-26 · Woodland V3 visual pass (ChatGPT)
 - Original baked cloud panorama, softer turf palette, finer grass shading, forest palette and daylight haze. Reuses existing woodland tree geometry, lines, goals and community props.
 - Animated heel/toe-driven grass pressure with wind, directional bend, short recovery and distance-culled tiles. Fixed-size 256×256 texture at up to 24 Hz replaces the V2 per-vertex foot loop. Visual only; no gameplay scripts, collision, or field size changes.
