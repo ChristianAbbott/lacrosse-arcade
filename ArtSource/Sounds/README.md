@@ -8,7 +8,7 @@ Every game sound is made by `synth.js` (plain math, no recordings, nothing to li
 |---|---|---|---|
 | Whistle | whistle d | Oops | oops f |
 | PenaltyWhistle | foul e | GoodCheck | ding e |
-| Horn | horn l (not picked yet) | LightCheck | tap e |
+| Horn | horn r | LightCheck | tap e |
 | Buzzer | buzzer a | StickCheck | crack d |
 | Pass | pass h | BodyHit | thump c |
 | Shot | whoosh f | Grunt | grunt g |
