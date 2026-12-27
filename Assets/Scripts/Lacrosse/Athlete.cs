@@ -556,7 +556,7 @@ namespace Crosse
         const float TurnRateStill = 540f, TurnRateRunning = 310f; // degrees per second: a half turn at full speed takes about 0.5 s
         const float BodyTurn = 420f, KeeperTurn = 300f;           // the fastest the body itself comes round (shots, throws and dodges are not held back)
         const float TurnSpeedKept = 0.55f;                        // share of speed he still drives for while facing the wrong way
-        const float SideHop = 6.6f, SideCut = 75f;                // the offense's side shuffle: m/s (a tenth less with the ball), and how hard he cuts back
+        const float SideHop = 5.9f, SideCut = 75f;                // the offense's side shuffle: m/s (a tenth less with the ball), and how hard he cuts back
         const float RunAccel = 32f, CutAccel = 50f;               // m/s per second: lined up, and in a hard cut
 
         /// <summary>Nobody spins like a top: after turning one way, a big turn back unwinds instead of completing the circle.</summary>

@@ -2,6 +2,14 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-27 · Side shuffle: slower steps with weight, and feet that never touch
+- Going sideways he takes about 4 to 5 steps a second instead of 6. The front foot pushes off, the back foot follows right behind it, he travels low with both off the grass, and lands front foot first. His knees and chest give as he lands, with a small puff of dust where the back foot bites.
+- His feet stay about shoulder width apart (0.33 to 0.88 m in every shuffle and cut filmed; they came within 0.25 m before, a shoe's width): one in the air goes round the other, and no foot goes further out than his leg reaches. Backpedal steps are slower too.
+- Cutting back or stopping hard, his outside foot stabs down, holds, and pushes him the other way, with the dust there.
+- Offense's side shuffle is back to 5.9 m/s (5.3 with the ball), from 6.6. The quick cut back is unchanged. Defenders move as fast as before. Looks only, apart from that speed.
+- For ChatGPT to know about: `FieldPlayerLocomotion.Shuffle` drops his hips and puffs the dust (`LandSink`, `LandFold`). No clip changed.
+- Tested in Windows builds with a scripted player, and with bot games. Not yet played by a person, and online was not tested.
+
 ## 2026-12-27 · Player movement: passes, defensive stance, wind-up, shuffle
 - **Passing:** after the ball leaves, the top hand pushes the head out after it and the bottom hand pulls the butt end back to the other hip, then the stick comes back to the carry. It used the end of the shot before, which swings the stick right across him and folded his arms together.
 - **Defensive stance:** a slight squat with the chest up and the feet wide. His feet take real steps that match his pace, any way he goes: a foot on the grass stays put until he picks it up. Running ahead out of the stance is still a run. Before, running legs turned sideways under a square chest, 30% too quick.

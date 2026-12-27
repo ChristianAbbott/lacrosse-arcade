@@ -210,6 +210,7 @@ namespace Crosse
         const float FeetWide = 0.25f, FeetWideDefending = 0.27f; // m each foot from the middle
         const float SquatDown = 0.035f, SquatDefending = 0.06f;  // m his hips sink into it
         const float ChestUp = 4f, ChestUpDefending = 8f;         // degrees his chest comes up from the lean of the clips
+        const float LandSink = 0.06f, LandFold = 4f;             // m his hips drop and degrees his chest gives as he lands a side step
         const float SinkMost = .2f;                              // of his leg: as low as he goes to reach a far foot
         const float HipsOpen = 16f;                              // degrees the hips open to the way he shuffles
         const float RunOutOfIt = 3.6f;                           // m/s ahead: from here he runs instead of shuffling
@@ -507,11 +508,12 @@ namespace Crosse
 
             // chest up, hips a little open to the way he goes
             float going = v.magnitude < .3f ? 0f : v.x / Mathf.Max(v.magnitude, 1.5f);
-            Turn(Quaternion.AngleAxis(-Mathf.Lerp(ChestUp, ChestUpDefending, guard) * set, yaw * Vector3.right), pos[0], false);
+            Turn(Quaternion.AngleAxis((LandFold * feet.Weight - Mathf.Lerp(ChestUp, ChestUpDefending, guard)) * set, yaw * Vector3.right), pos[0], false);
+            if (feet.Bite >= 0) FootDust.Puff(feet.At(feet.Bite)); // he pushes off this one
             rot[0] = Quaternion.AngleAxis(HipsOpen * going * set, Vector3.up) * rot[0];
 
             // sit into it, and lower if a foot would not reach the grass otherwise
-            float down = Mathf.Lerp(SquatDown, SquatDefending, guard) - feet.Lift;
+            float down = Mathf.Lerp(SquatDown, SquatDefending, guard) - feet.Lift + LandSink * feet.Weight;
             for (int i = 0; i < 2; i++)
             {
                 int thigh = First(i);
