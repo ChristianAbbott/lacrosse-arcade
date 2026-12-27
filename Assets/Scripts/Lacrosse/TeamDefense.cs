@@ -266,7 +266,7 @@ namespace Crosse
         {
             float u = aggr * 0.4f;
             int down = match.score[1 - team] - match.score[team];
-            float late = match.overtime ? 0f : Mathf.Clamp01(1f - match.timeLeft / 60f); // builds over the last minute
+            float late = match.overtime || match.half < 2 ? 0f : Mathf.Clamp01(1f - match.timeLeft / 60f); // builds over the last minute
             if (down > 0) u += Mathf.Min(down, 3) * 0.2f + late * 0.7f;
             else if (down < 0) u -= Mathf.Min(-down, 3) * 0.1f + late * 0.5f;
             if (holder.stamina < 0.3f) u += 0.3f; // he is gassed: go at him

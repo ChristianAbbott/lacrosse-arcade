@@ -246,7 +246,7 @@ namespace Crosse
             {
                 if (page == Page.Main)
                     return new[] { "Jump into a match.", "Host a game for your friends, or join one.", "Five games, then the title game.", "Name your team, pick colors, set up your player.", "Free shooting or a timed skills course.",
-                                   "Learn the controls one at a time.", "See every button.", "Difficulty, game length, camera and sound.", "" }[Mathf.Clamp(sel, 0, 8)];
+                                   "Learn the controls one at a time.", "See every button.", "Difficulty, half length, camera and sound.", "" }[Mathf.Clamp(sel, 0, 8)];
                 if (IsPlayAs(sel)) return MenuUi.PlayAsNote;
                 if (page == Page.Play)
                     return sel == 5 ? "Bots play each other for 10 games and log stats. + / - changes speed." : "";

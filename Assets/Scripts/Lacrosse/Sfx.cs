@@ -6,7 +6,7 @@ namespace Crosse
     /// <summary>
     /// Every sound in the game. The clips are in Resources/Sounds; the recipes they were made from are in ArtSource/Sounds.
     /// Play: something that happens in the match (an online host passes it on to the guests).
-    /// Local: only on this computer (menus, footsteps, the crowd's murmur).
+    /// Local: only on this computer (menus, footsteps, the sounds of the woods).
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Sfx
@@ -15,7 +15,7 @@ namespace Crosse
         public static AudioClip Whistle, Foul, Horn, Buzzer;                       // Foul: penalties and broken rules; Whistle: everything else
         public static AudioClip Pass, Shot, Catch, Scoop, Net, Post, Bounce, Oops;
         public static AudioClip Crack, Tap, Ding, Hit, Grunt, Knockdown, StickDrop, Keeper, Dodge;
-        public static AudioClip Ooh, Cheer, Murmur, Music, MenuMove, MenuPick;
+        public static AudioClip Woods, Music, MenuMove, MenuPick;
         static AudioClip[] steps, sprints;
 
         /// <summary>What a host sends a guest, by its place in this list. Changing it means a new NetGame.Version.</summary>
@@ -39,12 +39,12 @@ namespace Crosse
             Net = Clip("Net"); Post = Clip("Post"); Bounce = Clip("Bounce"); Oops = Clip("Oops");
             Crack = Clip("StickCheck"); Tap = Clip("LightCheck"); Ding = Clip("GoodCheck"); Hit = Clip("BodyHit"); Grunt = Clip("Grunt");
             Knockdown = Clip("Knockdown"); StickDrop = Clip("StickDrop"); Keeper = Clip("Keeper"); Dodge = Clip("Dodge");
-            Ooh = Clip("CrowdOoh"); Cheer = Clip("CrowdCheer"); Murmur = Clip("CrowdMurmur");
+            Woods = Clip("Woods");
             Music = Clip("MenuMusic"); MenuMove = Clip("MenuMove"); MenuPick = Clip("MenuPick");
             steps = new[] { Clip("Step1"), Clip("Step2"), Clip("Step3"), Clip("Step4") };
             sprints = new[] { Clip("Sprint1"), Clip("Sprint2"), Clip("Sprint3"), Clip("Sprint4") };
             Shared = new[] { Whistle, Foul, Horn, Buzzer, Pass, Shot, Catch, Scoop, Net, Post, Bounce, Oops, Crack, Tap, Ding, Hit, Grunt, Knockdown,
-                             StickDrop, Keeper, Dodge, Ooh, Cheer };
+                             StickDrop, Keeper, Dodge };
         }
 
         static AudioClip Clip(string name)

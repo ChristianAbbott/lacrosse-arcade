@@ -41,7 +41,7 @@ Field, goals, shooting, passing, checks, basic goalie/bot/face-off prototypes, s
 - Animation polish
 
 ## Milestone 5b: presentation
-- ~~Goal and penalty replays in slow motion~~ (built 2026-12-25, needs play-testing), announcer, ~~crowd reactions~~ (built 2026-12-26), box score, celebrations, sideline and top-down cameras
+- ~~Goal and penalty replays in slow motion~~ (built 2026-12-25, needs play-testing), announcer, crowd reactions (removed 2026-12-26: annoying), box score, celebrations, sideline and top-down cameras
 
 ## Milestone 6: modes
 - ~~Solo mode: one locked player, closer camera~~ (built 2026-12-25, needs play-testing)

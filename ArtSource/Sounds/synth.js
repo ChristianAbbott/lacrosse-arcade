@@ -545,6 +545,20 @@ function synthLib() {
     r: [0.95, s => { blast(s, 0, 0.6, 175, { bell: 720, lp: 3200 }); room(s, 0.08, 0.35); }, 0.19, 5],
     s: [1.05, s => { blast(s, 0, 0.12, 208, { bell: 800 }); blast(s, 0.18, 0.5, 208, { bell: 800 }); room(s, 0.08, 0.35); }, 0.19, 6]
   });
+  // ---- the woods: what you hear during a game, in place of a crowd. A loop: wind in the leaves, a few birds, a far woodpecker
+  const chirp = (s, at, f0, f1, len, g) => osc(s, { at, len, f: t => f0 * pow(f1 / f0, t / len), e: hump(len, 1.5), g });
+  Object.assign(X, { woods: {
+    a: [24, s => {
+      for (let i = 0; i < 9; i++) nz(s, { at: i * 24 / 9, len: 7, f: s.r(350, 620), q: 0.45, e: hump(7, 2), g: s.r(0.35, 0.6) });          // wind, swelling and dropping
+      for (let i = 0; i < 14; i++) nz(s, { at: s.r(0, 24), len: s.r(1.2, 2.6), f: s.r(2600, 4200), q: 0.5, e: hump(2.6, 2), g: s.r(0.05, 0.11) }); // leaves
+      for (const at of [1.4, 9.8, 17.1]) for (let i = 0; i < 3; i++) chirp(s, at + i * 0.19, 3900, 3000, 0.11, 0.09);                   // one bird: three falling notes
+      for (const at of [5.6, 20.4]) { chirp(s, at, 2500, 2650, 0.28, 0.07); chirp(s, at + 0.42, 2100, 2050, 0.36, 0.07); }              // another: two slow whistles
+      for (const at of [12.6, 12.95]) for (let i = 0; i < 5; i++) chirp(s, at + i * 0.065, 4600, 5200, 0.04, 0.045);                    // a small chatter
+      for (let i = 0; i < 9; i++) hit(s, 14.6 + i * 0.062, [[900, 90, 0.5], [1500, 140, 0.25]], 0.09 * (1 - i / 14));                   // woodpecker
+      room(s, 0.16, 1.1);
+    }, 0.035, 23, 1]
+  } });
+
   return {
     rate: R, table: X, loops: (id, o) => !!X[id][o][4],
     render(id, o) { const [len, make, lvl, seed, loop] = X[id][o], s = mk(len, seed || 7, !!loop); make(s); return lvl ? fin(s, lvl) : s.d; }

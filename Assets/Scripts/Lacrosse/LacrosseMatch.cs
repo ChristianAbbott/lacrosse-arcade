@@ -16,12 +16,15 @@ namespace Crosse
         public const float CreaseR = 2.74f;  // 9 ft crease radius
         const int WinScore = 7;
 
-        public enum Phase { Countdown, Playing, GoalPause, GameOver, Penalty } // Penalty: the whistle has gone, nobody is in the box yet
+        public enum Phase { Countdown, Playing, GoalPause, GameOver, Penalty, Halftime } // Penalty: the whistle has gone, nobody is in the box yet
 
         public Phase phase = Phase.Countdown;
         public float phaseTimer = 3f;
         public float timeLeft;
         public bool overtime;
+        /// <summary>1 or 2: a game is two halves, each GameSettings.HalfSeconds on the clock.</summary>
+        public int half = 1;
+        const float HalftimePause = 4f;
         public int[] score = new int[2];
         /// <summary>0..1, how sharp the bots are. Raise it for a harder game.</summary>
         public float botSkill = 0.6f;
@@ -495,12 +498,12 @@ namespace Crosse
             replay = Replay.Create(this);
             faceOff = new FaceOff(this);
             SimStats.ResetGame();
-            timeLeft = Sim ? 150f : GameSettings.MatchSeconds;
+            timeLeft = HalfClock;
             defense = new TeamDefense[] { new TeamDefense(this, 0), new TeamDefense(this, 1) };
             offense = new OffenseBrain[] { new OffenseBrain(this, 0), new OffenseBrain(this, 1) };
             ConfigureInput();
             Sfx.Init();
-            if (!Practice) Sfx.Loop(gameObject, Sfx.Murmur);
+            Sfx.Loop(gameObject, Sfx.Woods);
 
             var world = new GameObject("World").transform;
             world.SetParent(transform, false);
@@ -765,7 +768,8 @@ namespace Crosse
                         if (timeLeft <= 0f)
                         {
                             timeLeft = 0f;
-                            if (score[0] == score[1]) { overtime = true; banner = "SUDDEN DEATH!"; bannerExpire = Time.time + 2.5f; }
+                            if (half == 1) Halftime();
+                            else if (score[0] == score[1]) { overtime = true; banner = "SUDDEN DEATH!"; bannerExpire = Time.time + 2.5f; }
                             else { Sfx.Play(Sfx.Buzzer); EndMatch(); }
                         }
                     }
@@ -774,6 +778,11 @@ namespace Crosse
                     UpdateOverAndBack();
                     UpdateShotClock();
                     UpdateControlled();
+                    break;
+
+                case Phase.Halftime:
+                    phaseTimer -= Time.deltaTime;
+                    if (phaseTimer <= 0f) StartSecondHalf();
                     break;
 
                 case Phase.GoalPause:
@@ -826,17 +835,6 @@ namespace Crosse
             }
         }
 
-        const float OohAgain = 5f; // s: the crowd does not react to every shot in a scramble
-        float oohAt = -9f;
-
-        /// <summary>A shot has left a stick.</summary>
-        internal void CrowdSeesShot(Athlete shooter)
-        {
-            if (Practice || shooter.isGoalie || Time.time - oohAt < OohAgain) return;
-            oohAt = Time.time;
-            Sfx.Play(Sfx.Ooh);
-        }
-
         public void OnGoal(int defendingTeam)
         {
             if (phase != Phase.Playing || Puppet) return;
@@ -871,7 +869,6 @@ namespace Crosse
             foreach (var a in athletes) if (a.team != scorer && a.Out) a.LeaveBox(); // releasable: a man-up goal ends it
             Sfx.Play(Sfx.Net);
             Sfx.Play(Sfx.Horn);
-            Sfx.Play(Sfx.Cheer);
             Shake(0.5f);
             if (replay.Wanted)
             {
@@ -888,6 +885,23 @@ namespace Crosse
             phase = Phase.GoalPause;
             phaseTimer = 2.5f;
             banner = TeamSetup.Name(scorer) + (two ? " SCORES 2!" : " SCORES!");
+        }
+
+        float HalfClock { get { return Sim ? 75f : GameSettings.HalfSeconds; } }
+
+        void Halftime()
+        {
+            phase = Phase.Halftime;
+            phaseTimer = HalftimePause;
+            Sfx.Play(Sfx.Buzzer);
+            banner = "HALFTIME";
+        }
+
+        void StartSecondHalf()
+        {
+            half = 2;
+            timeLeft = HalfClock;
+            ResetKickoff();
         }
 
         void EndMatch()
@@ -946,8 +960,9 @@ namespace Crosse
             SimStats.ResetGame();
             foreach (var a in athletes) { a.ClearStats(); a.penaltyLeft = 0f; }
             recorded = false;
-            timeLeft = Sim ? 150f : GameSettings.MatchSeconds;
+            timeLeft = HalfClock;
             overtime = false;
+            half = 1;
             ResetKickoff();
         }
 
@@ -1001,6 +1016,7 @@ namespace Crosse
             // scoreboard
             int secs = Mathf.CeilToInt(timeLeft);
             string clock = overtime ? "OT" : (secs / 60) + ":" + (secs % 60).ToString("00");
+            if (!overtime) Shadowed(new Rect(w * 0.5f + 70f, 10f, 60f, h / 12f), half == 1 ? "1st" : "2nd", smallStyle, Color.white);
             Shadowed(new Rect(w * 0.5f - 300f, 10f, 220f, h / 12f), score[0].ToString(), midStyle, Mats.Blue);
             Shadowed(new Rect(w * 0.5f - 100f, 10f, 200f, h / 12f), clock, midStyle, Color.white);
             Shadowed(new Rect(w * 0.5f + 80f, 10f, 220f, h / 12f), score[1].ToString(), midStyle, Mats.Orange);

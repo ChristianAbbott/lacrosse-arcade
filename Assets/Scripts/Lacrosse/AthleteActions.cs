@@ -110,7 +110,6 @@ namespace Crosse
         // what the keeper and a raised stick need to know about a shot; the next one starts plain again
         void MarkShot(Ball b)
         {
-            match.CrowdSeesShot(this);
             b.release = release;
             b.readDelay = readDelay + CrossedLate();
             readDelay = 0f;

@@ -160,7 +160,7 @@ namespace Crosse
                 y0 = h * 0.82f;
                 area = h * 0.1f;
             }
-            if (page == Page.Settings) ui.Line(h * 0.91f, "A new game length applies from the next game.", 0.6f);
+            if (page == Page.Settings) ui.Line(h * 0.91f, "A new half length applies from the next game.", 0.6f);
 
             int clicked = ui.List(Rows, ref sel, y0, area);
             if (clicked >= 0) { sel = clicked; Activate(clicked); }

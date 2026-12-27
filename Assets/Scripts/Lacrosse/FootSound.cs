@@ -15,6 +15,8 @@ namespace Crosse
         const float OnGrass = 0.2f;                  // metres: the ankle is this low when the shoe is on the ground
         const float SprintFrom = 6.5f;               // m/s: from here on the quicker sprint step is used
         const float Near = 3f, Far = 16f, Others = 0.6f; // metres from your player: other men's steps fade out over this, and start this loud
+        const float QuietPace = 2f, FullPace = 9.5f;     // m/s: a step this slow is at its quietest, this fast at its loudest
+        const float Softest = 0.2f, Loudest = 1.3f;  // how loud those two are
         const float Again = 0.12f;                   // s before the same foot can land again
 
         Athlete player;
@@ -65,7 +67,7 @@ namespace Crosse
                     down[i] = true;
                     if (Time.time - at[i] < Again) continue;
                     at[i] = Time.time;
-                    float loud = Loudness(match, body);
+                    float loud = Loudness(match, body) * Mathf.Lerp(Softest, Loudest, Mathf.InverseLerp(QuietPace, FullPace, speed));
                     if (loud > 0.03f) Sfx.Step(speed > SprintFrom, loud);
                 }
             }

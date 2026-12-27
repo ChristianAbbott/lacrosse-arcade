@@ -7,7 +7,7 @@ namespace Crosse
     {
         public static readonly string[] DifficultyNames = { "ROOKIE", "PRO", "ALL-STAR" };
         static readonly float[] BotSkills = { 0.35f, 0.6f, 0.85f };
-        public static readonly string[] LengthNames = { "1:30", "3:00", "4:00" };
+        public static readonly string[] LengthNames = { "2 x 1:30", "2 x 3:00", "2 x 4:00" };
         static readonly float[] Lengths = { 90f, 180f, 240f };
         public static readonly string[] TurnNames = { "SLOW", "NORMAL", "FAST" };
         static readonly float[] TurnRates = { 90f, 150f, 220f };
@@ -37,7 +37,7 @@ namespace Crosse
         public static bool Solo { get { return PlayerPrefs.GetInt("LacrosseSolo", 0) == 1; } set { Write("LacrosseSolo", value ? 1 : 0, 2); } }
 
         public static float BotSkill { get { return BotSkills[Difficulty]; } }
-        public static float MatchSeconds { get { return Lengths[Length]; } }
+        public static float HalfSeconds { get { return Lengths[Length]; } }
         public static float TurnRate { get { return TurnRates[TurnSpeed] * (InvertCamera ? -1f : 1f); } }
         public static void ApplyVolume() { AudioListener.volume = Volume / 4f; }
     }

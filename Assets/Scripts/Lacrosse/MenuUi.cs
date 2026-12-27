@@ -112,7 +112,7 @@ namespace Crosse
         {
             return new[] {
                 "DIFFICULTY:  < " + GameSettings.DifficultyNames[GameSettings.Difficulty] + " >",
-                "GAME LENGTH:  < " + GameSettings.LengthNames[GameSettings.Length] + " >",
+                "HALF LENGTH:  < " + GameSettings.LengthNames[GameSettings.Length] + " >",
                 LacrosseMatch.SoloNow ? "CAMERA:  SOLO (CLOSE BEHIND)" : "CAMERA:  < " + CameraRig.ModeNames[CameraRig.SavedMode] + " >",
                 "CAMERA TURN:  < " + GameSettings.TurnNames[GameSettings.TurnSpeed] + " >",
                 "INVERT CAMERA:  < " + OnOff(GameSettings.InvertCamera) + " >",

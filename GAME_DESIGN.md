@@ -10,7 +10,8 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 - **Practice:** you and the opposing goalie only. No clock. Resets after a goal, a save or a dead ball. Shows goals, saves and shots.
 
 ## Rules (PLL-style, simplified)
-- First to 7 wins, sudden death if tied at the end.
+- A game is two halves (3:00 each by default) with a short halftime and a face-off to start the second. Teams keep their ends.
+- First to 7 wins, sudden death if tied after the second half.
 - Shot clock 30 s. Two-point arch (radius 13.5 m): goals from behind it count two.
 - Square goal 2.4 m x 2.4 m with a crease. Nobody walks into the crease. A defender driving into a carrier near the goal shoves him along; a carrier who is hit or pushed onto the line loses the ball: whistle, and the other team starts just outside it.
 - Out of bounds: a pass out is a turnover; a shot or loose ball out goes to the nearest player at the end line; a carrier who runs out gives up a dead ball. A player is placed on the field beside the spot.
@@ -59,7 +60,7 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - **Team & Player:** team name and colour, rival colour, player name, number, stick hand (names come from lists so a controller can pick them).
 - **Practice:** free shoot, or the skills course (four gates, then score from three rings; timed).
 - **Tutorial:** seven lessons, any can be skipped, replayable any time.
-- **Settings:** difficulty, game length, camera view, turn speed, invert, camera follows the play, shake, volume, slow-mo replays.
+- **Settings:** difficulty, half length, camera view, turn speed, invert, camera follows the play, shake, volume, slow-mo replays.
 
 ## Pause, results and season
 - Pause: Options / Share / Esc / P. In practice Options still resets the ball.

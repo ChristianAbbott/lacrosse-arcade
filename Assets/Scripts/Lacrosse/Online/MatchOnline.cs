@@ -127,6 +127,7 @@ namespace Crosse
         {
             w.WriteValueSafe((byte)phase);
             w.WriteValueSafe(overtime);
+            w.WriteValueSafe((byte)half);
             w.WriteValueSafe(Replaying);
             Wire.Half(w, timeLeft);
             w.WriteValueSafe((byte)Mathf.Clamp(score[0], 0, 255));
@@ -158,6 +159,7 @@ namespace Crosse
             r.ReadValueSafe(out byte p);
             phase = (Phase)p;
             r.ReadValueSafe(out overtime);
+            r.ReadValueSafe(out byte h); half = h;
             r.ReadValueSafe(out bool showing);
             if (!showing && hostReplaying) replay.Stop(); // the host skipped it, or his is over
             hostReplaying = showing;

@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · Two halves, woods sounds, footsteps that follow your pace
+- A game is two halves, 3:00 each by default (settings: 2 x 1:30, 2 x 3:00, 2 x 4:00). Halftime sounds the buzzer, pauses 4 s and restarts with a face-off. Penalty time carries over. Teams keep their ends. First to 7 still wins early, and a tie after the second half is sudden death.
+- The crowd is gone (murmur, "ooh" and cheer). The woods play instead: wind in the leaves, birds and a woodpecker, in games and on the practice field.
+- Footsteps are quiet when walking and louder the faster you run.
+- Online version 5.
+- Tested in a Windows build with bot games. Not yet played by a person; online not tested.
+
 ## 2026-12-26 · New sounds, picked by Crispy
 - Every sound is replaced, and there are many new ones: catch, scoop, net, post, bounce, keeper touch, dodge, grunt, knockdown, dropped stick, end buzzer, menu sounds, menu music, and a small crowd that murmurs, goes "ooh" at a shot and cheers a goal.
 - Two whistles: a quick tweet-tweet for penalties and broken rules (shot clock, over and back, in the crease, face-off violation), and one long blow for everything else. Passes and shots sound different.
