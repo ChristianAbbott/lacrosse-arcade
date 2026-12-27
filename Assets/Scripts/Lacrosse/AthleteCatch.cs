@@ -87,8 +87,18 @@ namespace Crosse
             return best < 1e8f;
         }
 
+        float reachShown;
+        /// <summary>How far into a reach he is, eased (0 to 1): the body stays upright by this much.</summary>
+        internal float ReachShown { get { return Mathf.SmoothStep(0f, 1f, reachShown); } }
+
         /// <summary>Once a frame, before the stick is posed.</summary>
         void TickReach(float dt)
+        {
+            PickReach(dt);
+            reachShown = Mathf.MoveTowards(reachShown, reachOn ? 1f : 0f, dt / (reachOn ? 0.12f : 0.25f));
+        }
+
+        void PickReach(float dt)
         {
             bool was = reachOn;
             reachOn = false;
@@ -173,21 +183,6 @@ namespace Crosse
             float head = 0.34f - (p - new Vector3(0f, 1.86f, 0.03f)).magnitude;
             float chest = p.y > 0.75f && p.y < 1.65f ? 0.27f - new Vector2(p.x, p.z).magnitude : 0f;
             return Mathf.Max(0f, Mathf.Max(head, chest));
-        }
-
-        /// <summary>A reaching or giving stick must not cut through his helmet or chest: look where it really ended up and push it
-        /// out in front.</summary>
-        void KeepOffBody()
-        {
-            Quaternion level = LevelYaw(), back = Quaternion.Inverse(level);
-            for (int pass = 0; pass < 5; pass++)
-            {
-                Vector3 head = back * (pocket.position - Ground), shaft = back * (stickRig.rotation * RigShaft).normalized;
-                float deep = 0f;
-                for (int i = 0; i <= 15; i++) deep = Mathf.Max(deep, InsideBody(head + shaft * Mathf.Lerp(-1.4f, 0.1f, i / 15f)));
-                if (deep < 0.005f) break;
-                stickRig.position += level * Vector3.forward * (deep * 1.1f);
-            }
         }
 
         /// <summary>Did the ball come into the head of his stick since the last frame?</summary>

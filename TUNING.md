@@ -130,6 +130,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Catching: least time to get the stick from the carry into the reach | `AthleteCatch.cs` | `LeastEnter =` | 0.1 s |
 | Catching: the stick gives with the ball (how long, how far) | `AthleteCatch.cs` | `GiveSecs =`, `GiveMost =` | 0.18 s, 0.24 m |
 | Catching: how far his chest opens to the ball, how fast | `AthleteCatch.cs` | `OpenMost =`, `OpenRate =` | 40 degrees, 220 a second |
+| Catching: the body stays upright while he reaches (seconds to straighten, to lean again) | `AthleteCatch.cs`, `Tumble.cs` | `dt / (reachOn ?` | 0.12, 0.25 s |
 | How hard a pass can bend to the receiver, and when it flies free | `BallPass.cs` | `BendMost =`, `BendUntil =` | 7 m/s2, 0.06 s |
 | Keeper's arc: height over a man in the way, most bow, how long he looks for a straight clear first | `AthleteActions.cs`, `AthleteAi.cs` | `KeeperOver =`, `KeeperRiseMost =`, `ArcAfter =` | 3.1 m, 5 m, 1 s |
 | How near a pass must come to a raised stick, and to a man in his stance | `AthleteAi.cs` | `UpReach =`, `ReadyReach =` | 1.4, 1.15 m |

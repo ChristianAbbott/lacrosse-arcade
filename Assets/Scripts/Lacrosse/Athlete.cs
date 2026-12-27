@@ -488,7 +488,6 @@ namespace Crosse
         // Both hands stay on the stick (one-handed play is illegal): top hand = stick-side arm, bottom hand = the other arm.
         void LateUpdate()
         {
-            if (reachOn && hasStick && !Out) KeepOffBody(); // before the arms, and before the line below: with the real art there are no plain arms
             if (armL == null) return;
             if (!hasStick || Out) // (in the box the art holds the stick one-handed; these plain arms just hang)
             {
