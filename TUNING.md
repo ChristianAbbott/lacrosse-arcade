@@ -124,7 +124,9 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Pass: seconds from the button to the ball leaving, and the extra for turning right round | `AthleteCarryShoot.cs` | `PassWind =`, `PassTurnWind =` | 0.2, up to 0.1 s |
 | Pass: how much of the shot wind-up it uses, and how far his chest may stay off the throw | `AthleteCarryShoot.cs` | `PassCoil =`, `PassOpen =` | 0.45, 40 degrees |
 | Pass follow-through: how long, how long it stays out | `AthleteCarryShoot.cs` | `PassFollowSecs =`, `PassHold =` | 0.42, 0.12 s |
-| Where a receiver shows the head of his stick (side, height, ahead) | `AthleteCatch.cs` | `TargetSpot =` | 0.5, 1.9, 0.35 m |
+| Where a receiver shows the head of his stick (side, height, ahead) | `AthleteCatch.cs` | `TargetSpot =` | 0.68, 1.85, 0.5 m |
+| Catching: room kept round the drawn helmet and chest, how fast it follows the helmet, furthest reading it believes | `AthleteCatch.cs` | `0.35f - (p - helmetAt)`, `0.27f -`, `HelmetFollow =`, `HelmetAstray =` | 0.35, 0.27 m, 20 a second, 0.8 m |
+| Catching: fastest the shaft of a held reach may swing (radians a second) | `AthleteCatch.cs` | `HeldTurn =` | 15 |
 | Catching: how near the middle of the pocket the ball must come, how far he can reach, how fast the head moves | `AthleteCatch.cs` | `CatchWithin =`, `ReachFar =`, `ReachPace =` | 0.33 m, 1.15 m, 14 m/s |
 | Catching: how early he goes for it, how long the reach takes, lowest pass he takes out of the air | `AthleteCatch.cs` | `SeeCatch =`, `ReachSecs =`, `LowestCatch =` | 0.5 s, 0.3 s, 0.35 m |
 | Catching: least time to get the stick from the carry into the reach | `AthleteCatch.cs` | `LeastEnter =` | 0.1 s |

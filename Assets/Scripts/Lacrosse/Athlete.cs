@@ -258,6 +258,7 @@ namespace Crosse
             heading = face;
             yawRot = Quaternion.LookRotation(face);
             facingRoot.rotation = yawRot;
+            ForgetHelmet();
             fallT = 0f;
             knockdownUntil = 0f;
             dazeUntil = 0f;
@@ -425,6 +426,7 @@ namespace Crosse
         public void SwitchHand()
         {
             if (scoopStick) { scoopSwitch = isControlled; return; } // no changing hands in the middle of a scoop: right after it
+            if (reachOn && !isControlled) return; // a bot does not change hands on a ball he is going for
             if (Time.time < nextHandSwitchAt) return;
             rightHanded = !rightHanded;
             nextHandSwitchAt = Time.time + 0.3f;

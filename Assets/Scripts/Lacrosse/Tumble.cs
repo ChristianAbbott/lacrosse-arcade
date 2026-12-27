@@ -106,6 +106,23 @@ namespace Crosse
             scale = Vector3.one * normal;
         }
 
+        // ---------------------------------------------------------------- where the helmet is
+
+        Vector3 helmetOffset; // middle of the helmet in the head bone's own space, measured once while he stands
+        bool helmetKnown;
+
+        /// <summary>Tell him where his drawn helmet is, so a reaching stick can keep clear of it. Before anything here tips the body.</summary>
+        void ReadHelmet()
+        {
+            if (!helmetKnown)
+            {
+                if (!player.StandsSquare || push.sqrMagnitude > 0.25f) return;
+                helmetOffset = Quaternion.Inverse(head.rotation) * (player.UprightHelmet - head.position);
+                helmetKnown = true;
+            }
+            player.SeeHelmet(head.position + head.rotation * helmetOffset);
+        }
+
         // ---------------------------------------------------------------- the hit
 
         /// <summary>Throw him. Call it as the hit lands, while the body still shows the last frame. False = no model to throw.</summary>
@@ -272,6 +289,7 @@ namespace Crosse
             if (player.match.Paused) return;
             if (!Active)
             {
+                if (Ready() && model.gameObject.activeInHierarchy) ReadHelmet();
                 if (model != null && player.Reeling && !player.isGoalie) Bend();
                 else if (Ready() && !player.isGoalie && !player.Stunned && !player.Out) Cut();
                 return;

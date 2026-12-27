@@ -8,7 +8,8 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Defenders' sticks have to get to the ball too. Bots get a hand on fewer passes than you do.
 - The keeper tosses an arc over a rider in the way.
 - While he reaches for a pass he stays upright (no lean into a cut), so the stick is drawn where the ball meets it.
-- Tested in Windows builds with bot games at a fixed 60 frames a second: ball to pocket at the catch 1.81 m before, 0.29 m after; 95% of passes caught by their man before, 97% after; stick in the drawn helmet or chest while throwing 58% of passes before, 13% after. **Still wrong:** at 25% of catches (none before) the stick dips into the helmet or chest, up to 28 cm, and a stick can still jump in one frame now and then. Not yet played by a person.
+- A reaching stick keeps clear of where his helmet is really drawn, and the passer now aims a little further out and ahead of the face. A held reach moves smoothly, and bots do not change hands while going for a ball.
+- Tested in Windows builds with bot games at a fixed 60 frames a second: ball to pocket at the catch 1.81 m before, 0.27 m after; 95% of passes caught by their man before, 96% after; stick in the drawn helmet or chest while throwing 58% of passes before, 15% after. **Still wrong:** at 20% of catches (none before) the stick still touches the helmet or chest, up to 20 cm, and a stick can still jump in one frame now and then. Not yet played by a person.
 
 ## 2026-12-26 · Playtest fixes: high deflections, breeze, penalty box, off-ball run
 - A deflected or loose ball now tops out about 5 m up and falls all the way down. It used to be put straight on the grass the moment it went above 12 m.

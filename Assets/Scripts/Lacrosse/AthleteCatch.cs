@@ -11,7 +11,7 @@ namespace Crosse
     public partial class Athlete
     {
         // ---- tuning (see TUNING.md)
-        static readonly Vector3 TargetSpot = new Vector3(0.5f, 1.9f, 0.35f); // where he shows the passer the head of his stick
+        static readonly Vector3 TargetSpot = new Vector3(0.68f, 1.85f, 0.5f); // where he shows the passer the head of his stick
         const float SeeCatch = 0.5f;           // s before the ball gets there that he starts to go for it
         const float ReachSecs = 0.3f;          // s the reach itself takes, at most
         const float LeastEnter = 0.1f;         // s, at least, to get the stick from how he was carrying it into the reach: quicker reads as a jump
@@ -107,7 +107,7 @@ namespace Crosse
             {
                 reachOn = true;
                 reachAt = giveFrom + giveWay * (1f - Mathf.Exp(-(Time.time - caughtAt) / 0.05f));
-                reachSample = HoldStick(reachAt, reachFace);
+                HoldReach(was, dt);
                 return;
             }
             if (!isGoalie && !HasBall && dt > 0f && MayCatch(b))
@@ -135,10 +135,24 @@ namespace Crosse
                     }
                     Vector3 face = -Mirror(Quaternion.Inverse(LevelYaw()) * b.Velocity, HandSign);
                     if (face.sqrMagnitude > 1f) reachFace = Vector3.Slerp(reachFace, face.normalized, was ? 1f - Mathf.Exp(-14f * dt) : 1f);
-                    reachSample = HoldStick(reachAt, reachFace);
+                    HoldReach(was, dt);
                 }
             }
             if (was && !reachOn) leftV41At = Time.time - dt;
+        }
+
+        const float HeldTurn = 15f; // radians a second: the fastest the shaft of a held reach may swing
+
+        /// <summary>Pose the stick for the reach. After its first frame it moves there, it does not jump.</summary>
+        void HoldReach(bool was, float dt)
+        {
+            FieldStickV3.Sample held = HoldStick(reachAt, reachFace);
+            if (was)
+            {
+                held.pocket = Vector3.MoveTowards(reachSample.pocket, held.pocket, ReachPace * dt);
+                held.shaft = Vector3.RotateTowards(reachSample.shaft, held.shaft, HeldTurn * dt, 0f).normalized;
+            }
+            reachSample = held;
         }
 
         /// <summary>His hands' usual place for a ball there: they drop for a low one and come across for one on the far side.</summary>
@@ -157,7 +171,7 @@ namespace Crosse
         }
 
         /// <summary>How he holds the stick with its pocket there and the open side turned this way, clear of his helmet and chest.</summary>
-        static FieldStickV3.Sample HoldStick(Vector3 p, Vector3 face)
+        FieldStickV3.Sample HoldStick(Vector3 p, Vector3 face)
         {
             float length = RigPocket.magnitude;
             Vector3 hands = ReachHands(p);
@@ -166,24 +180,62 @@ namespace Crosse
             Vector3 d = p - hands;
             d = d.sqrMagnitude > 0.01f ? d.normalized : Vector3.up;
             Vector3 c = p - d * length;
-            Vector3 away = new Vector3(Mathf.Clamp(c.x, -0.3f, 0.3f), 0f, 1f).normalized;
-            for (int pass = 0; pass < 5; pass++)
+            for (int pass = 0; pass < 8; pass++)
             {
                 float deep = 0f;
-                for (int i = 0; i <= 14; i++) deep = Mathf.Max(deep, InsideBody(c + d * Mathf.Lerp(-0.7f, length + 0.1f, i / 14f)));
+                Vector3 at = Vector3.zero;
+                for (int i = 0; i <= 14; i++)
+                {
+                    Vector3 q = c + d * Mathf.Lerp(-0.7f, length + 0.1f, i / 14f);
+                    float inside = InsideBody(q);
+                    if (inside > deep) { deep = inside; at = q; }
+                }
                 if (deep < 0.005f) break;
-                c += away * (deep * 1.1f);
+                // out to the stick side and in front of his face
+                Vector3 away = new Vector3(at.x - 0.9f * helmetAt.x + 0.08f, 0f, Mathf.Max(at.z - helmetAt.z, 0f) + 0.05f);
+                c += away.normalized * (deep * 1.1f);
             }
             return new FieldStickV3.Sample { pocket = c + d * length, shaft = d, face = face, rightHanded = true };
         }
 
         /// <summary>How deep this spot is in his helmet or his chest (metres, 0 = clear).</summary>
-        static float InsideBody(Vector3 p)
+        float InsideBody(Vector3 p)
         {
-            float head = 0.34f - (p - new Vector3(0f, 1.86f, 0.03f)).magnitude;
-            float chest = p.y > 0.75f && p.y < 1.65f ? 0.27f - new Vector2(p.x, p.z).magnitude : 0f;
+            float head = 0.35f - (p - helmetAt).magnitude;
+            float chest = 0f;
+            if (p.y > 0.75f && p.y < helmetAt.y - 0.2f)
+            {
+                float up = Mathf.InverseLerp(0.95f, helmetAt.y - 0.45f, p.y); // the chest leans from the hips towards the head
+                chest = 0.27f - new Vector2(p.x - helmetAt.x * up, p.z - helmetAt.z * up).magnitude;
+            }
             return Mathf.Max(0f, Mathf.Max(head, chest));
         }
+
+        static readonly Vector3 HelmetUpright = new Vector3(0f, 1.86f, 0.03f);
+        const float HelmetFollow = 20f, HelmetAstray = 0.8f;
+        Vector3 helmetAt = HelmetUpright; // where his drawn helmet is, in the level frame with x to the stick side
+
+        /// <summary>The middle of the helmet as the art has posed it this frame (world space).</summary>
+        internal void SeeHelmet(Vector3 centre)
+        {
+            Vector3 seen = Mirror(Quaternion.Inverse(LevelYaw()) * (centre - Ground), HandSign);
+            if ((seen - HelmetUpright).sqrMagnitude > HelmetAstray * HelmetAstray) return; // knocked down
+            helmetAt = Vector3.Lerp(helmetAt, seen, 1f - Mathf.Exp(-HelmetFollow * Time.deltaTime));
+        }
+
+        void ForgetHelmet() { helmetAt = HelmetUpright; }
+
+        /// <summary>Is he standing square and still, so the helmet's place on the head bone can be measured?</summary>
+        internal bool StandsSquare
+        {
+            get
+            {
+                return !isGoalie && !Out && !Stunned && !Reeling && !stance && !reachOn && ScoopShown < 0.01f && velocity.magnitude < 0.2f &&
+                       Vector3.Angle(facingRoot.up, Vector3.up) < 2f;
+            }
+        }
+
+        internal Vector3 UprightHelmet { get { return Ground + LevelYaw() * HelmetUpright; } }
 
         /// <summary>Did the ball come into the head of his stick since the last frame?</summary>
         bool StickMeets(Ball b)
