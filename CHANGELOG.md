@@ -7,7 +7,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 - Two whistles: a quick tweet-tweet for penalties and broken rules (shot clock, over and back, in the crease, face-off violation), and one long blow for everything else. Passes and shots sound different.
 - Footsteps play as each foot you see lands on the grass, quieter for players farther from yours. The knockdown sound waits until the body reaches the grass.
 - The clips are files now (`Resources/Sounds`), made by the recipes in `ArtSource/Sounds`. Online version 4: everybody needs the same version.
-- The goal horn and menu music are stand-ins until Crispy picks.
+- The goal horn is a stand-in until Crispy picks.
 - Tested in a Windows build with scripted hits and bot games. Not yet played by a person; online not tested.
 
 ## 2026-12-26 · Woodland field: athlete-scale community props

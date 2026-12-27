@@ -538,6 +538,13 @@ function synthLib() {
       for (let B = 0; B < 16; B++) { const t = B * 4 * beat, r = C[B % 4], min3 = r === 40 ? 27 : 28; for (let i = 0; i < 4; i++) kick(s, t + i * beat, 1); bigSnare(s, t + beat, 0.5); bigSnare(s, t + 3 * beat, 0.5); for (let i = 0; i < 8; i++) { hat(s, t + i * beat / 2, 0.18, 55); chord(s, t + i * beat / 2, r, beat * 0.48, 0.26, B > 3 ? { lp: 2200 } : { mute: 1 }); } drive(s, t, r, 0.45); if (B > 7) for (const m of [24, min3, 31]) brass(s, t, 3.8 * beat, hz(r + m), 0.22, { bright: 2200 }); if (B % 8 === 7) for (let i = 0; i < 8; i++) snare(s, t + (2 + i / 4) * beat, 0.22 + i * 0.05); if (B % 8 === 0) crash(s, t, 0.25); }
       for (const p of [4, 8, 12]) { let t = p * 4 * beat; for (const [m, l] of T) { if (p > 4) brass(s, t, l * beat * 0.94, hz(m - 12), 0.6, { bright: 3400, rel: 0.04 }); chip(s, t, m, l * beat * 0.94, 0.17); t += l * beat; } } room(s, 0.11, 0.5); }, 0.16, 9, 1]
   });
+  // ---- round five: the same can, lower still and half as long
+  Object.assign(X.horn, {
+    p: [0.95, s => { blast(s, 0, 0.6, 247); room(s, 0.08, 0.35); }, 0.19, 4],
+    q: [0.95, s => { blast(s, 0, 0.55, 208, { bell: 800 }); room(s, 0.08, 0.35); }, 0.19, 4],
+    r: [0.95, s => { blast(s, 0, 0.6, 175, { bell: 720, lp: 3200 }); room(s, 0.08, 0.35); }, 0.19, 5],
+    s: [1.05, s => { blast(s, 0, 0.12, 208, { bell: 800 }); blast(s, 0.18, 0.5, 208, { bell: 800 }); room(s, 0.08, 0.35); }, 0.19, 6]
+  });
   return {
     rate: R, table: X, loops: (id, o) => !!X[id][o][4],
     render(id, o) { const [len, make, lvl, seed, loop] = X[id][o], s = mk(len, seed || 7, !!loop); make(s); return lvl ? fin(s, lvl) : s.d; }
