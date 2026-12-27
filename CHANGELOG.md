@@ -2,6 +2,11 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · Woodland V3 visual pass (ChatGPT)
+- Original baked cloud panorama, softer turf palette, finer grass shading, forest palette and daylight haze. Reuses existing woodland tree geometry, lines, goals and community props.
+- Animated heel/toe-driven grass pressure with wind, directional bend, short recovery and distance-culled tiles. Fixed-size 256×256 texture at up to 24 Hz replaces the V2 per-vertex foot loop. Visual only; no gameplay scripts, collision, or field size changes.
+- V2 aesthetic remains selectable via PlayerPrefs `LacrosseWoodlandStyle=2`. Standalone pressure tests passed 3v3–6v6; offline art C# compilation passed with interface stubs. Unity shader import, playtest and performance profiling pending.
+
 ## 2026-12-26 · Two halves, woods sounds, footsteps that follow your pace
 - A game is two halves, 3:00 each by default (settings: 2 x 1:30, 2 x 3:00, 2 x 4:00). Halftime sounds the buzzer, pauses 4 s and restarts with a face-off. Penalty time carries over. Teams keep their ends. First to 7 still wins early, and a tie after the second half is sudden death.
 - The crowd is gone (murmur, "ooh" and cheer). The woods play instead: wind in the leaves, birds and a woodpecker, in games and on the practice field.

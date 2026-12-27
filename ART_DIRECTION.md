@@ -1,6 +1,6 @@
 # Art direction
 
-The playtest art uses the toon player, fitted helmet, V6 field stick and Woodland Field V2. The V7 forward cycles, closed gloves and goalie additions await Unity review. Earlier animation versions remain available for comparison.
+The playtest art uses the toon player, fitted helmet, V6 field stick and Woodland Field V3 (owner-approved preview; Unity review pending). The V7 forward cycles, closed gloves and goalie additions await Unity review. Earlier animation versions remain available for comparison.
 
 ## Defender motion V1 (2026-12-24, connected to gameplay and tested in Unity 2026-12-25)
 
@@ -94,7 +94,7 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 | Helmet (earlier) | V1 fitted placeholder, kept as fallback | Helmet_v1_Fitted.fbx and Blender master |
 | Goalie | not started | |
 | Stick and ball | V6 approved channeled pocket; half-size visual ball | Resources/Art/StickFitV4.bytes (stable runtime resource name) |
-| Stadium / field | Woodland Field V2 approved for initial play-test; Grass Concept V1 remains the visual target | Resources/Art/WoodlandTree0–4.bytes, WoodlandSurface.shader, WoodlandSky.shader |
+| Stadium / field | Woodland V3 style approved for implementation; V2 available for comparison; Grass Concept V1 remains the visual target | Resources/Art/WoodlandTree0–4.bytes, WoodlandSurface.shader, WoodlandSky.shader, Woodland_Sky_V3.png |
 
 ## Field player v3 (current)
 - Built by Claude from the owner's turnarounds; the owner approved the look and will fine-tune it in Blender. Do not reshape it without asking the owner.
@@ -118,6 +118,15 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - Five optimized tree meshes derived from the approved actual Blender V2 scene; field turf and wind/cleat reaction generated at runtime for 3v3–6v6. Existing white markings, creases, goals, ground collision and dimensions stay intact. Original stadium renderers are hidden only for this preview.
 - Blender masters and approval renders retained in the owner's Lacrosse Arcade - 3D Prototypes Library. Runtime preview is an approximation of the Blender lighting/grass density, not an identical render; performance and visual approval in Unity are pending.
 - Field stick geometry is seated at the existing pocket transform. Visual ball diameter is 0.20 m; gameplay collider is still 0.40 m. Real release path and collision size must be coordinated with gameplay owner. Future map variants reuse this turf/vegetation style.
+
+## Woodland Field V3 — cohesive daylight and reactive grass (2026-12-26)
+
+- Christian approved the Blender preview: softer greens and mowing stripes, warm daylight, layered forest palette and dimensional cloud sky, with the existing cozy, uncluttered layout. Reuses the five existing tree meshes; their silhouette and geometry are unchanged. The athlete-scale bleachers, opposite-side live-score table and end-line snack bar remain unchanged.
+- Original 2048×1024 baked equirectangular cloud sky at `Resources/Art/Woodland_Sky_V3.png`; one sampled texture, no runtime volumetrics. Softer surface lighting and distance haze are specific to woodland materials; no scene light, player material or camera changes.
+- Existing budget of 32 attempted blades/m², 8 m tiles, and three triangles per blade. Subtle root-to-tip colour, fine ground grain, gentler stripes, wind and 17–27 m distance fade. CPU skips tiles beyond 29 m; no blade shadows or colliders. The existing flat ground shadow-casting fix remains intact.
+- `WoodlandPressureMap.cs`: one 256×256 linear RGBA32 texture, updated up to 24 Hz; bounded pressure, directional bending and exponential recovery (90% in ~0.43 s). Reads approximate heel/toe points on the final authored foot bones (legacy sole fallback), ignores lifted feet, maps from the match dimensions, and visibly compresses/bends blade tips with a mild temporary surface colour change. No per-blade loop over athletes in V3. Pause/replay freezes the map; match teardown clears it. No physics, ball, gameplay script, scoring, lines or field dimension changes.
+- PlayerPrefs `LacrosseWoodlandStyle=2` restores V2 on next match/scene construction; V3 is default when the sky resource and texture format are available. Existing `LacrosseWoodlandPreview=0` opt-out retained. Source sky generator and test/checklist: [WoodlandSource~](Assets/Art/WoodlandSource~/README.md).
+- Offline C# compiled against Unity reference assemblies with gameplay interface stubs; pressure harness passed all four pitch sizes. Actual URP shader compilation, visual/sole contact review, replay, and laptop profiling require Unity; the approved Blender previews are not gameplay.
 
 ## Field stick V6 — channeled pocket (approved 2026-12-23)
 

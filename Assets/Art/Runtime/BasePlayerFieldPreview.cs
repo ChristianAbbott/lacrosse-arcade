@@ -125,6 +125,16 @@ namespace Crosse
         /// <summary>Goalies take the new look only with the chest protector; LacrosseGoaliePreview = 0 keeps the primitives.</summary>
         internal static bool GoalieLook(ToonPlayerModel m) => m != null && m.HasGoalie && PlayerPrefs.GetInt("LacrosseGoaliePreview", 1) != 0;
 
+        // Read the final authored cleat sole samples, not the hidden primitive swing legs.
+        // The woodland driver is visual-only and samples these after the pose has been applied.
+        internal bool TrySolePoints(Athlete a, out Vector3 lh, out Vector3 lt, out Vector3 rh, out Vector3 rt)
+        {
+            lh = lt = rh = rt = default;
+            if (!visuals.TryGetValue(a, out var v) || v.Model == null || !v.Model.activeInHierarchy) return false;
+            v.SolePoints(out lh, out lt, out rh, out rt);
+            return true;
+        }
+
         void OnDestroy() => RestoreAll();
 
         void RestoreAll()
@@ -306,6 +316,13 @@ namespace Crosse
         {
             readonly BoneRest thigh, shin, foot;
             readonly Transform proxy, facing;
+            readonly Vector3 soleHeel, soleToe;
+
+            public void SolePoints(out Vector3 heel, out Vector3 toe)
+            {
+                heel = foot.Bone.TransformPoint(soleHeel);
+                toe = foot.Bone.TransformPoint(soleToe);
+            }
 
             public Leg(Transform t, Transform s, Transform f, Transform oldLeg, Transform face)
             {
@@ -314,6 +331,12 @@ namespace Crosse
                 foot = new BoneRest(f);
                 proxy = oldLeg;
                 facing = face;
+                // Calibrate the offset in the unposed, scaled visual rig. Following the foot
+                // bone keeps toe-off and goalie steps aligned regardless of FBX orientation.
+                Vector3 at = face.InverseTransformPoint(f.position);
+                float sole = Mathf.Clamp(at.y, .035f, .28f);
+                soleHeel = f.InverseTransformPoint(face.TransformPoint(at + new Vector3(0, -sole, -.07f)));
+                soleToe = f.InverseTransformPoint(face.TransformPoint(at + new Vector3(0, -sole, .19f)));
             }
 
             /// <param name="sit">Knee bend for a goalie sitting back on his heels, in degrees (0 = none).</param>
@@ -378,6 +401,12 @@ namespace Crosse
                     if (v41 != null && motion != null) (carryShoot = instance.AddComponent<CarryShootV41>()).library = v41;
                     if (carryShoot != null && defender != null) (defense = instance.AddComponent<DefenderMotion>()).clips = defender;
                 }
+            }
+
+            public void SolePoints(out Vector3 lh, out Vector3 lt, out Vector3 rh, out Vector3 rt)
+            {
+                leftLeg.SolePoints(out lh, out lt);
+                rightLeg.SolePoints(out rh, out rt);
             }
 
             public void SetFaceoff(FaceoffV1 clips)

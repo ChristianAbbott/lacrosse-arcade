@@ -5,6 +5,8 @@ Shader "Crosse/WoodlandSurface"
         _Tint("Tint", Color) = (1,1,1,1)
         _Turf("Turf texture", Float) = 0
         _Grass("Grass deformation", Float) = 0
+        _V3("Woodland V3", Float) = 0
+        _Foliage("Forest palette", Float) = 0
     }
     SubShader
     {
@@ -27,16 +29,45 @@ Shader "Crosse/WoodlandSurface"
                 float4 _Tint;
                 float _Turf;
                 float _Grass;
+                float _V3;
+                float _Foliage;
             CBUFFER_END
+            TEXTURE2D(_WoodlandPressure);
+            SAMPLER(sampler_WoodlandPressure);
+            float4 _WoodlandPressureBounds;
+            float _WoodlandPressureActive;
+            float2 PressureUV(float2 ws) { return (ws-_WoodlandPressureBounds.xy)*_WoodlandPressureBounds.zw; }
+            float InPressureBounds(float2 uv) { return step(0,uv.x)*step(0,uv.y)*step(uv.x,1)*step(uv.y,1); }
             float4 _WoodlandFeet[28];
             int _WoodlandFootCount;
-            struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; };
-            struct Varyings { float4 positionCS:SV_POSITION; float3 ws:TEXCOORD0; half3 normal:TEXCOORD1; half4 color:COLOR; half fog:TEXCOORD2; };
+            struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; float2 root:TEXCOORD1; };
+            struct Varyings { float4 positionCS:SV_POSITION; float3 ws:TEXCOORD0; half3 normal:TEXCOORD1; half4 color:COLOR; half fog:TEXCOORD2; half bladeFade:TEXCOORD3; };
             Varyings vert(Attributes input)
             {
                 Varyings o;
                 float3 p=TransformObjectToWorld(input.positionOS.xyz);
-                if (_Grass > .5)
+                o.bladeFade=1;
+                if (_Grass > .5 && _V3 > .5)
+                {
+                    // All vertices of a blade use the same root texel. No athlete loop.
+                    float3 root=TransformObjectToWorld(float3(input.root.x,.023,input.root.y));
+                    float tip=input.uv.y;
+                    float fade=1-smoothstep(17,27,distance(root,_WorldSpaceCameraPos));
+                    o.bladeFade=fade;
+                    float2 uv=PressureUV(root.xz);
+                    float4 imprint=SAMPLE_TEXTURE2D_LOD(_WoodlandPressure,sampler_WoodlandPressure,uv,0);
+                    float valid=InPressureBounds(uv)*_WoodlandPressureActive;
+                    float2 press=(imprint.rg*255-128)/127*valid;
+                    float compression=imprint.b*valid;
+                    // Small coherent breeze; directional pressure closes the blade only at its tip.
+                    float wave=sin(dot(root.xz,float2(.72,.42))+_Time.y*1.35);
+                    float2 wind=float2(.010+.009*wave,.006+.005*sin(root.z*.55-_Time.y*1.1));
+                    p.xz+=(wind+.105*press)*tip*tip;
+                    p.y=lerp(p.y,root.y+(p.y-root.y)*.29,compression);
+                    p=lerp(root,p,fade);
+                    p.y-=.035*(1-fade);
+                }
+                else if (_Grass > .5)
                 {
                     float tip=input.uv.y;
                     float fade=saturate((33-distance(p.xz,_WorldSpaceCameraPos.xz))/10);
@@ -60,18 +91,60 @@ Shader "Crosse/WoodlandSurface"
             float noise(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);}
             half4 frag(Varyings i):SV_Target
             {
-                if (_Grass > .5) clip(32-distance(i.ws.xz,_WorldSpaceCameraPos.xz));
+                if (_Grass > .5)
+                {
+                    if (_V3 > .5) clip(i.bladeFade-.005);
+                    else clip(32-distance(i.ws.xz,_WorldSpaceCameraPos.xz));
+                }
                 half3 color=(_Turf>.5?half3(1,1,1):i.color.rgb)*_Tint.rgb;
                 if (_Turf > .5)
                 {
-                    float detail=noise(i.ws.xz*40)*.12+noise(i.ws.xz*.65)*.10;
-                    color*=.89+detail;
+                    if (_V3 > .5)
+                    {
+                        // Mip-friendly high frequency grain fades instead of shimmering at distance.
+                        float2 p=i.ws.xz*31;
+                        float pixelSize=max(length(ddx(p)),length(ddy(p)));
+                        float grain=(noise(p)-.5)*(1-smoothstep(.4,1.7,pixelSize));
+                        float mottling=noise(i.ws.xz*.64)-.5;
+                        color*=1+grain*.12+mottling*.10;
+                        float2 uv=PressureUV(i.ws.xz);
+                        float press=SAMPLE_TEXTURE2D(_WoodlandPressure,sampler_WoodlandPressure,uv).b;
+                        color*=1-.055*press*InPressureBounds(uv)*_WoodlandPressureActive;
+                    }
+                    else
+                    {
+                        float detail=noise(i.ws.xz*40)*.12+noise(i.ws.xz*.65)*.10;
+                        color*=.89+detail;
+                    }
+                }
+                if (_V3 > .5 && _Foliage > .5)
+                {
+                    // Reuse existing canopy meshes and soften their palette, not their polygon count.
+                    float q=saturate((i.color.g*255-110)/87);
+                    float3 canopy=lerp(float3(.23,.40,.18),float3(.53,.73,.33),q);
+                    float3 bark=i.color.rgb*float3(.94,.97,1);
+                    color=lerp(bark,canopy,smoothstep(.035,.065,i.color.g-i.color.r));
+                    #ifndef UNITY_COLORSPACE_GAMMA
+                    color=pow(max(color,.001),2.2);
+                    #endif
                 }
                 Light l=GetMainLight(TransformWorldToShadowCoord(i.ws));
                 half3 n=normalize(i.normal);
                 half diffuse=saturate(dot(n,l.direction));
                 if (_Grass>.5) diffuse=.75;
                 half3 lit=color*(.58+.53*diffuse*l.shadowAttenuation*l.color);
+                if (_V3 > .5)
+                {
+                    if (_Grass>.5) diffuse=.82;
+                    if (_Foliage>.5) diffuse=lerp(.42,diffuse,.58);
+                    // Stable warm fill and softer shadow contrast; no change to the scene light.
+                    lit=color*(half3(.67,.73,.68)+.47*diffuse*l.shadowAttenuation*l.color);
+                    if(_Foliage>.5)
+                    {
+                        float haze=smoothstep(25,108,distance(i.ws,_WorldSpaceCameraPos))*.22;
+                        lit=lerp(lit,half3(.32,.46,.42),haze);
+                    }
+                }
                 return half4(MixFog(lit,i.fog),1);
             }
             ENDHLSL
