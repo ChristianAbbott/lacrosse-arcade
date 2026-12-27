@@ -47,7 +47,7 @@ Includes new ideas and implemented prototypes that still need work.
 ### Goalie
 - [ ] **Goalie AI (rework):** reassess positioning, angle coverage, reaction and shot reading, save consistency, movement and clearing decisions. Existing prototype includes fixed dominant hand, predicted ball paths with gravity/drag/bounce, reaction delay and noise, guard pose, step-out and pipe positioning, and clears to open teammates. Keep what works; tune and play-test against varied shot types and offensive situations before marking complete.
 - [~] ~~**Leg and body blocks:** save with the pads and body, including the five-hole gap between the legs.~~ (built 2026-12-27, needs play-testing)
-- [ ] **Short steps and hip turns:** the goalie shuffles and turns the hips to face the ball instead of sliding.
+- [~] ~~**Short steps and hip turns:** the goalie shuffles and turns the hips to face the ball instead of sliding.~~ (built 2026-12-27, needs play-testing)
 - [ ] **Leaving the crease to clear:** step out to scoop a loose ball or start a clear.
 - [ ] **Fast-break outlet after saves:** the goalie gets a short window to throw a quick outlet pass, and the defense pushes up the field in a clear.
 
