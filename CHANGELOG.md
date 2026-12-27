@@ -2,6 +2,11 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-27 · A defender no longer twitches up on the carrier
+- Bumping into the ball carrier stopped and started him many times a second, and each time he flipped between the run and the shuffle, his feet jumping up to 38 cm in one frame.
+- Within 2.2 m of the carrier it now takes real speed (5.5 m/s ahead, was 3.6) to break into a run, whichever he is doing he keeps at it for at least .35 s, and his feet come across over .16 s instead of jumping. All in `FieldPlayerLocomotion` (for ChatGPT to know about).
+- Tested by steering the player at the carrier in scripted matches: foot snaps near him went from about 1 frame in 130 to 1 in 800. Not yet played by a person.
+
 ## 2026-12-27 · Three speeds for defenders, and steps that match them better
 - In the stance on defense: tilt the stick part of the way for a slow shuffle (2.8 m/s), all the way for a fast shuffle (5.3 m/s, was 5.9), and click L3 for a side run: legs go the way he runs, eyes and stick stay on his man. The side run is a sprint (up to about 7 m/s) and drains the same tank. Squeezing L2 always starts in the shuffle.
 - On the keyboard Ctrl has the fast shuffle, and holding Space makes it a side run. There is no slow shuffle without a stick.

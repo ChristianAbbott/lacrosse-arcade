@@ -214,6 +214,9 @@ namespace Crosse
         const float SinkMost = .2f;                              // of his leg: as low as he goes to reach a far foot
         const float HipsOpen = 16f;                              // degrees the hips open to the way he shuffles
         const float RunOutOfIt = 3.6f;                           // m/s ahead: from here he runs instead of shuffling
+        const float RunOutClose = 5.5f, CloseIn = 2.2f;         // the same within this many metres of the man with the ball
+        const float ModeSecs = .35f;                             // running or shuffling, he stays with it at least this long
+        float modeHeld;
         const float TwistMost = 42f, TwistToHips = 0.6f;         // degrees the shoulders may turn from the hips, and who gives way
         const float ShotLegsMost = 75f;                          // degrees his legs may turn from the shot he is taking on the run
         // ---- the stride at speed (see TUNING.md)
@@ -274,9 +277,15 @@ namespace Crosse
             Vector3 v = Quaternion.Inverse(yaw) * filteredVelocity;
             float speed = v.magnitude;
             // in his stance he takes his own steps, unless he goes ahead fast enough to run
-            runningOn = v.z > (runningOn ? RunOutOfIt - .6f : RunOutOfIt) && v.z > speed * (runningOn ? .55f : .7f);
-            runningOn |= a.SideRunning && speed > 2.5f;
-            stepping = a.stance && !a.Dashing && !a.Airborne && !runningOn && speed < 8f;
+            // Up on the carrier it takes real speed to break into a run, and either way of moving is kept for a moment: a man
+            // bumping into him stops and starts many times a second, and his legs must not.
+            var theirs = defending && a.match != null && a.match.ball != null ? a.match.ball.holder : null;
+            float ahead = theirs != null && theirs.team != a.team && (theirs.Pos - a.Pos).sqrMagnitude < CloseIn * CloseIn ? RunOutClose : RunOutOfIt;
+            bool run = v.z > (runningOn ? ahead - .6f : ahead) && v.z > speed * (runningOn ? .55f : .7f);
+            run |= a.SideRunning && speed > 2.5f;
+            modeHeld = a.stance ? modeHeld + dt : ModeSecs;
+            if (run != runningOn && modeHeld >= ModeSecs) { runningOn = run; modeHeld = 0f; }
+            stepping = a.stance && !a.Dashing && !a.Airborne && !runningOn && speed < 9f;
             running = Mathf.MoveTowards(running, a.stance && runningOn ? 1f : 0f, dt / .12f);
             float open = Mathf.Max(defending ? def.guard : 0f, stanceMix) * running, turnLegs = Mathf.Max(warp, open);
             float lateral = Mathf.Abs(v.x) / Mathf.Max(speed, .15f) * (1f - warp);
@@ -488,8 +497,7 @@ namespace Crosse
         void Shuffle(Athlete a, Quaternion yaw, Vector3 ground, Vector3 v, float guard, float dt)
         {
             bool own = stepping;
-            if (own && steps <= 0f) steps = 1f; // his feet start from where they are
-            else steps = Mathf.MoveTowards(steps, own ? 1f : 0f, dt / .12f);
+            steps = Mathf.MoveTowards(steps, own ? 1f : 0f, dt / .16f); // out of a run his feet come across, they never jump
             float set = stanceMix * steps;
             int First(int i) => (i == 1) == (side > 0f) ? 7 : 4; // his left leg, his right leg
             float level = yaw.eulerAngles.y;
