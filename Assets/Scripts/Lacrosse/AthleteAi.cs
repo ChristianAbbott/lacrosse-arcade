@@ -360,6 +360,8 @@ namespace Crosse
             }
             else if (h.team != team) run = allOut = Vector3.Distance(h.Pos, Pos) < 9f && Vector3.Distance(h.Pos, Pos) > 1.8f && h.velocity.magnitude > 5f;
             else run = false;
+            // in his stance a bot only breaks into the side run with legs to spare
+            if (stance && stamina < (Sprinting ? 0.35f : 0.6f)) run = allOut = false;
             // out of a race, a good bot keeps something in the tank
             float keep = allOut ? 0f : Mathf.Lerp(0.02f, 0.3f, match.botSkill);
             float toStart = allOut ? 0.1f : keep + 0.35f;

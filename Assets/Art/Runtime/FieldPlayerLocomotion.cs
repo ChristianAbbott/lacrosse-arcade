@@ -275,6 +275,7 @@ namespace Crosse
             float speed = v.magnitude;
             // in his stance he takes his own steps, unless he goes ahead fast enough to run
             runningOn = v.z > (runningOn ? RunOutOfIt - .6f : RunOutOfIt) && v.z > speed * (runningOn ? .55f : .7f);
+            runningOn |= a.SideRunning && speed > 2.5f;
             stepping = a.stance && !a.Dashing && !a.Airborne && !runningOn && speed < 8f;
             running = Mathf.MoveTowards(running, a.stance && runningOn ? 1f : 0f, dt / .12f);
             float open = Mathf.Max(defending ? def.guard : 0f, stanceMix) * running, turnLegs = Mathf.Max(warp, open);

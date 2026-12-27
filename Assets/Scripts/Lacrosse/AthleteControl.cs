@@ -60,6 +60,7 @@ namespace Crosse
             // On offense you can shuffle too, with or without the ball: you face the nearest defender and your stick stays up.
             Vector3 passDir = facing; // where passes go (the left stick / aim), even while the body is turned to a defender
             stance = Controls.DefenseHeld() && hasStick && !Airborne && (!HasBall || shotPhase == ShotPhase.None);
+            if (stance && !stancePrev) sprintOn = false; // squeezing L2 settles him: click L3 again to run
             if (stance)
             {
                 Athlete bh = match.ball.holder;
@@ -259,7 +260,7 @@ namespace Crosse
             // Cross is the move button (a dodge to the side or back with the ball, a body check without) and L3 sprints.
             // On the keyboard Space does both: tap for the move, hold to sprint.
             if (Controls.SprintClicked()) { sprintOn = !sprintOn; sprintStickAt = Time.time; }
-            if (Time.time - sprintStickAt > SprintLetGo || shotPhase != ShotPhase.None || stance || Gassed || winded) sprintOn = false;
+            if (Time.time - sprintStickAt > SprintLetGo || shotPhase != ShotPhase.None || (stance && !Defending) || Gassed || winded) sprintOn = false; // on defense L3 in the stance is the side run
             if (m.magnitude > 0.35f) sprintStickAt = Time.time;
 
             if (shotPhase != ShotPhase.None) { dashWantedUntil = 0f; tapFrom = -1f; }

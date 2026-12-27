@@ -2,6 +2,14 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-27 · Three speeds for defenders, and steps that match them better
+- In the stance on defense: tilt the stick part of the way for a slow shuffle (2.8 m/s), all the way for a fast shuffle (5.3 m/s, was 5.9), and click L3 for a side run: legs go the way he runs, eyes and stick stay on his man. The side run is a sprint (up to about 7 m/s) and drains the same tank. Squeezing L2 always starts in the shuffle.
+- On the keyboard Ctrl has the fast shuffle, and holding Space makes it a side run. There is no slow shuffle without a stick.
+- Bot defenders side run when the carrier gets moving, with more than half a tank or so.
+- Shuffle steps are about a fifth longer and about 6 a second, so the foot on the grass slides less.
+- Offense's shuffle speed is unchanged. For ChatGPT to know about: `FieldPlayerLocomotion` runs the run cycle when `Athlete.SideRunning`.
+- Tested in Windows builds with a scripted player, and with bot games. Not yet played by a person, and online was not tested.
+
 ## 2026-12-27 · Side shuffle: one foot always on the grass
 - Playtest: the last version galloped, because both feet left the grass together. Now his feet take turns going sideways: the front foot reaches and lands, then the back foot closes up. No hop, he stays low and level, about 5 steps a second.
 - His legs are short for his pace, so the foot on the grass glides with him: about 80% of his speed at a full shuffle, much less when he eases along. Speeds are unchanged.

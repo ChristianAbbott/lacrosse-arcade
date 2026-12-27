@@ -556,6 +556,9 @@ namespace Crosse
         const float TurnRateStill = 540f, TurnRateRunning = 310f; // degrees per second: a half turn at full speed takes about 0.5 s
         const float BodyTurn = 420f, KeeperTurn = 300f;           // the fastest the body itself comes round (shots, throws and dodges are not held back)
         const float TurnSpeedKept = 0.55f;                        // share of speed he still drives for while facing the wrong way
+        const float SlowSlide = 2.8f, FastSlide = 5.3f, SlowTilt = 0.8f; // a defender's two shuffles, m/s, and the stick tilt under which it is the slow one
+        /// <summary>A defender running in his stance: legs going the way he runs, eyes still on his man.</summary>
+        public bool SideRunning { get { return stance && Sprinting; } }
         const float SideHop = 5.9f, SideCut = 75f;                // the offense's side shuffle: m/s (a tenth less with the ball), and how hard he cuts back
         const float RunAccel = 32f, CutAccel = 50f;               // m/s per second: lined up, and in a hard cut
 
@@ -594,12 +597,18 @@ namespace Crosse
                 // facing direction = normal speed; side shuffle = slower; back-pedal = slowest. Planted feet also mean slower
                 // direction changes, so a fast carrier can beat a defender who stays in the stance.
                 float fd = desired.sqrMagnitude > 0.01f ? Vector3.Dot(desired.normalized, facing) : 1f;
-                speed = fd < -0.3f ? 5.0f : (fd < 0.3f ? 5.9f : 7.8f);
+                speed = fd < -0.3f ? 5.0f : (fd < 0.3f ? FastSlide : 7.8f); // L3 makes it a side run (SprintMul)
                 Athlete bh = match.ball.holder;
                 bool attacking = bh == null || bh.team == team;
                 if (attacking) speed = Mathf.Abs(fd) < 0.5f ? SideHop : Mathf.Min(speed, 6f); // on offense it is a controlled shuffle, not a run
                 if (HasBall) speed *= Protecting ? 0.8f : 0.9f; // shuffling with the ball is slower than carrying it
                 accel = attacking ? SideCut : 50f;
+                // you, on defense: tilt the stick only part of the way for the slow shuffle
+                if (!attacking && isControlled && !Sprinting && desired.sqrMagnitude > 0.01f && desired.magnitude < SlowTilt)
+                {
+                    speed = Mathf.Min(speed, SlowSlide);
+                    desired.Normalize();
+                }
             }
             else if (isGoalie) accel = (goalieStickActive ? 45f : 20f) * GoalieFooting(desired); // no shot on its way: he glides into place
             if (sticksUp) speed *= 0.8f;

@@ -18,6 +18,7 @@ namespace Crosse
     ///   R1 / Triangle       : in a wind-up, jump shot (Cross / Space do it too)
     ///   Cross / Space       : dash (hold Space to sprint)
     ///   L3                  : sprint, click once and it lasts until you let the stick go or click again
+    ///   L2 on defense       : part tilt = slow shuffle, full tilt = fast shuffle, L3 = side run
     ///   Circle              : switch player (without the ball); during a shot: cancel = fake (F, G)
     ///   Right stick / Z, C  : turn the camera
     ///   Q / Tab             : switch player

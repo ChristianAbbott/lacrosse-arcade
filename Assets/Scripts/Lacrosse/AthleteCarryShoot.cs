@@ -110,7 +110,7 @@ namespace Crosse
             // without the ball: a sprint takes one hand off the stick, like a carrier's does. Any other run is the plain one,
             // on offense and defense alike: there is nothing to cradle (a pass on its way to him has its own pose)
             bool empty = !HasBall && !reachOn && !sticksUp && !defenseOn && !screening && !Airborne && !PassComingToMe() && Time.time - lastReleaseAt >= AfterThrow;
-            bool chasing = empty && Sprinting;
+            bool chasing = empty && Sprinting && !stance;
             // on a scoop the carry stays out of it: claiming the stick each frame restarted the blend into whichever pose
             // shows, so a sprinter's head never got down to the grass
             bool carrying = !scoopStick && !busy && !winding && !pendingThrow && (cradling || chasing);

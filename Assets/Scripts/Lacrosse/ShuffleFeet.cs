@@ -11,8 +11,8 @@ namespace Crosse
     public sealed class ShuffleFeet
     {
         const float SlowStep = 0.24f, BackStep = 0.26f;   // s a foot is in the air: easing into place, and going back at full pace
-        const float SideStep = 0.19f;                     // the same going sideways at full pace: about five steps a second
-        const float Range = 0.28f;                        // m he moves over a foot on the grass going sideways; past that it glides with him
+        const float SideStep = 0.16f;                     // the same going sideways at full pace: about six steps a second
+        const float Range = 0.34f;                        // m he moves over a foot on the grass going sideways; past that it glides with him
         const float HighSide = 0.05f;                     // m a foot comes off the grass going sideways: he skims it
         const float Settle = 0.4f;                        // how much of his weight his knees show at each side step; all of it in a cut
         const float Behind = 0.07f;                       // m he leaves a foot behind before it steps, at a crawl
@@ -29,9 +29,9 @@ namespace Crosse
         const float TooFar = 0.36f;                       // m from its place where a foot no longer waits for the other one
         const float ToeOut = 12f, ToeLead = 14f;          // degrees, and how much more the leading foot opens
         const float Apart = 0.40f, Closest = 0.36f;       // m between his feet when the second one closes up, and at any time: about his shoulders
-        const float Out = 0.50f, Crossed = 0.02f;         // m to its own side of him a foot can be, and to the other side
-        const float OutSide = 0.44f;                      // m the same for a foot on the grass going sideways
-        const float Widest = 0.88f;                       // m between them at most, with one in the air
+        const float Out = 0.54f, Crossed = 0.02f;         // m to its own side of him a foot can be, and to the other side
+        const float OutSide = 0.50f;                      // m the same for a foot on the grass going sideways
+        const float Widest = 0.98f;                       // m between them at most, with one in the air
         const float AfterBack = 1f;                    // how far through one foot's step the other may leave, going back at full pace
         const float SideReach = 0.80f, SideNarrow = 0.035f; // the share of his reach he uses sideways, and m each foot comes in: more looks like the splits
         const float Carry = 0.5f;                         // how much of his pace a foot gives up as it leaves the grass and before it lands

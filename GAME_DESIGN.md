@@ -89,6 +89,7 @@ More angles (sideline, top-down) were considered and can be added later.
 
 ## Dodges, face-offs, penalties (2026-12-23, not yet played)
 - **Sprint:** click L3; it lasts until you let go of the left stick or click again (keyboard: hold Space). Speed builds over 0.9 s and a full tank lasts 3 s; run dry and you are slow and marked for 3 s. Without the ball a sprint is one-handed; any other run is the same on offense and defense, with no cradle.
+- **Defender speeds (L2 on defense):** tilt the left stick partway for a slow shuffle, all the way for a fast shuffle, click L3 for a side run that keeps your eyes and stick on your man (it drains the sprint tank).
 - Carrier move on a press of Cross (tap Space): sideways = split (stick swaps to that side), back = roll (stick checks miss during the spin).
 - Face-off: one player per team, and you take it with the player you control. Pressing before the whistle gives the other team the ball. After it:
   1. **Clamp:** a marker sweeps over a bar and back. One press each (Cross / Space); closest to the middle wins.

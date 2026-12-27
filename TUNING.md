@@ -9,8 +9,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Points to win | `LacrosseMatch.cs` | `WinScore =` | 7 |
 | Shot clock | `LacrosseMatch.cs` | `ShotClockSecs =` | 30 s |
 | Pause after a dead ball | `LacrosseMatch.cs` | `RecoupSecs =` | 2 s |
-| Stance and shuffle: seconds a foot is in the air (easing in, backward, sideways), and how high it skims going sideways | `ShuffleFeet.cs` | `SlowStep =`, `BackStep =`, `SideStep =`, `HighSide =` | 0.24, 0.26, 0.19 s; 0.05 m |
-| Shuffle: closest and widest his feet get, and how far he moves over a foot before it glides with him | `ShuffleFeet.cs` | `Closest =`, `Widest =`, `Range =` | 0.36, 0.88, 0.28 m |
+| Stance and shuffle: seconds a foot is in the air (easing in, backward, sideways), and how high it skims going sideways | `ShuffleFeet.cs` | `SlowStep =`, `BackStep =`, `SideStep =`, `HighSide =` | 0.24, 0.26, 0.16 s; 0.05 m |
+| Shuffle: closest and widest his feet get, and how far he moves over a foot before it glides with him | `ShuffleFeet.cs` | `Closest =`, `Widest =`, `Range =` | 0.36, 0.98, 0.34 m |
 | Cutting back: braking that counts as a cut, and how long the outside foot takes to get down and stays there | `ShuffleFeet.cs` | `CutHard =`, `Stab =`, `Hold =` | 25 m/s2; 0.07, 0.10 s |
 | Shuffle: how far his hips drop and his chest gives as he lands (all of it in a cut, `Settle =` 0.4 of it in a plain step) | `Art/Runtime/FieldPlayerLocomotion.cs` | `LandSink =` | 0.06 m, 4 degrees |
 | Stance: feet from the middle, squat, how far the chest comes up (attacker, defender) | `Art/Runtime/FieldPlayerLocomotion.cs` | `FeetWide =`, `SquatDown =`, `ChestUp =` | 0.25, 0.27 m; 0.035, 0.06 m; 4, 8 degrees |
@@ -41,6 +41,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Run speed (with ball, goalie, without ball) | `Athlete.cs` | `speed = HasBall ?` | 6.6, 6.2, 7.8 |
 | Shuffle speed (back, side, forward) | `Athlete.cs` | `speed = fd <` | 5.0, 5.9, 7.8 |
 | Offense's side shuffle, and how hard it cuts back | `Athlete.cs` | `SideHop =` | 5.9 m/s (a tenth less with the ball), 75 |
+| Defense: the slow and fast shuffle, and the stick tilt under which it is the slow one (the side run is the fast one plus sprint) | `Athlete.cs` | `SlowSlide =`, `FastSlide =`, `SlowTilt =` | 2.8, 5.3 m/s; 0.8 |
 | How fast you turn (standing, at full speed) | `Athlete.cs` | `TurnRateStill =` | 540, 310 degrees per second |
 | The fastest the body comes round, field player and goalie (not on shots, throws, dodges) | `Athlete.cs` | `BodyTurn =` | 420, 300 degrees per second |
 | How much a bot slows when he is going round in circles | `Athlete.cs` | `CircleSlow =` | up to 65% |

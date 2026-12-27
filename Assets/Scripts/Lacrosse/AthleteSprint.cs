@@ -58,7 +58,7 @@ namespace Crosse
         /// <summary>Every frame of live play, after this player has decided what he wants.</summary>
         void UpdateSprint(Vector3 desired, float dt)
         {
-            bool can = wantSprint && !winded && !Gassed && !isGoalie && !stance && !screening && !Airborne && !Stunned && shotPhase == ShotPhase.None
+            bool can = wantSprint && !winded && !Gassed && !isGoalie && (!stance || Defending) && !screening && !Airborne && !Stunned && shotPhase == ShotPhase.None
                        && desired.sqrMagnitude > 0.25f;
             wantSprint = false;
             if (can)
