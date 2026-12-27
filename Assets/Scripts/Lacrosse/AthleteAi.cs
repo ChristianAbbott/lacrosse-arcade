@@ -1369,7 +1369,7 @@ namespace Crosse
             Vector3 aimPt = bp;
             Vector3 bv = b.Velocity;
             bool incoming = b.holder == null && Vector3.Dot(bv, inward) < -3f && bv.magnitude > 10f;
-            goalieStickActive = false;
+            goalieStickActive = goNow = false;
             if (incoming)
             {
                 if (goalieReactAt <= 0f)
@@ -1418,6 +1418,7 @@ namespace Crosse
                         loc.y = Mathf.Clamp(loc.y, 0.2f, 2.7f);
                         loc.z = Mathf.Clamp(loc.z, MeetLeast, 1.3f); // out in front of his chest, or the ball gets there first
                         goalieStickTarget = facingRoot.TransformPoint(loc);
+                        meetIn = tc;
                         goalieStickActive = true;
                         if (driveThrow != b.throwId) StartDrive(b.throwId);
                         if (b.lastKind == Ball.ThrowKind.Shot && b.lastThrower != null && b.lastThrower.team != team) CommitToSave(b, cross, tc);

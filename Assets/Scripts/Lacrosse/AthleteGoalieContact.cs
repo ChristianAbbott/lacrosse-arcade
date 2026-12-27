@@ -6,7 +6,7 @@ namespace Crosse
     /// The keeper's stick really touches the ball. Every frame the ball's flight since the last one is followed through the
     /// moving, turning head: into the mouth from the front is a catch; the rim, the shaft, a glove or the back of the net
     /// sends it off again; anything else goes by. The first thing it meets counts. Nothing is caught for being near.
-    /// The sizes are the real goalie stick's (GoalieStickV2), and the ball is the one you see.
+    /// The sizes are the real goalie stick's (GoalieStickV2), and the ball is the one you see. His body is in AthleteGoalieBody.cs.
     /// </summary>
     public partial class Athlete
     {
@@ -49,6 +49,7 @@ namespace Crosse
             headWas = headNow;
             headNow = new HeadPose { t = Time.time, at = pocket.position, turn = stickRig.rotation * HeadInRig };
             if (headNow.t - headWas.t > 0.25f || (headNow.at - headWas.at).sqrMagnitude > 2.25f) headWas = headNow; // moved by a restart
+            SolidBody(match.ball);
             FollowBall(Time.time);
         }
 
@@ -60,12 +61,14 @@ namespace Crosse
             Ball b = match.ball;
             float from = Mathf.Max(touchedTo, b.PathStart);
             touchedTo = Mathf.Max(touchedTo, until);
-            if (!hasStick || Stunned || b.holder != null || b.rb.isKinematic || match.phase != LacrosseMatch.Phase.Playing) return false;
-            if (match.Recouping || match.AwardActive && match.ballAward != this || Time.time < cantPickupUntil || until <= from) return false;
+            if (b.holder != null || b.rb.isKinematic || match.phase != LacrosseMatch.Phase.Playing || until <= from) return false;
+            bool body = bodySolid && !(b.lastThrower == this && Time.time - b.releasedAt < 0.3f); // his own throw leaves him alone
+            bool stick = hasStick && !Stunned && !match.Recouping && !(match.AwardActive && match.ballAward != this) && Time.time >= cantPickupUntil;
+            if (!stick && !body) return false;
 
             Vector3 a = b.PathAt(from), z = b.PathAt(until);
             float travel = (z - a).magnitude + (headNow.at - headWas.at).magnitude + 0.5f * Mathf.Deg2Rad * Quaternion.Angle(headWas.turn, headNow.turn);
-            if (((a + z) * 0.5f - headNow.at).magnitude > 2f + travel) return false;
+            if (((a + z) * 0.5f - headNow.at).magnitude > 3f + travel) return false;
 
             int n = Mathf.Clamp(Mathf.CeilToInt(travel / 0.02f), 1, 80);
             Vector3 q0 = HeadAt(from).In(a);
@@ -75,13 +78,19 @@ namespace Crosse
                 float t1 = Mathf.Lerp(from, until, (float)i / n);
                 Vector3 q1 = HeadAt(t1).In(b.PathAt(t1));
                 float d0 = q0.z - MouthZ(q0.y), d1 = q1.z - MouthZ(q1.y);
-                if (d0 > 0f && d1 <= 0f)
+                if (stick && d0 > 0f && d1 <= 0f)
                 {
                     Vector3 q = Vector3.Lerp(q0, q1, d0 / (d0 - d1));
                     if (InsideRim(q) > MouthRub) { CatchInNet(b, q, (q1 - q0) / Mathf.Max(t1 - t0, 1e-4f)); return true; }
                 }
                 Vector3 normal; float bounce;
-                if (Time.time - knockedAt > TouchAgain && Bumps(q1, (q1 - q0) / Mathf.Max(t1 - t0, 1e-4f), out normal, out bounce)) { KnockOff(b, t1, q1, normal, bounce); return true; }
+                bool again = Time.time - knockedAt > TouchAgain;
+                if (stick && again && Bumps(q1, (q1 - q0) / Mathf.Max(t1 - t0, 1e-4f), out normal, out bounce)) { KnockOff(b, t1, q1, normal, bounce); return true; }
+                if (body && again)
+                {
+                    Vector3 at = b.PathAt(t1);
+                    if (BumpsBody(at, b.PathVelocity(t1) - velocity, Mathf.InverseLerp(headWas.t, headNow.t, t1), out normal, out bounce)) { KnockOffBody(b, t1, at, normal, bounce); return true; }
+                }
                 q0 = q1;
                 t0 = t1;
             }
@@ -158,10 +167,9 @@ namespace Crosse
 
         void CatchInNet(Ball b, Vector3 local, Vector3 going)
         {
-            Vector3 give = Vector3.ClampMagnitude(b.Velocity * 0.006f, 0.14f);
+            GiveWithBall(b.Velocity);
             WinBall(b);
             b.SettleIn(this, local, going);
-            catchSpot = pocket.position + give; // the stick gives with it
         }
 
         void KnockOff(Ball b, float t, Vector3 local, Vector3 normal, float bounce)

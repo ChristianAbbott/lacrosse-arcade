@@ -23,6 +23,7 @@ namespace Crosse
 
         readonly Transform facing, spine, neck, head;
         readonly Transform[] thigh = new Transform[2], shin = new Transform[2], foot = new Transform[2];
+        readonly Transform[] upperArm = new Transform[2], forearm = new Transform[2], hand = new Transform[2];
         readonly Vector3[] shoulder = new Vector3[2]; // on the spine: left, right
         readonly Vector3 helmetAt; readonly Quaternion helmetTurn;
         readonly Quaternion[] footLevel = new Quaternion[2];
@@ -37,7 +38,7 @@ namespace Crosse
 
         internal static GoalieBodyV1 Bind(Dictionary<string, Transform> nodes, Transform facing, string left, string right)
         {
-            foreach (string n in new[] { "Spine", "Neck", "Head", "UpperArm_L", "UpperArm_R", "Thigh_L", "Shin_L", "Foot_L", "Thigh_R", "Shin_R", "Foot_R" })
+            foreach (string n in new[] { "Spine", "Neck", "Head", "UpperArm_L", "UpperArm_R", "Forearm_L", "Forearm_R", "Hand_L", "Hand_R", "Thigh_L", "Shin_L", "Foot_L", "Thigh_R", "Shin_R", "Foot_R" })
                 if (!nodes.TryGetValue(n, out var t) || t == null) return null;
             return new GoalieBodyV1(nodes, facing, left, right);
         }
@@ -49,6 +50,7 @@ namespace Crosse
             {
                 string s = i == 0 ? left : right;
                 shoulder[i] = spine.InverseTransformPoint(nodes["UpperArm_" + s].position);
+                upperArm[i] = nodes["UpperArm_" + s]; forearm[i] = nodes["Forearm_" + s]; hand[i] = nodes["Hand_" + s];
                 thigh[i] = nodes["Thigh_" + s]; shin[i] = nodes["Shin_" + s]; foot[i] = nodes["Foot_" + s];
                 footLevel[i] = Quaternion.Inverse(face.rotation) * foot[i].rotation;
             }
@@ -59,6 +61,33 @@ namespace Crosse
         }
 
         internal void Reset() { spine.localRotation = spineRest; head.localRotation = headRest; }
+
+        readonly Athlete.BodyPart[] parts = new Athlete.BodyPart[13];
+
+        /// <summary>Tells the game where his body is drawn, so a shot can come off it. Last thing, once he is fully posed.</summary>
+        internal void Report(Athlete a)
+        {
+            int n = 0;
+            Vector3 helmet = head.TransformPoint(helmetAt), up = head.rotation * helmetTurn * Vector3.up;
+            Add(helmet - up * .05f, helmet + up * .05f, .37f, .5f);
+            Vector3 low = spine.position, high = Vector3.Lerp(spine.position, neck.position, .7f);
+            Add(low - (high - low) * .45f, high, .27f, .28f); // chest pad down to the shorts
+            for (int i = 0; i < 2; i++)
+            {
+                Add(upperArm[i].position, forearm[i].position, .1f, .3f);
+                Add(forearm[i].position, hand[i].position, .09f, .35f);
+                Add(thigh[i].position, shin[i].position, .13f, .35f);
+                Add(shin[i].position, foot[i].position, .1f, .4f);
+                Vector3 toe = foot[i].rotation * (Quaternion.Inverse(footLevel[i]) * Vector3.forward);
+                Add(foot[i].position, foot[i].position + toe * .16f, .1f, .5f);
+            }
+            a.SeeBody(parts, n);
+
+            void Add(Vector3 from, Vector3 to, float radius, float bounce)
+            {
+                parts[n++] = new Athlete.BodyPart { a = from, b = to, radius = radius, bounce = bounce };
+            }
+        }
 
         /// <summary>How far a ball of this radius is inside the helmet (metres, negative = clear), and the way out.</summary>
         internal float InHelmet(Vector3 p, float radius, out Vector3 away)

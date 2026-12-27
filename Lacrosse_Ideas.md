@@ -46,7 +46,7 @@ Includes new ideas and implemented prototypes that still need work.
 
 ### Goalie
 - [ ] **Goalie AI (rework):** reassess positioning, angle coverage, reaction and shot reading, save consistency, movement and clearing decisions. Existing prototype includes fixed dominant hand, predicted ball paths with gravity/drag/bounce, reaction delay and noise, guard pose, step-out and pipe positioning, and clears to open teammates. Keep what works; tune and play-test against varied shot types and offensive situations before marking complete.
-- [ ] **Leg and body blocks:** save with the pads and body, including the five-hole gap between the legs.
+- [~] ~~**Leg and body blocks:** save with the pads and body, including the five-hole gap between the legs.~~ (built 2026-12-27, needs play-testing)
 - [ ] **Short steps and hip turns:** the goalie shuffles and turns the hips to face the ball instead of sliding.
 - [ ] **Leaving the crease to clear:** step out to scoop a loose ball or start a clear.
 - [ ] **Fast-break outlet after saves:** the goalie gets a short window to throw a quick outlet pass, and the defense pushes up the field in a clear.
@@ -111,7 +111,7 @@ Includes new ideas and implemented prototypes that still need work.
 | Defense mode choice | `TeamDefense.Mode` | by carrier distance to goal plus a per-possession aggression |
 | Rotation stickiness | `TeamDefense` re-pairing | 1.2 m |
 | Screen length for bots | `Athlete.AiScreenWork` | screen 3.2 s, then roll to the cage 1.8 s |
-| Goalie reaction | `Athlete` goalie | 0.19 to 0.39 s (+0.12 s on bounce shots) |
+| Goalie reaction | `Athlete` goalie | 0.13 to 0.26 s (+0.12 s on bounce shots) |
 | Goalie accuracy noise | `Athlete` goalie | dominant side 0.55x, off side 1.4x; about half as big since 2026-12-26 |
 | Goalie catch | `AthleteGoalieContact.cs` | the ball has to go into the mouth of the stick (no radius) |
 | Goalie hand | `Athlete.rightHanded` | 80% right-handed, fixed |

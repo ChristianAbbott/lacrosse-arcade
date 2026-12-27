@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-27 · Goalie: the stick meets the ball, and shots bounce off his body
+- He holds his ground, then drives the stick so it gets to the ball as the ball gets there, and gives with it on the catch. Before, the stick jumped most of the way as soon as the shot left and waited there. The head of the stick now has a top speed and weight: too far away or read too late, he does not get there.
+- New save positions: hands, shaft and body change with where the shot goes, over the whole goal. He sinks deeper into his knees for a low one, comes up on his toes for one under the bar, and lays the shaft flatter down low instead of poking the butt end at his mask.
+- Shots come off his body where it is drawn: helmet, chest, arms, legs and feet, each with its own bounce, and a hard one rocks him back. Before, only a narrow post in the middle of him stopped a ball. The rebound is live, and it can go in.
+- Two small changes in art files, for ChatGPT to know about: `GoalieBodyV1.Report` tells the game where his body is drawn, and `BasePlayerFieldPreview` calls it last. No clip changed.
+- Tested in Windows builds: 240 shots from 6 to 13 m, old against new, went in 9% and 17% (most of the extra ones off his body or into the corners); bot games 12% (160 shots) and 11% (170 shots); 30, 60 and 144 fps play alike; he picked up 39 of 40 loose balls in his crease. Not yet played by a person, and online was not tested.
+
 ## 2026-12-27 · Passing and catching: thrown at the stick, caught in the head, keeper arcs
 - A pass is a small throwing motion now: short coil, release, short follow-through toward the man. It leaves about 0.2 s after the button.
 - It is thrown at the head of the receiver's stick. He opens his chest to it, reaches and gives with it. He only has it if the ball reaches the head of his stick; the ball no longer jumps into the stick from up to 1.8 m away.

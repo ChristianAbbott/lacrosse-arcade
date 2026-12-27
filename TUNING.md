@@ -193,20 +193,27 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 ## Goalie
 | What | File | Search for | Now |
 |---|---|---|---|
-| Stick speed back to the guard, and to a shot | `AthleteGoalie.cs` | `StickReach =` | 4, 13 m/s |
+| Stick on the way to a save: top speed, and how hard he can move it (higher = more saves) | `AthleteGoalie.cs` | `StickFast =`, `StickForce =` | 17 m/s, 330 m/s per second |
+| How long he waits before he goes (higher = goes sooner) | `AthleteGoalie.cs` | `GoSooner =`, `GoShare =` | 0.05 s, 1.7 trips |
+| How much the stick drifts to the spot while he waits | `AthleteGoalie.cs` | `WaitShare =` | 0.18 |
+| How fast the stick punches out at the ball as they meet | `AthleteGoalie.cs` | `PunchOut =` | 2.2 m/s |
+| How the stick gives with a caught ball: push, how far, how firm | `AthleteGoalie.cs` | `GivePush =` | 0.09, 0.009, 22 |
+| How quickly the stick comes back to the guard | `AthleteGoalie.cs` | `GuardPull =` | 9 |
+| How far he sinks for a low shot, and comes up for a high one | `AthleteGoalie.cs` | `SaveSink =` | 0.38, 0.12 m |
+| As high as his hands go for a low save | `AthleteGoalie.cs` | `HandsHighest =` | 1.22 m |
 | How softly the keeper follows the ball: normally, and while the other team swings it | `AthleteGoalie.cs` | `StandEase =`, `SlideEase =` | 0.16, 0.32 s |
-| How softly the stick starts and stops | `AthleteGoalie.cs` | `ReachIn =` | 0.05, 0.02 s |
 | How softly he follows the ball around the goal | `AthleteGoalie.cs` | `StandEase =` | 0.16 s |
 | Where the goalie's hands go for a high and a low save | `AthleteGoalie.cs` | `Vector3 hold =` | 1.3, 1.05 m up |
-| Reaction time | `AthleteGoalie.cs` | `ReadSoonest =`, `ReadLatest =` | 0.19 to 0.39 s |
-| First step toward a shot, before he has read it | `AthleteGoalie.cs` | `StepSoonest =`, `StepLatest =` | 0.07 to 0.16 s |
-| How far the stick goes in that step, low and high shots (higher = more saves in the corners) | `AthleteGoalie.cs` | `StepLow =`, `StepHigh =` | 0.95, 0.5 |
+| Reaction time | `AthleteGoalie.cs` | `ReadSoonest =`, `ReadLatest =` | 0.13 to 0.26 s |
+| First step toward a shot, before he has read it | `AthleteGoalie.cs` | `StepSoonest =`, `StepLatest =` | 0.06 to 0.12 s |
+| How far the stick goes in that step, low and high shots (higher = more saves in the corners) | `AthleteGoalie.cs` | `StepLow =`, `StepHigh =` | 0.8, 0.4 |
 | The least of that, picked per shot, and the share on the stick side | `AthleteGoalie.cs` | `StepLeast =`, `StepStick =` | 0.62, 0.85 |
 | How far off his read is, stick side and off side | `AthleteGoalie.cs` | `StickSideMiss =`, `OffSideMiss =` | 0.55, 1.4 |
 | How big the misread is, side to side and up and down (before the line above; higher = more misses) | `AthleteAi.cs` | `goalieNoiseStickX =`, `goalieNoiseStickY =` | 0.1 + 0.22, 0.12 + 0.25 m (the second part shrinks with difficulty) |
-| The least of the way the stick goes in the first step (higher = more catches) | `AthleteGoalie.cs` | `StepSure =` | 0.55 |
 | How far out in front he meets a shot, and the least | `AthleteGoalie.cs` | `MeetAhead =`, `MeetLeast =` | 0.8, 0.6 m |
-| How wide his body is for the ball (higher = more blocks) | `Athlete.cs` | `a.cc.radius =` | 0.33 m |
+| His body for a shot: size and bounce of helmet, chest, arms, legs, feet | `GoalieBodyV1.cs` | `void Report(` | radius 0.09 to 0.37 m, bounce 0.28 to 0.5 |
+| Speed a ball keeps sliding along him, and how far a hard shot rocks him back | `AthleteGoalieBody.cs` | `BodyRub =`, `JoltMost =` | 0.75, 9 degrees |
+| How wide he is for a slow ball | `Athlete.cs` | `a.cc.radius =` | 0.33 m |
 | How far inside the rim the ball has to be to go in (higher = more rim shots) | `AthleteGoalieContact.cs` | `MouthRub =` | 0.05 m |
 | How hard the ball comes off the rim, net and gloves | `AthleteGoalieContact.cs` | `RimBounce =` | 0.45, 0.15, 0.2 of its speed |
 | Loose balls he goes for: top speed, and how far past his crease spot | `AthleteGoalie.cs` | `LooseSlow =`, `LooseReach =` | 9 m/s, 0.95 m |

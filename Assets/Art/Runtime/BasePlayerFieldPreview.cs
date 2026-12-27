@@ -619,6 +619,7 @@ namespace Crosse
                 }
                 ApplyArm(leftArm, false);
                 ApplyArm(rightArm, true);
+                if (keeper != null) keeper.Report(athlete);
 
                 void ApplyArm(Arm arm, bool physicalRight)
                 {
