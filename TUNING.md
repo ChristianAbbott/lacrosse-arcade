@@ -9,10 +9,10 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Points to win | `LacrosseMatch.cs` | `WinScore =` | 7 |
 | Shot clock | `LacrosseMatch.cs` | `ShotClockSecs =` | 30 s |
 | Pause after a dead ball | `LacrosseMatch.cs` | `RecoupSecs =` | 2 s |
-| Stance and shuffle: seconds a foot is in the air (easing in, backward, sideways), the hop going sideways | `ShuffleFeet.cs` | `SlowStep =`, `BackStep =`, `SideStep =`, `Hop =` | 0.24, 0.26, 0.40 s; 0.07 m |
-| Shuffle: closest and widest his feet get, and how soon the back foot follows the front one | `ShuffleFeet.cs` | `Closest =`, `Widest =`, `AfterSide =` | 0.36, 0.88 m, 0.07 of a step |
+| Stance and shuffle: seconds a foot is in the air (easing in, backward, sideways), and how high it skims going sideways | `ShuffleFeet.cs` | `SlowStep =`, `BackStep =`, `SideStep =`, `HighSide =` | 0.24, 0.26, 0.19 s; 0.05 m |
+| Shuffle: closest and widest his feet get, and how far he moves over a foot before it glides with him | `ShuffleFeet.cs` | `Closest =`, `Widest =`, `Range =` | 0.36, 0.88, 0.28 m |
 | Cutting back: braking that counts as a cut, and how long the outside foot takes to get down and stays there | `ShuffleFeet.cs` | `CutHard =`, `Stab =`, `Hold =` | 25 m/s2; 0.07, 0.10 s |
-| Shuffle: how far his hips drop and his chest gives as he lands | `Art/Runtime/FieldPlayerLocomotion.cs` | `LandSink =` | 0.06 m, 4 degrees |
+| Shuffle: how far his hips drop and his chest gives as he lands (all of it in a cut, `Settle =` 0.4 of it in a plain step) | `Art/Runtime/FieldPlayerLocomotion.cs` | `LandSink =` | 0.06 m, 4 degrees |
 | Stance: feet from the middle, squat, how far the chest comes up (attacker, defender) | `Art/Runtime/FieldPlayerLocomotion.cs` | `FeetWide =`, `SquatDown =`, `ChestUp =` | 0.25, 0.27 m; 0.035, 0.06 m; 4, 8 degrees |
 | The most his shoulders turn from his hips | `Art/Runtime/FieldPlayerLocomotion.cs` | `TwistMost =` | 42 degrees |
 | Two-point arch distance | `LacrosseMatch.cs` | `ArchR =` | 13.5 m |

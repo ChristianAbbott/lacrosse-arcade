@@ -513,7 +513,7 @@ namespace Crosse
             rot[0] = Quaternion.AngleAxis(HipsOpen * going * set, Vector3.up) * rot[0];
 
             // sit into it, and lower if a foot would not reach the grass otherwise
-            float down = Mathf.Lerp(SquatDown, SquatDefending, guard) - feet.Lift + LandSink * feet.Weight;
+            float down = Mathf.Lerp(SquatDown, SquatDefending, guard) + LandSink * feet.Weight;
             for (int i = 0; i < 2; i++)
             {
                 int thigh = First(i);

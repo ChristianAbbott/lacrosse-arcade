@@ -5,23 +5,24 @@ namespace Crosse
     /// <summary>
     /// Where a field player's feet are while he shuffles or stands in his stance. A foot on the grass stays where it is while
     /// he moves over it, then he picks it up and puts it down ahead. Going sideways the foot on that side reaches first and the
-    /// other one closes up behind it, with a little hop between; going back his feet take turns. Looks only: his feet follow
+    /// other one closes up once it is down, so one foot is always on the grass; at pace that one glides along with him. Looks only: his feet follow
     /// him, they never move him. The art bends the legs to them. (The goalie has his own, GoalieFeet.)
     /// </summary>
     public sealed class ShuffleFeet
     {
         const float SlowStep = 0.24f, BackStep = 0.26f;   // s a foot is in the air: easing into place, and going back at full pace
-        const float SideStep = 0.40f;                     // the same going sideways at full pace: about four steps a second
+        const float SideStep = 0.19f;                     // the same going sideways at full pace: about five steps a second
+        const float Range = 0.28f;                        // m he moves over a foot on the grass going sideways; past that it glides with him
+        const float HighSide = 0.05f;                     // m a foot comes off the grass going sideways: he skims it
+        const float Settle = 0.4f;                        // how much of his weight his knees show at each side step; all of it in a cut
         const float Behind = 0.07f;                       // m he leaves a foot behind before it steps, at a crawl
         const float Settled = 0.05f, SettleAfter = 0.12f; // standing still he tidies up a foot this far off, after this long
         const float TurnBy = 18f;                         // degrees he turns before a foot turns with him
-        const float AfterSlow = 0.4f;                     // the same easing along sideways
+
         const float Swerve = 5f;                          // m/s: how fast he changes his mind about where a foot will land
         const float CutHard = 25f, CutFast = 2.5f;        // m/s2 of braking sideways, and m/s, that make it a cut: the outside foot stabs down
         const float Stab = 0.07f, Hold = 0.10f;           // s that foot takes to get down, and s it stays there to push him back
-        const float Stand = 0.05f;                        // s a foot stands at least before it leaves again
-        const float FrontFar = 0.16f;                     // m the front foot can be behind its place before it stops waiting for the back one
-        const float FrontFirst = 0.06f;                   // m sooner the front foot goes, so that it is always the first
+        const float FrontWaits = 0.08f;                   // m he moves off the front foot before it steps again, easing along
         const float LeadSide = 0.12f;                     // m: how much the foot on the side he is going to is favoured
         const float High = 0.04f, HighFast = 0.06f;       // m a foot comes off the grass, and how much more at full pace
         const float Snap = 0.6f;                          // under 1 = the foot comes off the grass and down onto it more sharply
@@ -29,20 +30,19 @@ namespace Crosse
         const float ToeOut = 12f, ToeLead = 14f;          // degrees, and how much more the leading foot opens
         const float Apart = 0.40f, Closest = 0.36f;       // m between his feet when the second one closes up, and at any time: about his shoulders
         const float Out = 0.50f, Crossed = 0.02f;         // m to its own side of him a foot can be, and to the other side
+        const float OutSide = 0.44f;                      // m the same for a foot on the grass going sideways
         const float Widest = 0.88f;                       // m between them at most, with one in the air
-        const float AfterSide = 0.07f, AfterBack = 0.72f;  // how far through one foot's step the other may leave, at full pace
-        const float SideReach = 0.62f, SideNarrow = 0.035f; // the share of his reach he uses sideways, and m each foot comes in: more looks like the splits
+        const float AfterBack = 1f;                    // how far through one foot's step the other may leave, going back at full pace
+        const float SideReach = 0.80f, SideNarrow = 0.035f; // the share of his reach he uses sideways, and m each foot comes in: more looks like the splits
         const float Carry = 0.5f;                         // how much of his pace a foot gives up as it leaves the grass and before it lands
-        const float Hop = 0.07f;                          // m he comes up between two steps sideways at full pace
         const float GiveIn = 0.03f, GiveOut = 0.11f;      // s his knees take to give as he lands, and to push up again
 
         struct Foot { public Vector3 at, from, land; public float yaw, fromYaw, high, fromHigh, t, takes, stood, aside, stab, hold; public bool up; }
         Vector3 was; float cutAgo = 1f;
+        int whose; bool pairs; // whose turn it is to step going sideways
         readonly Foot[] foot = new Foot[2]; // his left, his right
         float still;
 
-        /// <summary>How far he is off the ground in the middle of a side step, metres.</summary>
-        public float Lift { get; private set; }
         /// <summary>1 = he has just come down on his feet with all his weight, 0 = no weight to take.</summary>
         public float Weight { get; private set; }
         /// <summary>Which foot he pushes off came down this frame at a good pace (0 left, 1 right), or -1.</summary>
@@ -53,7 +53,7 @@ namespace Crosse
         public void Put(int i, Vector3 at, float high, float yaw)
         {
             foot[i] = new Foot { at = Flat(at), high = Mathf.Max(0f, high), yaw = yaw };
-            still = Lift = Weight = weight = 0f; Bite = -1; was = Vector3.zero; cutAgo = 1f;
+            still = Weight = weight = 0f; Bite = -1; was = Vector3.zero; cutAgo = 1f;
         }
 
         public Vector3 At(int i) => foot[i].at + Vector3.up * foot[i].high;
@@ -92,7 +92,13 @@ namespace Crosse
             was = going;
 
             bool paired = sideways * hurry > 0.12f;
-            float most = -1f, far = 0f; int next = -1; bool front = false, now = false;
+            // sideways his feet take turns: one is always on the grass, the front one reaches, then the back one closes up
+            int ahead = across > 0f ? 1 : 0;
+            if (paired && (!pairs || cutAgo == 0f)) whose = cutAgo < 0.02f || !foot[ahead].up ? ahead : 1 - ahead;
+            pairs = paired;
+            float glide = paired ? Mathf.Clamp01(1f - Range / Mathf.Max(0.01f, speed * takes)) * sideways : 0f;
+            float carry = Mathf.Lerp(Carry, 1f - glide, paired ? sideways : 0f);
+            float most = -1f, far = 0f; int next = -1;
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -1f : 1f;
@@ -105,10 +111,7 @@ namespace Crosse
                 if (f.up)
                 {
                     if (takes < f.takes) f.takes = Mathf.MoveTowards(f.takes, takes, dt * 2f); // he is stopping: get it down
-                    Foot front1 = foot[1 - i];
                     if (f.stab > 0f) { f.t += (1f - f.t) * Mathf.Clamp01(dt / f.stab); f.stab -= dt; if (f.stab <= 0.001f) f.t = 1f; }
-                    else if (paired && !leads && front1.up) // he lands on the front foot first, this one right behind it
-                        f.t += (1f - f.t) * Mathf.Clamp01(dt / Mathf.Max((1f - f.t) * f.takes, (1f - front1.t) * front1.takes + 0.02f));
                     else f.t += dt / f.takes;
                     f.t = Mathf.Min(1f, f.t);
                     float s = Mathf.SmoothStep(0f, 1f, f.t), left = (1f - f.t) * f.takes;
@@ -119,7 +122,7 @@ namespace Crosse
                     {
                         // closes up without clicking his heels: where will the other foot be by then?
                         Foot o = foot[1 - i];
-                        Vector3 there = o.up ? o.land - going * Mathf.Max(0f, left - (1f - o.t) * o.takes) : o.at - body - going * left;
+                        Vector3 there = o.up ? o.land - going * Mathf.Max(0f, left - (1f - o.t) * o.takes) : o.at - body - going * (left * (1f - glide));
                         // it will have stepped on before he leaves it far behind
                         float behind = Vector3.Dot(right * (-side * wide) - there, way) - reach;
                         if (behind > 0f) there += way * behind;
@@ -128,15 +131,16 @@ namespace Crosse
                     }
                     f.land = land = Vector3.MoveTowards(f.land, land, Swerve * dt);
                     float t2 = f.t * f.t, t3 = t2 * f.t;
-                    f.at = body + Vector3.Lerp(f.from, land, s) - going * (Carry * f.takes * (2f * t3 - 3f * t2 + f.t));
+                    f.at = body + Vector3.Lerp(f.from, land, s) - going * (carry * f.takes * (2f * t3 - 3f * t2 + f.t));
                     f.aside = Mathf.MoveTowards(f.aside, 0f, Swerve * dt);
                     f.at += right * f.aside;
                     f.yaw = Mathf.LerpAngle(f.fromYaw, toe, s);
-                    f.high = Mathf.Lerp(f.fromHigh, 0f, s) + Mathf.Pow(Mathf.Sin(Mathf.PI * f.t), Snap) * (High + HighFast * hurry);
+                    f.high = Mathf.Lerp(f.fromHigh, 0f, s) + Mathf.Pow(Mathf.Sin(Mathf.PI * f.t), Snap) * Mathf.Lerp(High + HighFast * hurry, HighSide, sideways);
                     if (f.t >= 1f)
                     {
                         f.up = false; f.high = f.stood = 0f;
-                        weight = Mathf.Max(weight, hurry * sideways);
+                        whose = 1 - i;
+                        weight = Mathf.Max(weight, hurry * sideways * Settle);
                         if (!leads && hurry * sideways > 0.6f || f.hold > 0f) Bite = i;
                         if (f.hold > 0f) weight = 1f;
                     }
@@ -144,23 +148,29 @@ namespace Crosse
                 }
                 f.high = Mathf.MoveTowards(f.high, 0f, dt * 2f);
                 f.stood += dt;
+                if (f.hold <= 0f) f.at += going * (glide * dt);
+                if (paired)
+                {
+                    // never further from him than that leg goes, nor across under him
+                    float rel = Vector3.Dot(f.at - body, right) * side;
+                    f.at += right * (side * (Mathf.Clamp(rel, Crossed, OutSide) - rel));
+                    off = home - f.at;
+                }
                 if (f.hold > 0f) { f.hold -= dt; if (off.magnitude < TooFar) continue; }
                 // on the move only what is behind him counts: a foot out ahead is still to be used
                 float along = Vector3.Dot(off, way), beside = (off - way * along).magnitude;
                 float need = speed < 0.15f ? off.magnitude : Mathf.Max(along, beside - 0.08f);
                 float limit = speed >= 0.15f ? Mathf.Lerp(Behind, reach, hurry) : still > SettleAfter ? Settled : 0.2f;
-                // sideways at pace they go as a pair: the back foot pushes off right behind the front one
-                if (paired && leads) limit -= FrontFirst;
-                else if (paired && foot[1 - i].up && foot[1 - i].t < 0.5f && f.stood >= Stand && along > -0.1f) limit = Mathf.Min(limit, -0.1f);
-                else if (paired && off.magnitude < TooFar && Vector3.Dot(f.at - body, right) * side > -Crossed) continue;
+                if (paired)
+                {
+                    if (i != whose || foot[1 - i].up) continue; // the other one is not down yet
+                    limit = i == ahead ? FrontWaits * (1f - hurry) : -1f;
+                }
                 float twist = Mathf.Abs(Mathf.DeltaAngle(f.yaw, toe));
                 if (need < limit && twist < TurnBy + 25f * hurry) continue;
                 need += twist * 0.003f;
                 if (leads) need += LeadSide;
-                float outward = Vector3.Dot(f.at - body, right) * side;
-                bool must = paired && (outward < -Crossed || outward > Out); // his body has gone past what that leg can reach
-                if (must) need += 1f;
-                if (need > most) { most = need; next = i; far = off.magnitude; front = leads; now = must; }
+                if (need > most) { most = need; next = i; far = off.magnitude; }
             }
             KeepApart(right);
             // no foot out further than his leg goes; the other one makes room for it
@@ -174,15 +184,12 @@ namespace Crosse
             }
             weight = Mathf.MoveTowards(weight, 0f, dt / GiveOut);
             Weight = Mathf.Lerp(Weight, weight, 1f - Mathf.Exp(-dt / GiveIn));
-            float air = Mathf.Sqrt(Step(0) * Step(1)) * Hop * hurry * sideways;
-            Lift = Mathf.Lerp(Lift, air, 1f - Mathf.Exp(-dt / 0.03f));
             if (next < 0) return;
-            // one foot at a time; at pace the second one leaves while the first is still on its way, which is the hop
+            // one foot at a time; only going back at pace does the second one leave while the first is still on its way
             Foot other = foot[1 - next];
-            float after = Mathf.Lerp(1f, Mathf.Lerp(AfterBack, AfterSide, sideways), Mathf.InverseLerp(0.2f, 0.7f, hurry));
-            if (paired) after = front ? 1f : Mathf.Lerp(AfterSlow, AfterSide, hurry * 1.6f); // the front foot waits for the back one to land
-            if (far > (paired && front ? FrontFar : TooFar)) after = Mathf.Min(after, 0.2f); // braking out of a run: that leg cannot wait its turn
-            if (other.up && other.t < after && !now) return;
+            float after = Mathf.Lerp(Mathf.Lerp(1f, AfterBack, Mathf.InverseLerp(0.2f, 0.7f, hurry)), 1f, sideways);
+            if (far > TooFar && !paired) after = Mathf.Min(after, 0.2f); // braking out of a run: that leg cannot wait its turn
+            if (other.up && other.t < after) return;
             ref Foot go = ref foot[next];
             go.up = true; go.t = go.aside = go.stab = go.hold = 0f; go.takes = takes; go.from = go.at - body;
             go.land = right * ((next == 0 ? -1f : 1f) * wide);

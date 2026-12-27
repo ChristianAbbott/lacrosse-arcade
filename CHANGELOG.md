@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-27 · Side shuffle: one foot always on the grass
+- Playtest: the last version galloped, because both feet left the grass together. Now his feet take turns going sideways: the front foot reaches and lands, then the back foot closes up. No hop, he stays low and level, about 5 steps a second.
+- His legs are short for his pace, so the foot on the grass glides with him: about 80% of his speed at a full shuffle, much less when he eases along. Speeds are unchanged.
+- Kept: feet that never touch, the outside foot that plants and pushes when he cuts back, and the dust.
+- Backpedalling, a foot now waits for the other one to land unless he has left it far behind.
+- Tested in Windows builds with a scripted player, and with bot games. Not yet played by a person, and online was not tested.
+
 ## 2026-12-27 · Side shuffle: slower steps with weight, and feet that never touch
 - Going sideways he takes about 4 to 5 steps a second instead of 6. The front foot pushes off, the back foot follows right behind it, he travels low with both off the grass, and lands front foot first. His knees and chest give as he lands, with a small puff of dust where the back foot bites.
 - His feet stay about shoulder width apart (0.33 to 0.88 m in every shuffle and cut filmed; they came within 0.25 m before, a shoe's width): one in the air goes round the other, and no foot goes further out than his leg reaches. Backpedal steps are slower too.
