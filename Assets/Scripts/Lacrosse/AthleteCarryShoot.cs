@@ -26,7 +26,8 @@ namespace Crosse
 
         const float PassWind = 0.2f, PassTurnWind = 0.1f; // the beat before a pass leaves, and how much more when he has to turn right round for it
         const float PassCoil = 0.45f;                    // a pass turns this much of the full wind-up
-        const float PassFollowSecs = 0.42f, PassHold = 0.12f, PassFollowFrames = 3f; // how long its follow-through shows, stays out, and how far past the release it goes
+        const float PassFollowSecs = 0.42f, PassHold = 0.14f, PassFollowFrames = 1.5f; // how long its follow-through shows, stays out, and how far past the release his body turns
+        const float PassPush = 0.055f;                   // s: how quickly his top hand pushes the head out after the ball
         const float PassOpen = 40f;                      // degrees off the throw his chest may stay
         const float LookAfterPass = 0.2f;
 
@@ -182,6 +183,7 @@ namespace Crosse
             float set = Airborne ? 0f : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(PlantBelow, RunAbove, speed));
             mix.plant = shotIn <= dt * 8f ? set : Mathf.MoveTowards(mix.plant, set, dt / 0.15f);
             mix.shotFrame = shotFrame;
+            mix.pass = !shotWasPass || winding || throwing ? 0f : 1f - Mathf.Exp(-(Time.time - v41ReleaseAt) / PassPush);
             mix.idleTime = idleClock;
             mix.step = CradleStep(dt, speed);
             mix.hand = handT;
@@ -291,6 +293,7 @@ namespace Crosse
             if (carryShoot == null || isGoalie || !hasStick || release == ShotRelease.Sidearm || release == ShotRelease.BetweenLegs) return false;
             CarryShootV41.Mix m = mix;
             m.shot = 1f;
+            m.pass = 0f;
             m.shotFrame = CarryShootV41.ReleaseFrame;
             Vector3 p = carryShoot.StickPose(m).pocket;
             p.x *= handT >= 0f ? 1f : -1f;
@@ -323,6 +326,7 @@ namespace Crosse
             shotIn = 1f;
             level = 1f;
             mix.shot = 1f;
+            mix.pass = 0f;
             mix.shotFrame = shotFrame;
             v41On = v41Shooting = true;
             enterAt = -9f;

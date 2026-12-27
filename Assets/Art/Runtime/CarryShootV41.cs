@@ -23,6 +23,7 @@ namespace Crosse
             public float shot, plant;   // how much of the shot shows; 1 = feet set, 0 = on the run
             public float shotFrame, idleTime, step;
             public float still;         // 1 = standing, so the authored feet of the idle carry apply
+            public float pass;          // after a pass: 0 = the release, 1 = the head stopped after the ball
             public float hand;          // 1 right-handed, -1 left-handed, between while the stick changes sides
 
             public float Carry(int i) => i == 0 ? idle : i == 1 ? run : i == 2 ? high : sprint;
@@ -139,6 +140,30 @@ namespace Crosse
             topDepth = Mathf.Lerp(x.topDepth, y.topDepth, t), guideDepth = Mathf.Lerp(x.guideDepth, y.guideDepth, t)
         };
 
+        // ---- where a pass finishes (see TUNING.md): metres in front of him, right-handed
+        static readonly Vector3 PassButt = new Vector3(-.13f, .80f, .42f), PassWay = new Vector3(.42f, .36f, .83f);
+        static readonly Vector3 PassTopElbow = new Vector3(.27f, 1.03f, .42f), PassLowElbow = new Vector3(-.38f, .93f, .16f);
+        const float PassTopDepth = .5f;
+
+        /// <summary>The end of a pass: the top hand has pushed out after the ball and the bottom hand has pulled the butt end
+        /// back to his other hip. The shot's own finish swings right across him, which is far too much for a pass.</summary>
+        static Pose PassFinish(in Pose from)
+        {
+            Vector3 way = PassWay.normalized, was = from.turn * Vector3.forward;
+            Quaternion by = Quaternion.FromToRotation(was, way);
+            var p = from;
+            p.turn = by * from.turn;
+            p.topDepth = PassTopDepth; p.guideDepth = BottomHand;
+            p.pocket = PassButt + way * BottomHand;
+            p.guide = PassButt;
+            p.topElbow = PassTopElbow; p.guideElbow = PassLowElbow;
+            Vector3 top = p.pocket - way * PassTopDepth;
+            p.topWrist = top + (PassTopElbow - top).normalized * .15f;
+            p.guideWrist = PassButt + (PassLowElbow - PassButt).normalized * .15f;
+            p.topPalm = by * from.topPalm; p.guidePalm = by * from.guidePalm;
+            return p;
+        }
+
         /// <summary>The stick and hands for this mix, in right-handed terms.</summary>
         public FieldStickV3.Sample StickPose(in Mix m)
         {
@@ -156,8 +181,10 @@ namespace Crosse
                 }
             if (m.shot > 0f || sum <= 0f)
             {
-                Pose s = At((int)Clip.Drive, m.shotFrame);
-                if (m.plant > 0f) s = Lerp(s, At((int)Clip.Plant, m.shotFrame), m.plant);
+                float frame = m.pass > 0f ? Mathf.Min(m.shotFrame, ReleaseFrame) : m.shotFrame;
+                Pose s = At((int)Clip.Drive, frame);
+                if (m.plant > 0f) s = Lerp(s, At((int)Clip.Plant, frame), m.plant);
+                if (m.pass > 0f) s = Lerp(s, PassFinish(s), m.pass);
                 p = sum <= 0f ? s : Lerp(p, s, m.shot);
             }
             Vector3 shaft = p.turn * Vector3.forward;

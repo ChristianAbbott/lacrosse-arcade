@@ -9,7 +9,9 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Points to win | `LacrosseMatch.cs` | `WinScore =` | 7 |
 | Shot clock | `LacrosseMatch.cs` | `ShotClockSecs =` | 30 s |
 | Pause after a dead ball | `LacrosseMatch.cs` | `RecoupSecs =` | 2 s |
-| How quickly a defender's feet step going sideways | `Art/Runtime/FieldPlayerLocomotion.cs` | `DefendSideStepQuick =` | 1.3 |
+| Stance and shuffle: seconds a foot is in the air (slow, full pace), the hop going sideways | `ShuffleFeet.cs` | `SlowStep =`, `Hop =` | 0.23, 0.18 s, 0.05 m |
+| Stance: feet from the middle, squat, how far the chest comes up (attacker, defender) | `Art/Runtime/FieldPlayerLocomotion.cs` | `FeetWide =`, `SquatDown =`, `ChestUp =` | 0.25, 0.27 m; 0.035, 0.06 m; 4, 8 degrees |
+| The most his shoulders turn from his hips | `Art/Runtime/FieldPlayerLocomotion.cs` | `TwistMost =` | 42 degrees |
 | Two-point arch distance | `LacrosseMatch.cs` | `ArchR =` | 13.5 m |
 | Replay speed before the shot, in flight, and at the shot, goal or foul | `Replay.cs` | `LeadSpeed =` | 0.75, 0.45, 0.25 of real time |
 | How long a replay takes | `Replay.cs` | `Longest =` | 5 s (it starts early enough to fill them; longer clips are sped up) |
@@ -35,6 +37,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 |---|---|---|---|
 | Run speed (with ball, goalie, without ball) | `Athlete.cs` | `speed = HasBall ?` | 6.6, 6.2, 7.8 |
 | Shuffle speed (back, side, forward) | `Athlete.cs` | `speed = fd <` | 5.0, 5.9, 7.8 |
+| Offense's side shuffle, and how hard it cuts back | `Athlete.cs` | `SideHop =` | 6.6 m/s (a tenth less with the ball), 75 |
 | How fast you turn (standing, at full speed) | `Athlete.cs` | `TurnRateStill =` | 540, 310 degrees per second |
 | The fastest the body comes round, field player and goalie (not on shots, throws, dodges) | `Athlete.cs` | `BodyTurn =` | 420, 300 degrees per second |
 | How much a bot slows when he is going round in circles | `Athlete.cs` | `CircleSlow =` | up to 65% |
@@ -68,7 +71,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Extra miss distance (pressure, running, corners) | `AthleteControl.cs` | `err += 0.15f` | added to the aim target size above |
 | How floaty the ball is (lower is flatter) | `Ball.cs` | `gravityScale =` | 0.45 |
 | Speed kept while turning, and acceleration lined up and cutting | `Athlete.cs` | `TurnSpeedKept =`, `RunAccel =` | 0.55; 32, 50 |
-| Lean into a cut and the dip on the plant | `Tumble.cs` | `LeanPerAccel =`, `PlantDip =` | 0.3, up to 16 degrees; 14 degrees |
+| Lean into a cut and the dip on the plant | `Tumble.cs` | `LeanPerAccel =`, `PlantDip =` | 0.3, up to 16 degrees (a quarter of it in the stance, `StanceLean =`); 14 degrees |
 | How early a dodge or dash can be pressed | `AthleteMoves.cs` | `MoveBuffer =` | 0.25 s |
 | Heights that pick the goalie's save clip | `AthleteGoalie.cs` | `LowSaveHeight =`, `HighSaveHeight =` | 0.75 m, 1.45 m |
 | Sprint extra speed at first and at the top, and time to get there | `AthleteSprint.cs` | `SprintBoostStart =`, `SprintBuildSecs =` | 10% to 32%; 0.9 s |
@@ -123,7 +126,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Arching pass: speed along the ground | `AthleteActions.cs` | `LobPace =` | 24 m/s |
 | Pass: seconds from the button to the ball leaving, and the extra for turning right round | `AthleteCarryShoot.cs` | `PassWind =`, `PassTurnWind =` | 0.2, up to 0.1 s |
 | Pass: how much of the shot wind-up it uses, and how far his chest may stay off the throw | `AthleteCarryShoot.cs` | `PassCoil =`, `PassOpen =` | 0.45, 40 degrees |
-| Pass follow-through: how long, how long it stays out | `AthleteCarryShoot.cs` | `PassFollowSecs =`, `PassHold =` | 0.42, 0.12 s |
+| Pass follow-through: how long, how long it stays out | `AthleteCarryShoot.cs` | `PassFollowSecs =`, `PassHold =` | 0.42, 0.14 s |
+| Pass follow-through: where the bottom hand ends, which way the stick points, how quickly it gets there | `Art/Runtime/CarryShootV41.cs`, `AthleteCarryShoot.cs` | `PassButt =`, `PassPush =` | by his other hip, out after the ball, 0.055 s |
 | Where a receiver shows the head of his stick (side, height, ahead) | `AthleteCatch.cs` | `TargetSpot =` | 0.68, 1.85, 0.5 m |
 | Catching: room kept round the drawn helmet and chest, how fast it follows the helmet, furthest reading it believes | `AthleteCatch.cs` | `0.35f - (p - helmetAt)`, `0.27f -`, `HelmetFollow =`, `HelmetAstray =` | 0.35, 0.27 m, 20 a second, 0.8 m |
 | Catching: fastest the shaft of a held reach may swing (radians a second) | `AthleteCatch.cs` | `HeldTurn =` | 15 |

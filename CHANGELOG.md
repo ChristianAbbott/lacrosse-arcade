@@ -2,6 +2,15 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-27 · Player movement: passes, defensive stance, wind-up, shuffle
+- **Passing:** after the ball leaves, the top hand pushes the head out after it and the bottom hand pulls the butt end back to the other hip, then the stick comes back to the carry. It used the end of the shot before, which swings the stick right across him and folded his arms together.
+- **Defensive stance:** a slight squat with the chest up and the feet wide. His feet take real steps that match his pace, any way he goes: a foot on the grass stays put until he picks it up. Running ahead out of the stance is still a run. Before, running legs turned sideways under a square chest, 30% too quick.
+- **Wind-up on the run:** hips and shoulders turn together. The shoulders never turn more than about 42 degrees from the hips (up to 99 before); past that the hips come round.
+- **Offense shuffle:** backward he takes real steps instead of moving his feet in place. The side shuffle has a little hop in it, is quicker (6.6 m/s, 5.9 with the ball; was 5.9 and 5.3) and cuts back harder.
+- In the stance he keeps only a quarter of the whole-body lean into a cut, which pushed a planted foot into the grass.
+- For ChatGPT to know about, changed on Christian's say: `FieldPlayerLocomotion` (`Shuffle`, `Untwist`; `DefendSideStepQuick` is gone) and `CarryShootV41` (`Mix.pass`, `PassFinish`). No clip changed. In the stance the feet no longer come from the shuffle clips.
+- Tested in Windows builds with a scripted player, both hands, at 60 and 30 fps, and with bot games. In the stance a foot slid 0 to 0.45 m in all over 4 to 11 m of travel; his forearms stay 0.22 m or more apart through a pass (0.08 to 0.11 before). Not yet played by a person, and online was not tested.
+
 ## 2026-12-27 · Goalie: real steps, and a squat before the shot
 - He steps instead of gliding. A foot on the grass stays put while he moves over it, then he picks it up and puts it down ahead: the foot on the side he is going to goes first, the other closes up without crossing or touching. Quicker, longer steps when he hurries, small tidy-up steps when he stops, and his feet turn with him one at a time. Going for a save he steps to where the save clip wants his feet.
 - When a shot is being wound up within 22 m he steps a little wider and sinks into a small squat with his chest forward, and comes out of it into the save.

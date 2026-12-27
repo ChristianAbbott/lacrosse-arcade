@@ -556,6 +556,7 @@ namespace Crosse
         const float TurnRateStill = 540f, TurnRateRunning = 310f; // degrees per second: a half turn at full speed takes about 0.5 s
         const float BodyTurn = 420f, KeeperTurn = 300f;           // the fastest the body itself comes round (shots, throws and dodges are not held back)
         const float TurnSpeedKept = 0.55f;                        // share of speed he still drives for while facing the wrong way
+        const float SideHop = 6.6f, SideCut = 75f;                // the offense's side shuffle: m/s (a tenth less with the ball), and how hard he cuts back
         const float RunAccel = 32f, CutAccel = 50f;               // m/s per second: lined up, and in a hard cut
 
         /// <summary>Nobody spins like a top: after turning one way, a big turn back unwinds instead of completing the circle.</summary>
@@ -595,9 +596,10 @@ namespace Crosse
                 float fd = desired.sqrMagnitude > 0.01f ? Vector3.Dot(desired.normalized, facing) : 1f;
                 speed = fd < -0.3f ? 5.0f : (fd < 0.3f ? 5.9f : 7.8f);
                 Athlete bh = match.ball.holder;
-                if (bh == null || bh.team == team) speed = Mathf.Min(speed, 6f); // on offense it is a controlled shuffle, not a run
+                bool attacking = bh == null || bh.team == team;
+                if (attacking) speed = Mathf.Abs(fd) < 0.5f ? SideHop : Mathf.Min(speed, 6f); // on offense it is a controlled shuffle, not a run
                 if (HasBall) speed *= Protecting ? 0.8f : 0.9f; // shuffling with the ball is slower than carrying it
-                accel = 50f;
+                accel = attacking ? SideCut : 50f;
             }
             else if (isGoalie) accel = (goalieStickActive ? 45f : 20f) * GoalieFooting(desired); // no shot on its way: he glides into place
             if (sticksUp) speed *= 0.8f;

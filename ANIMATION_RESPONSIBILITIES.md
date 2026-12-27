@@ -34,6 +34,10 @@ Owner-approved working agreement (2026-12-23). Use this chart to route requests 
 
 Keep the original reference, editable art source and relevant runtime asset paths in the handoff so the two assistants can iterate without rebuilding work unnecessarily.
 
+## Overrides so far
+
+- 2026-12-27: Christian had Claude do the shuffle footwork, defensive stance, wind-up twist and pass follow-through in `FieldPlayerLocomotion.cs` and `CarryShootV41.cs`. In the stance the feet now come from code (`ShuffleFeet.cs`), not from the shuffle clips. ChatGPT: please pull before editing those two files, and review how it looks. The default assignments above have not changed.
+
 ## Recall phrase
 
 In either assistant's project chat, Christian can say: **"Bring up the Lacrosse Arcade animation responsibility chart."** Read this file from the shared repository and display the current chart. The repository is the source of truth; no shared chat memory or automatic agent-to-agent messaging is assumed.

@@ -180,11 +180,13 @@ namespace Crosse
 
         const float LeanPerAccel = 0.3f, MaxLean = 16f;    // degrees of lean per m/s2 of turning or driving off, and the most
         const float LeanEase = 0.07f;                      // seconds for the lean to follow
+        const float StanceLean = 0.25f;                    // the share of it he keeps in his stance
         const float PlantAccel = 28f, PlantSpeed = 3.5f;   // a sideways push this hard at this speed is a planted foot
         const float PlantSecs = 0.22f, PlantDip = 14f;     // how long he dips into it, and how far he folds
         const float PlantAgain = 0.35f;                    // no second plant sooner than this
 
         Vector3 lastVelocity, push;
+        float setFeet;
         float plantAt = -10f;
 
         /// <summary>Visual only: the whole body tips into the change of direction, and dips as the foot plants.</summary>
@@ -210,7 +212,9 @@ namespace Crosse
             // a scoop is posed on the grass already: leaning it would put the stick in the ground. While he catches he stays
             // upright too, so the stick is drawn where the ball meets it
             float upright = (1f - player.ScoopShown) * (1f - player.ReachShown);
-            float lean = Mathf.Min(MaxLean, push.magnitude * LeanPerAccel) * upright;
+            // in his stance his feet are set wide on the grass: tipping all of him would put one of them in it
+            setFeet = Mathf.MoveTowards(setFeet, player.stance ? 1f : 0f, dt / 0.12f);
+            float lean = Mathf.Min(MaxLean, push.magnitude * LeanPerAccel) * upright * Mathf.Lerp(1f, StanceLean, setFeet);
             float t = (Time.time - plantAt) / PlantSecs;
             float dip = t >= 0f && t < 1f ? PlantDip * Mathf.Sin(t * Mathf.PI) * upright : 0f;
             if (lean < 0.5f && dip < 0.5f) return;
