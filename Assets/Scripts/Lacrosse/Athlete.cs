@@ -312,9 +312,11 @@ namespace Crosse
             if (me == null || me.Out || !me.hasStick || me == this || me.team != team || Time.time > me.callUntil || pendingThrow) return false;
             if (Time.time - pickupTime < 0.3f) return false;
             // an arc pass goes over the sticks, so it does not need the lane
-            if (Time.time - me.callAt < CallRead || match.PassWouldBeOverAndBack(team, Pos, me.Pos) || !me.callLob && !CallLaneClear(Pos, me.Pos)) return false;
+            if (Time.time - me.callAt < CallRead || match.PassWouldBeOverAndBack(team, Pos, me.Pos) || me.Stunned) return false;
+            bool blocked = !CallLaneClear(Pos, me.Pos);
+            if (blocked && !me.callLob && !isGoalie) return false; // the keeper tosses it up and over instead
             me.callUntil = 0f;
-            if (me.callLob) Lob((me.Pos - Pos).normalized, me);
+            if (me.callLob || blocked) Lob((me.Pos - Pos).normalized, me);
             else PassTo(me);
             return true;
         }
@@ -486,6 +488,7 @@ namespace Crosse
         // Both hands stay on the stick (one-handed play is illegal): top hand = stick-side arm, bottom hand = the other arm.
         void LateUpdate()
         {
+            if (reachOn && hasStick && !Out) KeepOffBody(); // before the arms, and before the line below: with the real art there are no plain arms
             if (armL == null) return;
             if (!hasStick || Out) // (in the box the art holds the stick one-handed; these plain arms just hang)
             {
@@ -720,7 +723,7 @@ namespace Crosse
             bool plainDraw = drawSet && !FaceoffArt; // the authored clips bring their own crouch
             if (plainDraw) lean = Quaternion.AngleAxis(34f, Vector3.right);
             // shoulders: round with a face dodge, and into the defender while protecting
-            Quaternion shoulders = Quaternion.AngleAxis(ProtectTurn(dt) - FaceTurn * FaceSweep * (handT >= 0f ? 1f : -1f), Vector3.up);
+            Quaternion shoulders = Quaternion.AngleAxis(ProtectTurn(dt) + CatchTurn(dt) - FaceTurn * FaceSweep * (handT >= 0f ? 1f : -1f), Vector3.up);
             facingRoot.rotation = fall * ReelTilt() * yawRot * shoulders * spin * reach * twist * lean;
             float drop = plainDraw ? 0.28f : 0.3f * Mathf.Max(0f, shownLow) - 0.1f * Mathf.Max(0f, -shownLow);
             facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) + Hiccup - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance

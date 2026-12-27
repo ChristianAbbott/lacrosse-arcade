@@ -224,20 +224,40 @@ namespace Crosse
         /// </summary>
         void PickOff(Ball b)
         {
-            if (passRead == b.throwId || !hasStick || Stunned || Time.time < beatenUntil || Time.time < cantPickupUntil || match.Recouping) return;
+            bool met = StickMeets(b);
+            if (passRead == b.throwId)
+            {
+                if (!met) return;
+                bool his = pickHow == Pick.Catch;
+                pickHow = Pick.Nothing;
+                if (his) { StartGive(b); WinBall(b); } else Knock(b);
+                return;
+            }
+            if (!hasStick || Stunned || Time.time < beatenUntil || Time.time < cantPickupUntil || match.Recouping) return;
             bool up = sticksUp && sticksUpT > 0.7f;
             if (!up && (!stance || stanceT < 0.7f)) return;
-            Vector3 to = b.transform.position - Pos;
-            if (to.y < 0.4f || to.y > (up ? StickTop : 2f)) return;
+            // where it goes by him, if that is about to happen: his stick needs a moment to get there
+            Vector3 to = Vector3.zero;
+            float d = 1e9f;
+            for (int i = 0; i <= 10; i++)
+            {
+                Vector3 q = b.FlightAt(PickSee * i / 10f) - Pos;
+                float far = new Vector2(q.x, q.z).magnitude;
+                if (far < d) { d = far; to = q; }
+            }
+            if (d > (up ? UpReach : ReadyReach) || to.y < 0.4f || to.y > (up ? StickTop : 2f)) return;
             to.y = 0f;
-            float d = to.magnitude;
-            if (d > (up ? UpReach : ReadyReach)) return;
             if (d > 0.3f && Vector3.Dot(to / d, facing) < (up ? -0.1f : 0.3f)) return; // behind him
             passRead = b.throwId;
-            float r = Random.value, pick = up ? UpPick : ReadyPick;
-            if (r < pick) WinBall(b);
-            else if (r < pick + (up ? UpKnock : ReadyKnock)) Knock(b);
+            float r = Random.value / (isControlled ? 1f : BotPickShare), pick = up ? UpPick : ReadyPick;
+            // it happens when his stick gets to the ball
+            pickHow = r < pick ? Pick.Catch : r < pick + (up ? UpKnock : ReadyKnock) ? Pick.Knock : Pick.Nothing;
         }
+
+        const float PickSee = 0.2f;     // s ahead that he sees a pass is going to come by
+        const float BotPickShare = 0.35f; // a bot gets a hand on this share of those: a pass now travels right to the stick, past whoever is marking it
+        enum Pick { Nothing, Catch, Knock }
+        Pick pickHow;                   // what he will do with the pass he has read
 
         int passSeen = -1;
         float stickUpAt;
@@ -1065,7 +1085,7 @@ namespace Crosse
         Vector3 ReceivePoint(Ball b)
         {
             float g = 9.81f * b.gravityScale;
-            Vector3 p = b.transform.position, v = b.Velocity;
+            Vector3 p = b.transform.position - CatchOffset, v = b.Velocity; // he stands beside its path, with his stick on it
             Vector3 best = new Vector3(p.x, 0f, p.z);
             float bestD = 1e9f;
             Vector3 land = best;
@@ -1312,6 +1332,7 @@ namespace Crosse
                 facing = inward;
                 // throw only when a teammate is open with a clear lane (a long wait forces the clear, like the real 4-second rule)
                 Athlete outlet = BestOpenMate();
+                if (outlet == null && held > ArcAfter) outlet = BestArcMate(inward);
                 if (outlet == null && held > 2.8f)
                 {
                     float bestOpen = -1f;
@@ -1335,7 +1356,11 @@ namespace Crosse
                     Vector3 toO = outlet.Pos - Pos;
                     toO.y = 0f;
                     if (toO.sqrMagnitude > 0.01f) facing = toO.normalized;
-                    if (held > 0.5f) PassTo(outlet);
+                    if (held > 0.5f)
+                    {
+                        if (LaneClear(Pos, outlet.Pos)) PassTo(outlet);
+                        else Lob(toO.normalized, outlet); // up and over whoever is in the way
+                    }
                 }
                 return Arrive(Pos, spot);
             }
@@ -1484,6 +1509,30 @@ namespace Crosse
                 if (!LaneClear(Pos, o.Pos)) continue;
                 float look = Mathf.Clamp01((22f - Vector3.Distance(o.Pos, G)) / 16f);
                 float sc = open * 0.12f + look * 0.6f + Random.Range(0f, 0.25f) - (o == receivedFrom ? 0.2f : 0f);
+                if (sc > bestScore) { bestScore = sc; best = o; }
+            }
+            return best;
+        }
+
+        const float ArcAfter = 1f; // s the keeper looks for a straight clear before he tosses one over the ride
+
+        /// <summary>Keeper: an open man he can only reach over somebody's head.</summary>
+        Athlete BestArcMate(Vector3 inward)
+        {
+            Athlete best = null;
+            float bestScore = 0f;
+            foreach (var o in match.athletes)
+            {
+                if (o == this || o.team != team || o.isGoalie || o.Out || o.Stunned || !o.hasStick) continue;
+                Vector3 to = o.Pos - Pos;
+                to.y = 0f;
+                float d = to.magnitude;
+                if (d < 7f || d > 32f || Vector3.Dot(to / d, inward) < 0.15f) continue; // not back through his own cage
+                float open = 8f;
+                foreach (var e in match.athletes)
+                    if (e.team != team && !e.isGoalie && !e.Out) open = Mathf.Min(open, Vector3.Distance(e.Pos, o.Pos));
+                if (open < 3f) continue;
+                float sc = open * 0.12f + Vector3.Dot(to, inward) * 0.05f;
                 if (sc > bestScore) { bestScore = sc; best = o; }
             }
             return best;

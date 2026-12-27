@@ -45,6 +45,7 @@ namespace Crosse
         {
             if (kind == Ball.ThrowKind.Shot && (release == ShotRelease.Sidearm || release == ShotRelease.BetweenLegs)) return;
             if (kind == Ball.ThrowKind.Shot && carryShoot != null && !isGoalie) { FollowV41(shotQuick || !isControlled); return; }
+            if (kind == Ball.ThrowKind.Pass && carryShoot != null && !isGoalie) { FollowV41(true, true); return; }
             shotFollows = false;
             studyReleaseAt = Time.time;
             SnapStickToBall();

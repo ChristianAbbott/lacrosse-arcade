@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Crosse
 {
-    public class Ball : MonoBehaviour
+    public partial class Ball : MonoBehaviour
     {
         public Rigidbody rb;
         public SphereCollider col;
@@ -77,6 +77,7 @@ namespace Crosse
                 pathEnd = Time.fixedTime + Time.fixedDeltaTime;
                 if (transform.position.y < 0.26f) { grounded = true; gravityScale = Floaty; }
                 rb.AddForce(Physics.gravity * (gravityScale - 1f), ForceMode.Acceleration);
+                BendToStick();
                 LimitPop();
 
                 // bounce shot: skip off the grass once
@@ -245,6 +246,7 @@ namespace Crosse
             StartPath(t, at, end);
             bounceShot = false;
             rb.linearVelocity = velocity;
+            bends = false;
             knocked = true;
             LimitPop();
         }
@@ -316,6 +318,7 @@ namespace Crosse
         {
             if (holder == null)
             {
+                bends = false;
                 ContactPoint hit = c.GetContact(0);
                 feel.Squash(Vector3.Project(c.relativeVelocity, hit.normal));
                 Sounds(c, hit);

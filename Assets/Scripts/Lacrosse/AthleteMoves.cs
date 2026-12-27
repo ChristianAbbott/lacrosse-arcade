@@ -82,7 +82,7 @@ namespace Crosse
 
         /// <summary>How much his chest is turned off the way he runs to keep the stick from a defender, 0 to 1. The legs keep
         /// running where he is going.</summary>
-        public float GuardTurn { get { return stance ? 0f : Mathf.Clamp01(Mathf.Abs(protectYaw) / 20f); } }
+        public float GuardTurn { get { return stance ? 0f : Mathf.Clamp01(Mathf.Abs(protectYaw + openYaw) / 20f); } }
 
         /// <summary>Carrying the ball with a defender in his face, or with a check on its way in or just landed.</summary>
         bool Guarding(Athlete nearest, float distance)

@@ -162,6 +162,7 @@ namespace Crosse
             float studyRoll, studyRate;
             if (StudyPose(speed, out studyC, out studyD, out studyRoll, out studyRate)) { c = studyC; d = studyD; roll = studyRoll; rate = studyRate; }
 
+            TickReach(dt);
             ScoopClock(dt, speed);
             TickDefense(dt);
             float wasLevel = level;
@@ -174,6 +175,13 @@ namespace Crosse
                 return;
             }
             if (v41) { ApplyStick(); return; }
+            if (reachOn)
+            {
+                level = Mathf.MoveTowards(wasLevel, 1f, dt / 0.1f);
+                TakeSample(reachSample, EnteredPose);
+                ApplyStick();
+                return;
+            }
             if (defenseOn) { TakeDefensePose(); ApplyStick(); return; }
 
             float ease = 1f - Mathf.Exp(-rate * dt);

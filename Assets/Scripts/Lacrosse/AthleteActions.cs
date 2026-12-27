@@ -16,7 +16,7 @@ namespace Crosse
         {
             if (pendingThrow) return;
             pLobSecs = 0f;
-            float delay = kind == Ball.ThrowKind.Pass ? (isGoalie ? ClearWind : 0.11f) : ((shotQuick || !isControlled && !botWound) ? SnapDelay : 0f); // charged shots are already cocked
+            float delay = kind == Ball.ThrowKind.Pass ? PassDelay(dirH) : ((shotQuick || !isControlled && !botWound) ? SnapDelay : 0f); // charged shots are already cocked
             if (BallRolling) delay = Mathf.Max(delay, SeatLeft + 0.06f); // not before the ball is in the pocket
             if (delay <= 0f) { ThrowNow(dirH, speed, targetDist, targetHeight, kind); return; }
             dirH.y = 0f;
@@ -27,10 +27,22 @@ namespace Crosse
             pAimAt = Pos + dirH.normalized * targetDist;
         }
 
+        /// <summary>Seconds from the pass button to the ball leaving.</summary>
+        float PassDelay(Vector3 way)
+        {
+            if (isGoalie) return ClearWind;
+            way.y = 0f;
+            return PassWind + PassTurnWind * Mathf.InverseLerp(PassOpen + 30f, 180f, Vector3.Angle(way, yawRot * Vector3.forward));
+        }
+
         /// <summary>The ball leaves now. He has run on since he let go: a shot still goes at the spot he picked, not beside it.</summary>
         void ReleasePending()
         {
             pendingThrow = false;
+            if (pKind == Ball.ThrowKind.Pass && passTarget != null) // both men have run on: aim again, at his stick
+            {
+                if (pLobSecs > 0f) AimLob(passTarget, 0f); else AimPass(passTarget, 0f);
+            }
             Vector3 to = pAimAt - Pos;
             to.y = 0f;
             if (pKind == Ball.ThrowKind.Shot && to.magnitude > 1.5f) { pDir = to; pDist = to.magnitude; }
@@ -86,7 +98,7 @@ namespace Crosse
             float up, side, ahead;
             ReleaseSpot(shot ? release : ShotRelease.Overhand, out up, out side, out ahead);
             Vector3 from = Pos + Vector3.up * up + StickSide * side + dirH * ahead;
-            if (shot) AuthoredRelease(from, out from);
+            AuthoredRelease(from, out from);
             Vector3 aimAt = Pos + dirH * targetDist;
             Vector3 line = new Vector3(aimAt.x - from.x, 0f, aimAt.z - from.z);
             if (targetDist > 1.5f && line.sqrMagnitude > 0.25f) { targetDist = line.magnitude; dirH = line / targetDist; }
@@ -147,7 +159,7 @@ namespace Crosse
             if (lobSecs > 0f) b.gravityScale = g / 9.81f;
             if (kind == Ball.ThrowKind.Pass && passTarget != null && passTarget.team == team)
             {
-                b.intended = passTarget;
+                b.SendTo(passTarget, pMiss);
                 b.lob = lobSecs > 0f;
                 passTarget.lobStickRested = false;
                 if (match.offense != null) match.offense[team].OnPass(passTarget); // his cut is over: he catches now
@@ -187,7 +199,7 @@ namespace Crosse
             if (power == Controls.PassPower.Lob) { Lob(aim, FindLobTarget(aim)); return; }
             Athlete best = FindPassTarget(aim);
             if (best != null) PassTo(best, power);
-            else Throw(aim, power == Controls.PassPower.Zip ? 24f : 15f, 12f, 1.2f);
+            else { passTarget = null; Throw(aim, power == Controls.PassPower.Zip ? 24f : 15f, 12f, 1.2f); }
         }
 
         // ---- the arching pass (skip pass): about as quick as a normal one, but up and over the sticks in between ----
@@ -200,7 +212,26 @@ namespace Crosse
         float pLobSecs, pLobFall;                          // flight time of the one being thrown (0 = a plain pass), and how fast it falls
 
         static float LobRise(float dist) { return Mathf.Lerp(LobRiseShort, LobRiseLong, Mathf.InverseLerp(LobShort, LobLong, dist)); }
-        static float LobSecs(float dist) { return Mathf.Max(dist / LobPace, Mathf.Sqrt(8f * LobRise(dist) / (9.81f * LobDrop))); }
+        static float LobSecs(float dist, float rise) { return Mathf.Max(dist / LobPace, Mathf.Sqrt(8f * rise / (9.81f * LobDrop))); }
+
+        const float KeeperOver = 3.1f, KeeperRiseMost = 5f; // m: the keeper gets his arc this high over a man in the way, bowing no more than this
+
+        /// <summary>How far the arc to there bows. The keeper puts it over whoever stands in front of him, raised stick and all.</summary>
+        float ArcRise(Vector3 spot, float dist)
+        {
+            float rise = LobRise(dist);
+            if (!isGoalie) return rise;
+            Vector3 way = spot - Pos;
+            way.y = 0f;
+            foreach (var o in match.athletes)
+            {
+                if (o.team == team || o.Out || DistToSegment(o.Pos, Pos, spot) > 1.4f) continue;
+                float u = Vector3.Dot(o.Pos - Pos, way) / Mathf.Max(1f, way.sqrMagnitude);
+                if (u < 0.03f || u > 0.85f) continue; // on his way down to his man it has to come low
+                rise = Mathf.Max(rise, Mathf.Min(KeeperRiseMost, (KeeperOver - 2f) / (4f * u * (1f - u))));
+            }
+            return rise;
+        }
 
         /// <summary>The teammate a lob is for: the one you are aiming at most nearly, near or far.</summary>
         Athlete FindLobTarget(Vector3 aim)
@@ -223,10 +254,26 @@ namespace Crosse
         void Lob(Vector3 aim, Athlete mate)
         {
             if (pendingThrow) return;
+            passTarget = mate;
+            pMiss = Vector3.zero;
+            if (mate != null && !isGoalie) match.NotePass(team);
+            AimLob(mate, PassDelay(aim), aim);
+            float secs = pLobSecs, fall = pLobFall;
+            Throw(pDir, pSpeed, pDist, pHeight);
+            pLobSecs = secs;
+            pLobFall = fall;
+            if (mate != null && isControlled) match.FollowBall(this, mate);
+        }
+
+        /// <summary>Works out the arc to his stick (or to open grass) for a ball that leaves this many seconds from now.</summary>
+        void AimLob(Athlete mate, float wait, Vector3 aim = default)
+        {
             Vector3 spot = Pos + aim * LobNoMan;
+            pHeight = 1.4f;
             if (mate != null)
             {
-                Vector3 lead = mate.velocity * (LobSecs(Mathf.Max(6f, Vector3.Distance(Pos, mate.Pos))) + 0.11f);
+                float far = Mathf.Max(6f, Vector3.Distance(Pos, mate.Pos));
+                Vector3 lead = mate.velocity * (LobSecs(far, ArcRise(mate.Pos, far)) + wait);
                 lead.y = 0f;
                 spot = mate.Pos + Vector3.ClampMagnitude(lead, LobLeadMost);
                 spot.x = Mathf.Clamp(spot.x, -LacrosseMatch.HalfWid + 1.5f, LacrosseMatch.HalfWid - 1.5f);
@@ -238,20 +285,42 @@ namespace Crosse
                     float min = LacrosseMatch.CreaseR + 1.4f;
                     if (off.magnitude < min) spot = match.GoalPos(t) + (off.sqrMagnitude > 0.01f ? off.normalized : (t == 0 ? Vector3.forward : Vector3.back)) * min;
                 }
-                passTarget = mate;
-                if (!isGoalie) match.NotePass(team);
+                spot += mate.CatchOffset;
+                pHeight = TargetSpot.y;
             }
             Vector3 way = spot - Pos;
             way.y = 0f;
-            float dist = Mathf.Max(6f, way.magnitude);
-            float secs = LobSecs(dist);
-            Throw(way, dist / secs, dist, 1.4f);
+            float dist = Mathf.Max(6f, way.magnitude), rise = ArcRise(spot, dist), secs = LobSecs(dist, rise);
+            pDir = way;
+            pDist = dist;
+            pSpeed = dist / secs;
             pLobSecs = secs;
-            pLobFall = 8f * LobRise(dist) / (secs * secs);
-            if (mate != null && isControlled) match.FollowBall(this, mate);
+            pLobFall = 8f * rise / (secs * secs);
         }
 
         Athlete passTarget;
+        bool pZip;
+        float pMissDeg;
+        Vector3 pMiss;   // how far off his stick this one is thrown
+
+        /// <summary>Works out a straight pass to the head of his stick for a ball that leaves this many seconds from now.</summary>
+        void AimPass(Athlete mate, float wait)
+        {
+            float dist = Vector3.Distance(Pos, mate.Pos);
+            Vector3 spot = mate.Pos, to = Vector3.zero;
+            for (int i = 0; i < 3; i++)
+            {
+                pSpeed = pZip ? Mathf.Clamp(18f + dist * 0.6f, 22f, 30f) : Mathf.Clamp(10f + dist * 0.7f, 12f, 24f);
+                spot = mate.CatchSpotIn(wait + dist / pSpeed);
+                to = spot - Pos;
+                to.y = 0f;
+                dist = to.magnitude;
+            }
+            pDir = Quaternion.AngleAxis(pMissDeg, Vector3.up) * to;
+            pMiss = pDir - to;
+            pDist = dist;
+            pHeight = spot.y;
+        }
 
         public void PassTo(Athlete mate, Controls.PassPower power = Controls.PassPower.Firm)
         {
@@ -263,22 +332,21 @@ namespace Crosse
                 Lob((mate.Pos - Pos).normalized, mate);
                 return;
             }
+            if (pendingThrow) return; // the last one is still on its way out of his stick
             passTarget = mate;
             if (!isGoalie) match.NotePass(team);
             // give and go: a bot that finds you runs on through to give the offense somewhere to go next
             if (!isControlled && !isGoalie && mate.isControlled && match.offense != null) match.offense[team].GiveAndGo(this);
-            bool zip = power == Controls.PassPower.Zip;
-            Vector3 lead = mate.Pos + mate.velocity * Mathf.Clamp(Vector3.Distance(Pos, mate.Pos) / (zip ? 26f : 18f), 0f, 0.8f);
-            Vector3 to = lead - Pos;
-            to.y = 0f;
-            float dist = to.magnitude;
+            pZip = power == Controls.PassPower.Zip;
             // a pocket pass (set your feet first) is accurate; throwing on the run is looser
             float runSpd = new Vector3(velocity.x, 0f, velocity.z).magnitude;
             float errDeg = Mathf.Lerp(0.5f, 3.5f, Mathf.Clamp01(runSpd / 6.5f));
             if (!isControlled) errDeg *= Mathf.Lerp(1.6f, 0.8f, match.botSkill);
             if (isGoalie && !isControlled) errDeg += Random.Range(0f, 2.5f) * (1.3f - match.botSkill); // a keeper's clear is not always on the money
-            to = Quaternion.AngleAxis(Random.Range(-errDeg, errDeg), Vector3.up) * to;
-            Throw(to, zip ? Mathf.Clamp(18f + dist * 0.6f, 22f, 30f) : Mathf.Clamp(10f + dist * 0.7f, 12f, 24f), dist, 1.4f);
+            pMissDeg = Random.Range(-errDeg, errDeg);
+            Vector3 way = mate.Pos - Pos;
+            AimPass(mate, PassDelay(way));
+            Throw(pDir, pSpeed, pDist, pHeight);
             if (isControlled) match.FollowBall(this, mate);
         }
 
@@ -427,7 +495,9 @@ namespace Crosse
                 if (Scoops != null && b.lastKind == Ball.ThrowKind.Loose && !b.grounded && Time.time - b.releasedAt < KnockedLoose) { contestUntil = -1f; return; } // nobody plucks it out of the air the moment it is knocked loose
                 bool stuck = b.transform.position.y > LowBall && b.Velocity.magnitude < 0.5f; // lying on somebody: it can't be scooped there
                 if (Scoops != null && !stuck && (b.grounded || b.lastKind != Ball.ThrowKind.Pass) && b.transform.position.y < CatchAgainAt) { contestUntil = -1f; return; }
+                bool inAir = !stuck && (!b.grounded || b.transform.position.y >= CatchAgainAt);
                 Vector3 d = b.transform.position - Pos;
+                if (inAir) { contestUntil = -1f; if (StickMeets(b)) { StartGive(b); WinBall(b); } return; } // out of the air it takes the stick (AthleteCatch.cs)
                 if (d.y > (mine ? 2.7f : 2.2f)) return;
                 d.y = 0f;
                 got = d.magnitude < (mine ? 1.8f : 1.4f); // a bit of forgiveness for the man the pass was thrown to

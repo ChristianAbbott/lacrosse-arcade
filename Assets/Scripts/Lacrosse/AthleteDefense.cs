@@ -100,7 +100,7 @@ namespace Crosse
                 dt = dt,
                 velocity = dt > 0.00001f ? Quaternion.Inverse(yaw) * moved / dt : Vector3.zero,
                 allowed = carryShoot != null && hasStick && !scoopStick && !Stunned && !drawSet && !HasBall && !Airborne
-                          && Time.time - lastReleaseAt >= AfterThrow && (sticksUp || !PassComingToMe()),
+                          && Time.time - lastReleaseAt >= AfterThrow && !reachOn && (sticksUp || !PassComingToMe()),
                 stance = stance && Defending,
                 raise = sticksUp,
                 checkAge = Time.time - checkStartAt,

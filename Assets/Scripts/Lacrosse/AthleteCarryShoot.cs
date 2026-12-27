@@ -5,7 +5,7 @@ namespace Crosse
     /// <summary>
     /// Puts the approved V4.1 carries and shots (CarryShootV41) into play. The game decides which carry shows and which frame a
     /// shot is on, so that frame 52, where the ball leaves the authored pocket, is always the moment the ball is really thrown.
-    /// Passes still use the earlier studies (AthleteMotion.cs). Checks, dodges, protecting, sticks up, sidearm and
+    /// A pass is the same throw made small: a short coil, and a follow-through that stops at the man it is for. Checks, dodges, protecting, sticks up, sidearm and
     /// between-the-legs keep their own poses.
     /// </summary>
     public partial class Athlete
@@ -24,6 +24,12 @@ namespace Crosse
         const float ShuffleCradle = 1.75f;               // cradles a second in the shuffle, whichever way his feet are going
         const float SnapDelay = 0.07f;                   // the beat between a quick shot being fired and the ball leaving
 
+        const float PassWind = 0.2f, PassTurnWind = 0.1f; // the beat before a pass leaves, and how much more when he has to turn right round for it
+        const float PassCoil = 0.45f;                    // a pass turns this much of the full wind-up
+        const float PassFollowSecs = 0.42f, PassHold = 0.12f, PassFollowFrames = 3f; // how long its follow-through shows, stays out, and how far past the release it goes
+        const float PassOpen = 40f;                      // degrees off the throw his chest may stay
+        const float LookAfterPass = 0.2f;
+
         CarryShootV41 carryShoot;
         CarryShootV41.Mix mix;
         FieldStickV3.Sample v41Sample;
@@ -32,7 +38,7 @@ namespace Crosse
         public bool ChasingOneHanded { get; private set; }
         float highSince = -1f, sprintCarry, highCarry, runCarry, idleClock;
         float shotIn, shotFrame, aimFrom, aimSecs, aimT0 = -1f;
-        bool shotFollows, shotWasQuick;
+        bool shotFollows, shotWasQuick, shotWasPass;
         float v41ReleaseAt = -9f;
         Vector3 shotLook = Vector3.forward;
         float cradleStep, feetStep;    // where the cradle is in its swing, and the feet it keeps time with
@@ -54,12 +60,21 @@ namespace Crosse
             if (isGoalie) return false;
             if (shotPhase != ShotPhase.None) { look = facing; return true; }
             if (pendingThrow && pKind == Ball.ThrowKind.Shot) { look = pDir; return true; }
-            return Time.time - v41ReleaseAt < LookAfterShot && !HasBall && !stance && !Dashing;
+            if (pendingThrow && carryShoot != null) { look = PassLook(pDir); return true; }
+            return Time.time - v41ReleaseAt < (shotWasPass ? LookAfterPass : LookAfterShot) && !HasBall && !stance && !Dashing;
+        }
+
+        /// <summary>For a pass his chest comes round only as far as it has to.</summary>
+        Vector3 PassLook(Vector3 way)
+        {
+            way.y = 0f;
+            float off = Vector3.SignedAngle(way, yawRot * Vector3.forward, Vector3.up);
+            return Quaternion.AngleAxis(Mathf.Clamp(off, -PassOpen, PassOpen), Vector3.up) * way;
         }
 
         bool FollowingShot
         {
-            get { return shotFollows && !HasBall && Time.time - v41ReleaseAt < (shotWasQuick ? QuickFollowSecs : FollowSecs); }
+            get { return shotFollows && !HasBall && Time.time - v41ReleaseAt < (shotWasPass ? PassFollowSecs : shotWasQuick ? QuickFollowSecs : FollowSecs); }
         }
 
         /// <summary>Seconds until the ball leaves, once that is settled.</summary>
@@ -85,13 +100,15 @@ namespace Crosse
             bool ownShot = release == ShotRelease.Sidearm || release == ShotRelease.BetweenLegs; // these keep their own poses
             bool winding = !busy && !ownShot && shotPhase != ShotPhase.None;
             bool throwing = !busy && !ownShot && pendingThrow && pKind == Ball.ThrowKind.Shot;
+            bool passing = !busy && pendingThrow && pKind == Ball.ThrowKind.Pass;
+            throwing |= passing;
             // L1 is still down after a bounce shot: finish the swing before the stick goes up
-            bool following = !busy && !defenseOn && !stance && (!sticksUp || Time.time - v41ReleaseAt < LookAfterShot) && FollowingShot;
+            bool following = !busy && !defenseOn && !reachOn && (!stance || shotWasPass) && (!sticksUp || Time.time - v41ReleaseAt < LookAfterShot) && FollowingShot;
             // a defender on him does not change the cradle: he turns his chest away from him instead (ProtectTurn)
-            bool cradling = HasBall && !DragShowing && !FaceDodging && !Spinning && Time.time - pickupTime >= 0.18f;
+            bool cradling = HasBall && !reachOn && !DragShowing && !FaceDodging && !Spinning && Time.time - pickupTime >= 0.18f;
             // without the ball: a sprint takes one hand off the stick, like a carrier's does. Any other run is the plain one,
             // on offense and defense alike: there is nothing to cradle (a pass on its way to him has its own pose)
-            bool empty = !HasBall && !sticksUp && !defenseOn && !screening && !Airborne && !PassComingToMe() && Time.time - lastReleaseAt >= AfterThrow;
+            bool empty = !HasBall && !reachOn && !sticksUp && !defenseOn && !screening && !Airborne && !PassComingToMe() && Time.time - lastReleaseAt >= AfterThrow;
             bool chasing = empty && Sprinting;
             // on a scoop the carry stays out of it: claiming the stick each frame restarted the blend into whichever pose
             // shows, so a sprinter's head never got down to the grass
@@ -120,7 +137,7 @@ namespace Crosse
             else if (winding || throwing)
             {
                 float left = ShotLeavesIn;
-                bool snap = shotQuick || throwing && !isControlled;
+                bool snap = passing || shotQuick || throwing && !isControlled;
                 if (aimT0 < 0f)
                 {
                     aimT0 = Time.time;
@@ -130,19 +147,26 @@ namespace Crosse
                 }
                 float u = 1f - Mathf.Clamp01(left / aimSecs);
                 shotFrame = IntoRelease(aimFrom, u, aimSecs * 60f);
-                float turned = snap ? Mathf.Lerp(QuickCoil, 1f, Mathf.InverseLerp(46f, CarryShootV41.ReleaseFrame, shotFrame)) : 1f;
+                float turned = snap ? Mathf.Lerp(passing ? PassCoil : QuickCoil, 1f, Mathf.InverseLerp(46f, CarryShootV41.ReleaseFrame, shotFrame)) : 1f;
                 shotIn = Mathf.MoveTowards(shotIn, turned, dt / Mathf.Clamp(aimSecs * 0.6f, 0.02f, 0.15f));
             }
             else
             {
                 aimT0 = -1f;
-                if (following) { shotFrame = CarryShootV41.ReleaseFrame + (Time.time - v41ReleaseAt) * 60f; shotIn = 1f; }
+                float since = Time.time - v41ReleaseAt;
+                if (following && shotWasPass)
+                {
+                    // the head stops pointing after the ball, then comes back in front of him to the carry
+                    shotFrame = CarryShootV41.ReleaseFrame + PassFollowFrames * (1f - Mathf.Exp(-since * 60f / PassFollowFrames));
+                    shotIn = 1f - Mathf.InverseLerp(PassHold, PassFollowSecs, since);
+                }
+                else if (following) { shotFrame = CarryShootV41.ReleaseFrame + (Time.time - v41ReleaseAt) * 60f; shotIn = 1f; }
                 else
                 {
                     // done, or called off: the body eases out of it, and an abandoned wind-up unwinds
                     shotIn = Mathf.MoveTowards(shotIn, 0f, dt / 0.25f);
                     if (shotIn <= 0f) shotFrame = 0f;
-                    else if (shotFrame >= CarryShootV41.ReleaseFrame) shotFrame += dt * 60f;
+                    else if (shotFrame >= CarryShootV41.ReleaseFrame) shotFrame += shotWasPass ? 0f : dt * 60f;
                     else shotFrame = Mathf.MoveTowards(shotFrame, 0f, dt * 90f);
                 }
             }
@@ -168,7 +192,7 @@ namespace Crosse
             if (was && !v41On && !defenseOn) leftV41At = Time.time - dt;
             if (!v41On) return false;
 
-            if (!was) EnterPose(dt, aimT0 >= 0f ? Mathf.Min(0.14f, Mathf.Max(0.02f, aimSecs * 0.7f)) : 0.14f);
+            if (!was) EnterPose(dt, aimT0 >= 0f ? Mathf.Min(0.14f, Mathf.Max(0.02f, aimSecs * 0.7f)) : Time.time - caughtAt < 0.4f ? 0.24f : 0.14f);
             TakeV41Pose(EnteredPose);
             return true;
         }
@@ -288,12 +312,13 @@ namespace Crosse
         }
 
         /// <summary>The ball has just left on a shot V4.1 shows: put the stick on frame 52 in this same frame and follow through.</summary>
-        void FollowV41(bool quick)
+        void FollowV41(bool quick, bool pass = false)
         {
             v41ReleaseAt = Time.time;
             shotFollows = true;
             shotWasQuick = quick;
-            shotLook = facing;
+            shotWasPass = pass;
+            shotLook = pass ? PassLook(facing) : facing;
             shotFrame = CarryShootV41.ReleaseFrame;
             shotIn = 1f;
             level = 1f;

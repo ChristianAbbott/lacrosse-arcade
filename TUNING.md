@@ -121,8 +121,20 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Shoving the carrier near a goal: how far out, how close, share of the drive, slowest and fastest | `AthleteCrease.cs` | `PushZone =`, `LeanReach =`, `PushShare =`, `PushLeast =` | 6.5 m, 1.45 m, 0.6, 1.8 and 3.5 m/s |
 | Arching pass: how far it bows above a straight line (short, long), how near you must aim | `AthleteActions.cs` | `LobRiseShort =`, `LobCone =` | 1.5 and 2.5 m, 0.5 (60 degrees) |
 | Arching pass: speed along the ground | `AthleteActions.cs` | `LobPace =` | 24 m/s |
+| Pass: seconds from the button to the ball leaving, and the extra for turning right round | `AthleteCarryShoot.cs` | `PassWind =`, `PassTurnWind =` | 0.2, up to 0.1 s |
+| Pass: how much of the shot wind-up it uses, and how far his chest may stay off the throw | `AthleteCarryShoot.cs` | `PassCoil =`, `PassOpen =` | 0.45, 40 degrees |
+| Pass follow-through: how long, how long it stays out | `AthleteCarryShoot.cs` | `PassFollowSecs =`, `PassHold =` | 0.42, 0.12 s |
+| Where a receiver shows the head of his stick (side, height, ahead) | `AthleteCatch.cs` | `TargetSpot =` | 0.5, 1.9, 0.35 m |
+| Catching: how near the middle of the pocket the ball must come, how far he can reach, how fast the head moves | `AthleteCatch.cs` | `CatchWithin =`, `ReachFar =`, `ReachPace =` | 0.33 m, 1.15 m, 14 m/s |
+| Catching: how early he goes for it, how long the reach takes, lowest pass he takes out of the air | `AthleteCatch.cs` | `SeeCatch =`, `ReachSecs =`, `LowestCatch =` | 0.5 s, 0.3 s, 0.35 m |
+| Catching: least time to get the stick from the carry into the reach | `AthleteCatch.cs` | `LeastEnter =` | 0.1 s |
+| Catching: the stick gives with the ball (how long, how far) | `AthleteCatch.cs` | `GiveSecs =`, `GiveMost =` | 0.18 s, 0.24 m |
+| Catching: how far his chest opens to the ball, how fast | `AthleteCatch.cs` | `OpenMost =`, `OpenRate =` | 40 degrees, 220 a second |
+| How hard a pass can bend to the receiver, and when it flies free | `BallPass.cs` | `BendMost =`, `BendUntil =` | 7 m/s2, 0.06 s |
+| Keeper's arc: height over a man in the way, most bow, how long he looks for a straight clear first | `AthleteActions.cs`, `AthleteAi.cs` | `KeeperOver =`, `KeeperRiseMost =`, `ArcAfter =` | 3.1 m, 5 m, 1 s |
 | How near a pass must come to a raised stick, and to a man in his stance | `AthleteAi.cs` | `UpReach =`, `ReadyReach =` | 1.4, 1.15 m |
 | Chance he then catches it, or knocks it down: stick up, in his stance | `AthleteAi.cs` | `UpPick =`, `ReadyPick =` | 35% and 35%, 12% and 20% |
+| A bot's share of those chances, and how far ahead a defender reads a pass | `AthleteAi.cs` | `BotPickShare =`, `PickSee =` | 0.35, 0.2 s |
 | Slashing: chance from behind, how near the stick must come to his body | `AthleteAi.cs` | `SlashChance =`, `TouchBody =` | 0.15, 0.65 m |
 | Leaning a carrier into the crease: how close, how hard, how long he holds, how fast he goes in | `AthleteCrease.cs` | `LeanReach =`, `LeanAfter =` | 1.35 m, 1.5 m/s, 0.3 s, 2.6 m/s |
 | How far a knocked-out stick lands (stick check, big hit) | `AthleteActions.cs` | `DropStick(away, Random.Range` | 2.4 to 3.4, 4.2 to 6 m |
