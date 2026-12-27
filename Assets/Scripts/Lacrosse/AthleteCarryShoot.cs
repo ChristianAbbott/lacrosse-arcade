@@ -14,7 +14,6 @@ namespace Crosse
         const float HighAbove = 2.2f, HighBelow = 5.2f;  // m/s: the high cradle between these, the regular one below and above
         const float HighAfter = 0.12f;                   // he has to stay in that range this long, so starts and stops do not flash it
         const float CarrySecs = 0.2f, FreeHandSecs = 0.14f; // changing carry, and the bottom hand leaving the stick or coming back
-        static readonly Vector3 StickUpright = new Vector3(0.28f, 0.95f, 0.05f).normalized; // off the ball, ready for a pass (stick side, up, ahead)
         const float WindFrame = 36f, WindRate = 160f;    // how far into the shot a full wind-up goes, and the fastest the stick gets there (frames a second)
         const float QuickCoil = 0.65f;                   // a quick stick turns this much of the full wind-up
         const float FollowSecs = 0.62f, QuickFollowSecs = 0.45f;
@@ -31,7 +30,7 @@ namespace Crosse
         bool v41On, v41Shooting;       // the stick is on a V4.1 pose this frame; ... and it is a shot
         /// <summary>Sprinting without the ball, one hand on the stick, whichever team has it. The art lets go with the other.</summary>
         public bool ChasingOneHanded { get; private set; }
-        float highSince = -1f, sprintCarry, highCarry, runCarry, idleClock, readyUp;
+        float highSince = -1f, sprintCarry, highCarry, runCarry, idleClock;
         float shotIn, shotFrame, aimFrom, aimSecs, aimT0 = -1f;
         bool shotFollows, shotWasQuick;
         float v41ReleaseAt = -9f;
@@ -90,14 +89,13 @@ namespace Crosse
             bool following = !busy && !defenseOn && !stance && (!sticksUp || Time.time - v41ReleaseAt < LookAfterShot) && FollowingShot;
             // a defender on him does not change the cradle: he turns his chest away from him instead (ProtectTurn)
             bool cradling = HasBall && !DragShowing && !FaceDodging && !Spinning && Time.time - pickupTime >= 0.18f;
-            // without the ball: a sprint takes one hand off the stick, like a carrier's does. On offense any other run is two
-            // hands with the stick up by the helmet, ready for a pass (one on its way to him has its own pose)
+            // without the ball: a sprint takes one hand off the stick, like a carrier's does. Any other run is the plain one,
+            // on offense and defense alike: there is nothing to cradle (a pass on its way to him has its own pose)
             bool empty = !HasBall && !sticksUp && !defenseOn && !screening && !Airborne && !PassComingToMe() && Time.time - lastReleaseAt >= AfterThrow;
             bool chasing = empty && Sprinting;
-            bool ready = empty && !Sprinting && !Defending;
             // on a scoop the carry stays out of it: claiming the stick each frame restarted the blend into whichever pose
             // shows, so a sprinter's head never got down to the grass
-            bool carrying = !scoopStick && !busy && !winding && !pendingThrow && (cradling || chasing || ready);
+            bool carrying = !scoopStick && !busy && !winding && !pendingThrow && (cradling || chasing);
             ChasingOneHanded = chasing && carrying;
 
             // which carry: one hand only while the sprint button is down, high in the middle (and in the shuffle), regular otherwise
@@ -105,10 +103,9 @@ namespace Crosse
             if (stance) middling = speed > 0.3f; // the shuffle keeps the upright cradle at any pace; the run cradle holds the stick out
             if (!middling) highSince = -1f;
             else if (highSince < 0f) highSince = Time.time;
-            bool high = ready || middling && Time.time - highSince >= HighAfter;
+            bool high = middling && Time.time - highSince >= HighAfter;
             sprintCarry = Mathf.MoveTowards(sprintCarry, Sprinting && carrying ? 1f : 0f, dt / FreeHandSecs);
             highCarry = Mathf.MoveTowards(highCarry, high ? 1f : 0f, dt / CarrySecs);
-            readyUp = Mathf.MoveTowards(readyUp, ready ? 1f : 0f, dt / CarrySecs);
             runCarry = Mathf.MoveTowards(runCarry, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 2.4f, speed)), dt / CarrySecs);
             idleClock = Mathf.Repeat(idleClock + dt, 52f / 60f);
 
@@ -213,29 +210,10 @@ namespace Crosse
         void TakeV41Pose(float k)
         {
             v41Sample = carryShoot.StickPose(mix);
-            if (readyUp > 0f) v41Sample = StoodUp(v41Sample, readyUp * (1f - sprintCarry) * (1f - mix.shot));
             TakeSample(v41Sample, k);
             // with a defender on him the ball left early: the head starts there and swings back onto the authored path
             if (HasBall) crowded = Vector3.zero;
             else stickC += crowded * (1f - Mathf.SmoothStep(0f, 1f, (Time.time - v41ReleaseAt) / CrowdedSecs));
-        }
-
-        /// <summary>The high carry holds the stick out to the side. Waiting for a pass he stands it up beside his helmet instead: it
-        /// tips about the top hand, and part of the cradle still shows.</summary>
-        static FieldStickV3.Sample StoodUp(FieldStickV3.Sample s, float k)
-        {
-            Quaternion tip = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(s.shaft, StickUpright), k * 0.8f);
-            Vector3 hand = s.top;
-            s.pocket = hand + tip * (s.pocket - hand);
-            s.guide = hand + tip * (s.guide - hand);
-            s.guideWrist = hand + tip * (s.guideWrist - hand);
-            s.guideElbow = Vector3.Lerp(s.guideElbow, hand + tip * (s.guideElbow - hand), 0.5f);
-            s.topWrist = hand + tip * (s.topWrist - hand);
-            s.shaft = tip * s.shaft;
-            s.face = tip * s.face;
-            s.topPalm = tip * s.topPalm;
-            s.guidePalm = tip * s.guidePalm;
-            return s;
         }
 
         /// <summary>Put the stick on an authored pose, or this far (0 to 1) of the way there from where it was.</summary>

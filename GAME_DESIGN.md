@@ -88,7 +88,7 @@ You switch only when you choose to (Circle without the ball, Q / Tab), unless "A
 More angles (sideline, top-down) were considered and can be added later.
 
 ## Dodges, face-offs, penalties (2026-12-23, not yet played)
-- **Sprint:** click L3; it lasts until you let go of the left stick or click again (keyboard: hold Space). Speed builds over 0.9 s and a full tank lasts 3 s; run dry and you are slow and marked for 3 s. Without the ball a sprint is one-handed; on offense any other run is two hands with the stick up, ready for a pass.
+- **Sprint:** click L3; it lasts until you let go of the left stick or click again (keyboard: hold Space). Speed builds over 0.9 s and a full tank lasts 3 s; run dry and you are slow and marked for 3 s. Without the ball a sprint is one-handed; any other run is the same on offense and defense, with no cradle.
 - Carrier move on a press of Cross (tap Space): sideways = split (stick swaps to that side), back = roll (stick checks miss during the spin).
 - Face-off: one player per team, and you take it with the player you control. Pressing before the whistle gives the other team the ball. After it:
   1. **Clamp:** a marker sweeps over a bar and back. One press each (Cross / Space); closest to the middle wins.
@@ -96,7 +96,7 @@ More angles (sideline, top-down) were considered and can be added later.
   3. **Rake:** the winner points the left stick to choose where the ball goes (no input: back toward his own end).
   Bots clamp truer and mash faster on harder settings.
   Both men line up right-handed and offset to each side, so the helmets pass each other and the stick heads meet at the ball; a lefty gets his left hand back when he gets up. Your press is his clamp. The other man's clamp shows only after yours, so it can't be copied. In a scrum the head that is ahead pushes over the ball.
-- Penalties are arcade length (15 to 20 s, releasable). At most one man in the box per team (two at 5v5 and 6v6). Real PLL times are 30 s for technicals and 1 to 3 minutes for personal fouls.
+- Penalties are arcade length (15 to 20 s, releasable). The man serving stands at the sideline box and runs on from there when it ends. At most one man in the box per team (two at 5v5 and 6v6). Real PLL times are 30 s for technicals and 1 to 3 minutes for personal fouls.
 
 ## Stick poses
 The gameplay stick rig is posed in `AthleteStick.cs` and the art arms follow it. Art scripts should not move the arms or stick on their own.

@@ -247,6 +247,7 @@ namespace Crosse
 
         public void Teleport(Vector3 pos, Vector3 face)
         {
+            comingOn = false;
             EndDraw();
             ResetScoop();
             cc.enabled = false;
@@ -385,6 +386,7 @@ namespace Crosse
             if (!isControlled && !isGoalie && !Stunned) BotSprint(desired);
             UpdateSprint(desired, dt);
             desired = match.RestartSteer(this, desired);
+            desired = ComeOn(desired);
             desired = TickScoop(desired, dt);
             Locomote(desired, dt);
             if (screening && !wasScreening) screenSince = Time.time;
@@ -485,7 +487,7 @@ namespace Crosse
         void LateUpdate()
         {
             if (armL == null) return;
-            if (!hasStick)
+            if (!hasStick || Out) // (in the box the art holds the stick one-handed; these plain arms just hang)
             {
                 armL.localRotation = Quaternion.identity;
                 armR.localRotation = Quaternion.identity;

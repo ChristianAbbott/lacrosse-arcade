@@ -77,6 +77,7 @@ namespace Crosse
                 pathEnd = Time.fixedTime + Time.fixedDeltaTime;
                 if (transform.position.y < 0.26f) { grounded = true; gravityScale = Floaty; }
                 rb.AddForce(Physics.gravity * (gravityScale - 1f), ForceMode.Acceleration);
+                LimitPop();
 
                 // bounce shot: skip off the grass once
                 if (bounceShot && !hasBounced)
@@ -112,6 +113,19 @@ namespace Crosse
                     }
                 }
             }
+        }
+
+        const float PopApex = 5f; // m: as high as a deflected or loose ball goes (about two and a half players)
+        bool knocked;             // it has hit something, or been knocked, since it last left a stick
+
+        /// <summary>A deflection can go up high, but not out of sight: cap how fast it rises so it tops out at PopApex.</summary>
+        void LimitPop()
+        {
+            if (!knocked && lastKind != ThrowKind.Loose) return;
+            Vector3 v = rb.linearVelocity;
+            if (v.y <= 0f) return;
+            float most = Mathf.Sqrt(2f * -Physics.gravity.y * gravityScale * Mathf.Max(0f, PopApex - transform.position.y));
+            if (v.y > most) rb.linearVelocity = new Vector3(v.x, most, v.z);
         }
 
         const float FlowSecs = 0.12f; // how long the ball you see takes to catch up with a release
@@ -231,6 +245,8 @@ namespace Crosse
             StartPath(t, at, end);
             bounceShot = false;
             rb.linearVelocity = velocity;
+            knocked = true;
+            LimitPop();
         }
 
         /// <summary>It came off the keeper, his stick or his body: that ends his save, and resets the shot clock (once per shot).</summary>
@@ -303,6 +319,8 @@ namespace Crosse
                 ContactPoint hit = c.GetContact(0);
                 feel.Squash(Vector3.Project(c.relativeVelocity, hit.normal));
                 Sounds(c, hit);
+                knocked = true;
+                LimitPop();
                 if (path.Count > 0)
                 {
                     Vector4 last = path[path.Count - 1];
@@ -350,6 +368,7 @@ namespace Crosse
         public void Release(Vector3 velocity, Athlete thrower, ThrowKind kind)
         {
             throwId++;
+            knocked = false;
             meshFrom = -9f;
             releasedAt = Time.time;
             lastThrower = thrower;

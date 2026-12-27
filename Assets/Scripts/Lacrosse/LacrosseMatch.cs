@@ -715,7 +715,7 @@ namespace Crosse
         {
             if (ball.holder != null) return;
             Vector3 p = ball.transform.position;
-            bool outside = Mathf.Abs(p.x) > HalfWid + 5f || Mathf.Abs(p.z) > HalfLen + 5f || p.y > 12f || p.y < -2f;
+            bool outside = Mathf.Abs(p.x) > HalfWid + 5f || Mathf.Abs(p.z) > HalfLen + 5f || p.y > 40f || p.y < -2f; // (a high ball is left to come down by itself)
             if (!outside) return;
             p.x = Mathf.Clamp(p.x, -HalfWid + 2f, HalfWid - 2f);
             p.z = Mathf.Clamp(p.z, -20f, 20f);

@@ -154,6 +154,7 @@ namespace Crosse
         /// <summary>Tell the art which hands go where. Every frame, or it falls back to its plain two-hand grip.</summary>
         void PresentStudy()
         {
+            if (Out) { PresentBoxIdle(); return; }
             PresentCarryShoot();
             PresentDefense();
             if (PresentFaceoff() | PresentScoop()) { guideOut = 0f; return; }

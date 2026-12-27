@@ -24,6 +24,7 @@ namespace Crosse
 
         void PoseStick(float dt, float speed)
         {
+            if (Out) { PoseBoxIdle(); return; }
             if (PoseFaceoff(dt, speed)) { ApplyStick(); return; }
             Vector3 c, d;
             float roll = 0f, rate = 12f;
@@ -326,6 +327,53 @@ namespace Crosse
         float protectedUntil; // just been fouled: nobody can hit him for a moment
         public bool Out { get { return penaltyLeft > 0f; } }
 
+        /// <summary>Released, and still on his way on to the field from the box.</summary>
+        [System.NonSerialized] public bool comingOn;
+
+        // where the hands and stick are in the box, for a right-hander: metres from his feet, x to his right, z ahead
+        static readonly Vector3 BoxShaft = new Vector3(-0.06f, 0.66f, 0.75f).normalized;
+        static readonly Vector3 BoxHand = new Vector3(0.42f, 0.98f, 0.14f); // the one hand on the stick, beside his hip
+        const float BoxPocket = 0.6f;                                        // m up the shaft from it to the head
+
+        /// <summary>Serving time he stands tall, the stick in one hand by his hip with the head up, the other arm at his side.</summary>
+        void PoseBoxIdle()
+        {
+            v41On = v41Shooting = defenseOn = studyOn = false;
+            ChasingOneHanded = true; // tells the art a hand is off the stick with no ball, as in a sprint
+            level = 1f;
+            stickD = BoxShaft;
+            stickC = BoxHand + BoxShaft * BoxPocket - BoxShaft * RigPocket.magnitude;
+            stickRoll = 0f;
+            ApplyStick();
+        }
+
+        void PresentBoxIdle()
+        {
+            if (study == null) study = facingRoot.GetComponentInChildren<FieldStickV3>();
+            if (study == null) return;
+            bool right = stickRig.localScale.x > 0f;
+            float m = right ? 1f : -1f;
+            System.Func<float, float, float, Vector3> at = (x, y, z) => new Vector3(x * m, y, z);
+            Vector3 shaft = at(BoxShaft.x, BoxShaft.y, BoxShaft.z);
+            Vector3 hand = at(BoxHand.x, BoxHand.y, BoxHand.z);
+            study.Present(new FieldStickV3.Sample
+            {
+                rightHanded = right,
+                freeGuide = true,
+                shaft = shaft,
+                top = hand,
+                pocket = hand + shaft * BoxPocket,
+                face = Vector3.ProjectOnPlane(Vector3.forward, shaft).normalized,
+                topElbow = at(0.42f, 1.2f, -0.12f),
+                topWrist = at(0.45f, 1.02f, 0.05f),
+                topPalm = at(0.3f, 0f, 0.95f).normalized,
+                guide = at(-0.38f, 0.84f, 0.04f),
+                guideElbow = at(-0.39f, 1.17f, -0.03f),
+                guideWrist = at(-0.39f, 0.92f, 0.03f),
+                guidePalm = at(1f, 0f, 0f)
+            });
+        }
+
         public void EnterBox(float secs)
         {
             CancelShot(false);
@@ -350,7 +398,17 @@ namespace Crosse
         {
             if (!Out) return;
             penaltyLeft = 0f;
-            Teleport(new Vector3(-LacrosseMatch.HalfWid + 1.5f, 0f, team == 0 ? -3f : 3f), Vector3.right);
+            comingOn = true; // he runs on from where he stands, like the real game
+        }
+
+        /// <summary>A released bot heads straight on to the field before anything else. A person just runs him on.</summary>
+        Vector3 ComeOn(Vector3 desired)
+        {
+            if (!comingOn) return desired;
+            if (Pos.x > -LacrosseMatch.HalfWid + 1.5f) { comingOn = false; return desired; }
+            if (isControlled) return desired;
+            stance = sticksUp = screening = false;
+            return Vector3.right;
         }
 
         /// <summary>The man who was fouled keeps (or gets back) the ball and has a moment to use it.</summary>

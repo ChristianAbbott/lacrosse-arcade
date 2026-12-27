@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-26 · Playtest fixes: high deflections, breeze, penalty box, off-ball run
+- A deflected or loose ball now tops out about 5 m up and falls all the way down. It used to be put straight on the grass the moment it went above 12 m.
+- The woods are quieter and the wind is a slow breeze instead of gusts. The birds and woodpecker are as loud as before.
+- In the penalty box a player stands tall, the stick in one hand by his hip. Released, he runs on from the box (a bot by himself, you by steering him) instead of appearing on the field.
+- Without the ball, attackers run exactly like defenders. The two-hand stick-up carry is gone.
+
 ## 2026-12-27 · Practice: play defense at the other end
 - Free practice has a bot and your own goalie at the other end. Run over midfield and he gets the ball; stand between him and the cage and he goes: split, roll and face dodges, toe drags and shots. He uses the bot difficulty from Settings.
 - The rep ends when you win the ball, push him out or into the crease, he misses, is saved or scores, or after 14 s. He lines up again by himself. Stops, saves and goals against are counted.
