@@ -591,6 +591,7 @@ namespace Crosse
                     fitted.gameObject.activeInHierarchy;
                 float lowGrip = 0f;
                 if (keeping) keeper.Fit(fitted, athlete.stickRig.localScale.x > 0f, out lowGrip);
+                keeper?.Walk(athlete, saves != null && saves.Saving);
                 if (keeper != null && !athlete.Stunned) keeper.Stand(athlete.Ground.y);
                 if (!athlete.Stunned && (athlete.isGoalie || PlayerPrefs.GetInt(FieldPlayerLocomotion.Preference, 1) != 0))
                     backShape?.Apply(motion?.ScoopCurl ?? 0f, athlete.isGoalie);

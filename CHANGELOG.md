@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-27 · Goalie: real steps, and a squat before the shot
+- He steps instead of gliding. A foot on the grass stays put while he moves over it, then he picks it up and puts it down ahead: the foot on the side he is going to goes first, the other closes up without crossing or touching. Quicker, longer steps when he hurries, small tidy-up steps when he stops, and his feet turn with him one at a time. Going for a save he steps to where the save clip wants his feet.
+- When a shot is being wound up within 22 m he steps a little wider and sinks into a small squat with his chest forward, and comes out of it into the save.
+- Looks only, apart from the squat taking his stick 0.13 m down with him. For ChatGPT to know about: `GoalieBodyV1.Walk` bends his legs to the feet, `BasePlayerFieldPreview` calls it, `GoalieSaveV1` has a new `Saving` flag. No clip changed.
+- Tested in Windows builds: 300 practice shots each, before against after, 21% and 18% went in; 180 more with the squat, 23%; loose balls 39 of 40, passes to him 25 of 25. A foot on the grass slid 6 to 7 cm in all while he moved 2 to 2.5 m. Not yet played by a person, and online was not tested.
+
 ## 2026-12-27 · Goalie: the stick meets the ball, and shots bounce off his body
 - He holds his ground, then drives the stick so it gets to the ball as the ball gets there, and gives with it on the catch. Before, the stick jumped most of the way as soon as the shot left and waited there. The head of the stick now has a top speed and weight: too far away or read too late, he does not get there.
 - New save positions: hands, shaft and body change with where the shot goes, over the whole goal. He sinks deeper into his knees for a low one, comes up on his toes for one under the bar, and lays the shaft flatter down low instead of poking the butt end at his mask.

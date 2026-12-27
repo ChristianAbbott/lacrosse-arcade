@@ -226,6 +226,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Catch reach (hard, medium, slow ball) | `AthleteActions.cs` | `float r = sp >` | 0.42, 0.6, 1.0 m |
 | Stick side against off side reach | `AthleteActions.cs` | `r *= dsd` | 1.2, 1.1 |
 | How far out of the goal they step | `AthleteAi.cs` | `outD = Mathf.Lerp` | 0.9 to 2.0 m |
+| His steps: how wide he stands, how long a step takes (slow, quick), how far a foot is left behind before it steps (looks only) | `GoalieFeet.cs` | `Width =`, `SlowStep =`, `Behind =` | 0.23 m each side, 0.22 and 0.115 s, 0.075 to 0.15 m |
+| Squat when a shot is wound up: how deep, how far the chest comes forward, from how far out | `AthleteStick.cs` | `SquatDeep =`, `SquatLean =`, `SquatFrom =` | 0.13 m, 7 degrees, 22 m |
 | Turn toward a save | `AthleteGoalie.cs` | `SaveTurn =` | 45 degrees |
 | Recovery after a full-stretch save (higher is slower) | `AthleteGoalie.cs` | `RecoverSecs =` | 1.8 s |
 | Recovery after a tiny save, as a share of that | `AthleteGoalie.cs` | `ShallowRecover =` | 0.4 |

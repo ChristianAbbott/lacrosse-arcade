@@ -266,6 +266,72 @@ namespace Crosse
             return (a + u * s - c - v * t).magnitude;
         }
 
+        const float RunFrom = 4.4f;         // m/s: faster than this he runs, and the running legs take over
+        readonly GoalieFeet feet = new GoalieFeet();
+        Vector3 bodyWas, going;
+        float walk, clip, walkTime = -1f;
+
+        /// <summary>His legs go to where his feet are standing or stepping. A save clip says where they should go, and he steps there. In a run the running legs take over.</summary>
+        internal void Walk(Athlete a, bool saving)
+        {
+            Vector3 ahead = Vector3.ProjectOnPlane(facing.forward, Vector3.up);
+            if (ahead.sqrMagnitude < .01f) return;
+            ahead.Normalize();
+            float now = Time.time, dt = walkTime < 0f ? 0f : now - walkTime;
+            walkTime = now;
+            Vector3 body = a.Ground;
+            if (dt > 0f)
+            {
+                Vector3 v = (body - bodyWas) / dt; v.y = 0f;
+                going = v.sqrMagnitude > 400f ? Vector3.zero : Vector3.Lerp(going, v, 1f - Mathf.Exp(-dt * 25f));
+                bodyWas = body;
+            }
+            else if (bodyWas == Vector3.zero) bodyWas = body;
+            float floor = body.y + ankle, yaw = Quaternion.LookRotation(ahead).eulerAngles.y;
+            bool own = !a.Stunned && going.magnitude < RunFrom;
+            if (own && walk <= 0f) walk = 1f; // his feet are where the clip left them
+            else walk = Mathf.MoveTowards(walk, own ? 1f : 0f, dt / .1f);
+            if (walk <= 0f)
+            {
+                for (int i = 0; i < 2; i++) feet.Put(i, foot[i].position, foot[i].position.y - floor, FootYaw(i, ahead));
+                return;
+            }
+            clip = Mathf.MoveTowards(clip, saving ? 1f : 0f, dt / .12f);
+            if (saving) feet.Save(foot[0].position, FootYaw(0, ahead), foot[1].position, FootYaw(1, ahead), dt);
+            else feet.Tick(body, yaw, going, a.goalieReady, dt);
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 to = feet.At(i); to.y += floor;
+                Quaternion turn = Quaternion.Euler(16f * feet.Step(i), feet.Yaw(i), 0f) * footLevel[i], was = foot[i].rotation;
+                turn = Quaternion.Slerp(turn, Quaternion.AngleAxis(Mathf.DeltaAngle(FootYaw(i, ahead), feet.Yaw(i)), Vector3.up) * was, clip); // his heel comes up as the clip has it
+                if (saving) to.y = Mathf.Max(to.y, foot[i].position.y);
+                BendLeg(i, Vector3.Lerp(foot[i].position, to, walk), ahead);
+                foot[i].rotation = Quaternion.Slerp(was, turn, walk);
+            }
+        }
+
+        float FootYaw(int i, Vector3 ahead)
+        {
+            Vector3 toe = Vector3.ProjectOnPlane(foot[i].rotation * (Quaternion.Inverse(footLevel[i]) * Vector3.forward), Vector3.up);
+            return Quaternion.LookRotation(toe.sqrMagnitude > .05f ? toe : ahead).eulerAngles.y;
+        }
+
+        /// <summary>Thigh and shin so the ankle is there, the knee forward and a little out.</summary>
+        void BendLeg(int i, Vector3 to, Vector3 ahead)
+        {
+            Vector3 hip = thigh[i].position, knee = shin[i].position, d = to - hip;
+            float a = (knee - hip).magnitude, b = (foot[i].position - knee).magnitude;
+            float far = Mathf.Clamp(d.magnitude, Mathf.Abs(a - b) + .02f, a + b - .001f);
+            Vector3 dir = d.normalized;
+            float cos = Mathf.Clamp((a * a + far * far - b * b) / (2f * a * far), -1f, 1f);
+            Vector3 natural = (ahead + facing.right * ((i == 0 ? -1f : 1f) * .35f)).normalized, posed = Vector3.ProjectOnPlane(knee - hip, foot[i].position - hip);
+            if (posed.sqrMagnitude > 1e-5f) natural = Vector3.Slerp(natural, posed.normalized, clip); // a save keeps its own knees
+            Vector3 bend = Vector3.ProjectOnPlane(natural, dir).normalized;
+            Vector3 k = hip + dir * (a * cos) + bend * (a * Mathf.Sqrt(1f - cos * cos));
+            thigh[i].rotation = Quaternion.FromToRotation(knee - hip, k - hip) * thigh[i].rotation;
+            shin[i].rotation = Quaternion.FromToRotation(foot[i].position - shin[i].position, hip + dir * far - shin[i].position) * shin[i].rotation;
+        }
+
         /// <summary>Knees bend so his feet stay on the grass instead of sinking into it.</summary>
         internal void Stand(float ground)
         {

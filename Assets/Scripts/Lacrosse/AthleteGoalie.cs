@@ -452,7 +452,7 @@ namespace Crosse
             if (b.lastKind != Ball.ThrowKind.Shot || b.lastThrower == null || b.lastThrower.team == team) return;
             Vector3 cross; float tc;
             if (!GoalieForecast(b, gc, inward, out cross, out tc)) return;
-            Vector3 guard = GuardHands + Vector3.up * (0.1f * goalieSet) + GuardShaft * HandsToPocket;
+            Vector3 guard = GuardHands + Vector3.up * (0.1f * goalieSet - SquatDeep * Squat) + GuardShaft * HandsToPocket;
             Vector3 from = Pos + yawRot * Mirror(guard, rightHanded ? 1f : -1f); // level, without his lean, or the lean would feed itself
             float share = Mathf.Lerp(StepHigh, StepLow, Mathf.InverseLerp(HighSaveHeight + 0.2f, LowSaveHeight, cross.y));
             Vector3 right = yawRot * Vector3.right;

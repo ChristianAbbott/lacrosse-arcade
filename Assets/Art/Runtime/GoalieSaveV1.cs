@@ -131,6 +131,7 @@ namespace Crosse
         int serial;
         bool applied;
         public Transform Spine => bones[1];
+        public bool Saving => applied; // a save clip has his legs
 
         public static GoaliePoseV1 Bind(Dictionary<string, Transform> nodes, Transform face, bool right, float h)
         {

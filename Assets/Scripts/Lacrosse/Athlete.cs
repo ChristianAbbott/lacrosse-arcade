@@ -447,6 +447,7 @@ namespace Crosse
             walkPhase += speed * dt * 1.5f;
             float amp = Mathf.Clamp01(speed / 6f);
             bob = Mathf.Abs(Mathf.Sin(walkPhase)) * 0.075f * amp + Mathf.Sin(Time.time * 2.2f + index) * 0.008f * (1f - amp); // run bounce + idle breathing
+            if (isGoalie) bob *= 0.4f; // he stays low and level when he steps
             float swing = Mathf.Sin(walkPhase) * (35f + 25f * amp) * amp;
 
             sticksUpT = Mathf.MoveTowards(sticksUpT, sticksUp ? 1f : 0f, dt * 9f);
@@ -714,7 +715,7 @@ namespace Crosse
             float goalieCrouch = isGoalie ? 1f : 0f;
             if (isGoalie) UpdateSaveBody(dt);
             // the keeper stays tall through the chest, weight back over his heels; he does not tip forward when he steps
-            float runLean = isGoalie ? -3f - Jolt : (stance ? 0f : Mathf.Clamp01(runSpeed / 7.8f) * 9f) + (Dashing ? 10f : 0f); // lean into the run
+            float runLean = isGoalie ? -3f - Jolt + SquatLean * Squat : (stance ? 0f : Mathf.Clamp01(runSpeed / 7.8f) * 9f) + (Dashing ? 10f : 0f); // lean into the run
             if (isGoalie) UpdateGoalieSet(dt);
             Quaternion lean = Quaternion.AngleAxis(16f * stanceT + runLean, Vector3.right); // crouch forward in the stance
             Quaternion twist = Quaternion.AngleAxis(-14f * cock * (handT >= 0f ? 1f : -1f), Vector3.up); // rotate the body into the throw
@@ -726,7 +727,7 @@ namespace Crosse
             // shoulders: round with a face dodge, and into the defender while protecting
             Quaternion shoulders = Quaternion.AngleAxis(ProtectTurn(dt) + CatchTurn(dt) - FaceTurn * FaceSweep * (handT >= 0f ? 1f : -1f), Vector3.up);
             facingRoot.rotation = fall * ReelTilt() * yawRot * shoulders * spin * reach * twist * lean;
-            float drop = plainDraw ? 0.28f : SaveSink * Mathf.Max(0f, shownLow) - SaveRise * Mathf.Max(0f, -shownLow) / 0.6f;
+            float drop = plainDraw ? 0.28f : SaveSink * Mathf.Max(0f, shownLow) - SaveRise * Mathf.Max(0f, -shownLow) / 0.6f + SquatDeep * Squat;
             facingRoot.localPosition = new Vector3(0f, bob * (1f - stanceT) + Hiccup - 0.08f * stanceT - 0.08f * goalieCrouch - drop + JumpHeight * JumpT, 0f); // bounce while running, sink in the stance
             if (draw != DrawState.Off) { TurnDraw(); PresentFaceoff(); }
             if (level > 0f) ApplyStick(); // the body has moved under a stick that is posed level

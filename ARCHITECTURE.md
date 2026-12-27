@@ -37,6 +37,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `ScoopMotion` | Hands the scoop pose to the body driver (`FieldPlayerLocomotion.ApplyScoop`, laid over the running pose) |
 | `AthleteGoalie.cs` | The rest of `Athlete`: what a save costs the goalie (commitment, recovery, stick and foot drive) and the calls to the save art |
 | `AthleteGoalieContact.cs` | The rest of `Athlete`: the keeper's stick against the ball. Follows the ball's flight through the moving head every frame: catch, knock away or miss |
+| `GoalieFeet.cs` | Where the keeper's feet stand and step (looks only). `GoalieBodyV1.Walk` (art) bends his legs to them |
 | `AthleteGoalieBody.cs` | The rest of `Athlete`: shots off the keeper's helmet, chest, arms, legs and feet, where they are drawn |
 | `AthleteStick.cs` | The rest of `Athlete`: stick poses, split and roll dodges, goalie save body language, penalty box |
 | `Replay` | Remembers the last 5 s of visible poses (players, sticks, the ball you see). For a goal or penalty it sets the time scale to 0 and draws them over the live poses in a late `LateUpdate`, with its own camera; `ReplayRestore` puts the live poses back before any other code runs, so play never sees them. `LacrosseMatch` decides when (`replayAt`) and what follows (`AfterReplay`); `Phase.Penalty` is the moment between the whistle and the box. Online, a guest records after `PoseStream` has placed the parts, and plays when the host says |

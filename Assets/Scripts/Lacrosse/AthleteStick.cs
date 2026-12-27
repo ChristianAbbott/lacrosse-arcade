@@ -304,12 +304,22 @@ namespace Crosse
 
         /// <summary>0 = waiting, 1 = set for a shot: an opponent has the ball in range, or a shot is on its way.</summary>
         [System.NonSerialized] public float goalieSet;
+        /// <summary>1 = squatting, ready for the shot that is being wound up.</summary>
+        [System.NonSerialized] public float goalieReady;
+        const float SquatFrom = 22f;  // m from the goal: a wind-up from farther out does not worry him
+        const float SquatDeep = 0.13f, SquatLean = 7f; // m he sinks, and degrees his chest comes forward over his knees
+        float squatUntil;
+        float Squat { get { return Mathf.SmoothStep(0f, 1f, goalieReady); } }
 
         void UpdateGoalieSet(float dt)
         {
             Athlete h = match.ball.holder;
             bool threat = goalieStickActive || (h != null && h.team != team && (h.Pos - match.GoalPos(team)).magnitude < 19f);
             goalieSet = Mathf.MoveTowards(goalieSet, threat ? 1f : 0f, dt * 4f);
+            // a shot is being wound up: he sinks into a small squat, and comes out of it into the save
+            if (h != null && h.team != team && h.shotPhase != ShotPhase.None && (h.Pos - match.GoalPos(team)).magnitude < SquatFrom) squatUntil = Time.time + 0.25f;
+            bool squat = Time.time < squatUntil && !goalieStickActive && !HasBall;
+            goalieReady = Mathf.MoveTowards(goalieReady, squat ? 1f : 0f, dt * (squat ? 5f : 3.5f));
         }
 
         /// <summary>The keeper steps and leans toward the shot, drops for low ones and stretches for high ones.</summary>
