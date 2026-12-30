@@ -4,6 +4,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 
 ## 2026-12-30 · Team & Player: color everything, names on jerseys, skin tones, three saved players
 - **Profiles:** three saved players. Every change saves at once in the one in use. Copy one over another, or start one over. A look saved before this is profile 1.
+- **Preview:** the stick stands a little farther out, so it no longer runs into the player.
 - **Names:** type any team name and last name (12 letters), or pick the letters with a controller. The team name and number are on the front of the jersey, the last name and number on the back. Every player has a number and a last name, not only yours.
 - **Skin:** eight tones, or mix one. Teammates and opponents get different tones; a team keeps its players from game to game.
 - **Colors:** up to three on helmet, gloves and cleats, two on elbow pads, shoulders, collar and lettering on the jersey, and every part of the stick: head, shaft, each shooting string, sidewall string, mesh, grip tape and butt end. A piece without a color of its own goes along with the main one, as before.

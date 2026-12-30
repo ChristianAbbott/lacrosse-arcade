@@ -10,6 +10,7 @@ namespace Crosse
     /// </summary>
     public sealed class PlayerPreview : MonoBehaviour
     {
+        const float StickOut = 0.7f;           // how far to the side the stick stands, clear of the helmet and gloves
         const float Height = 2.12f, Distance = 7.6f, FieldOfView = 30f, TurnRate = 35f;
 
         ToonPlayerModel toon;
@@ -125,7 +126,7 @@ namespace Crosse
             model.transform.localPosition -= player.transform.InverseTransformPoint(feet.position);
             foreach (var anim in model.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
 
-            // the stick stands on its butt beside the hand it is carried in
+            // the stick stands on its butt, out to the side of the hand that carries it
             Vector3 grip = Vector3.zero;
             bool wantRight = !TeamSetup.LeftHanded, haveGrip = false;
             foreach (string n in new[] { "Grip_L", "Grip_R" })
@@ -139,7 +140,7 @@ namespace Crosse
             {
                 var s = ApprovedArtMesh.Place("Stick", player.transform, paintedStick, stickMaterial);
                 if (stickLook != null) s.GetComponent<MeshRenderer>().sharedMaterials = stickLook;
-                s.transform.localPosition = new Vector3(grip.x, -stick.bounds.min.y, grip.z);
+                s.transform.localPosition = new Vector3(Mathf.Sign(grip.x) * StickOut, -stick.bounds.min.y, grip.z);
                 stickAt = s.transform;
             }
         }
