@@ -30,6 +30,11 @@ Newest first. Add a line for every change that affects play, code structure or a
 - For ChatGPT to know about, all by Claude: `ToonPlayerModel` (`Kit`, `RowOn`, jersey lettering in uv1), `LaxToon.shader` (`_Print`), `PlayerPreview`, `StickFitPreview.Painted`; new `JerseyPrint` and `StickPaint`. No model file changed.
 - Tested outside Unity only: the menus ran with a scripted keyboard, mouse and controller, and the shader logic was drawn on the real models in a browser. Not yet opened in Unity, played, or tried online.
 
+## 2026-12-30 · A stronger follow camera
+
+- CAMERA FOLLOWS THE PLAY turns sooner and faster (up to 140 degrees a second, was 80), keeps the ball closer to the middle, and comes back 1.2 s after you use the right stick (was 2 s).
+- With it on, a held left stick keeps you running the same way while the view turns. Unity playtest pending.
+
 ## 2026-12-27 · A defender no longer twitches up on the carrier
 - Bumping into the ball carrier stopped and started him many times a second, and each time he flipped between the run and the shuffle, his feet jumping up to 38 cm in one frame.
 - Within 2.2 m of the carrier it now takes real speed (5.5 m/s ahead, was 3.6) to break into a run, whichever he is doing he keeps at it for at least .35 s, and his feet come across over .16 s instead of jumping. All in `FieldPlayerLocomotion` (for ChatGPT to know about).

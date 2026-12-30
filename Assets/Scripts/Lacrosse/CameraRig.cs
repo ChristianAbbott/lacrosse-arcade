@@ -10,7 +10,7 @@ namespace Crosse
     /// In every view the right stick turns the camera, it stays where you leave it, and movement is relative to the view.
     /// While you shuffle with the ball the view leans a little toward the cage, and leans back when you stop.
     /// While you wind up a shot it swings round until you can see the cage, and goes back after the shot.
-    /// With FOLLOW THE PLAY on (GameSettings.FollowCamera) it also turns by itself, slowly, toward the ball.
+    /// With FOLLOW THE PLAY on (GameSettings.FollowCamera) it also turns by itself toward the ball.
     /// </summary>
     public class CameraRig : MonoBehaviour
     {
@@ -45,10 +45,12 @@ namespace Crosse
         bool aimed;              // the shot was going on until now
         Vector2 stickWas;        // the stick when stickTurn was last picked: held like that, he keeps his way
         // ---- FOLLOW THE PLAY (see TUNING.md)
-        const float FollowSlackBehind = 18f, FollowSlackWide = 22f; // the ball may be this far off the middle before the view moves
-        const float FollowPull = 1.6f, FollowMost = 80f;      // degrees per second for each degree past that, and the fastest
-        const float FollowEase = 0.35f, FollowBallSecs = 0.5f; // eases in and out; the ball it goes by trails the real one
-        const float FollowRest = 2f;                          // s: hands off after the player turned the view himself
+        const float FollowSlackBehind = 8f, FollowSlackWide = 12f; // the ball may be this far off the middle before the view moves
+        const float FollowPull = 3f, FollowMost = 140f;       // degrees per second for each degree past that, and the fastest
+        const float FollowEase = 0.22f, FollowBallSecs = 0.25f; // eases in and out; the ball it goes by trails the real one
+        const float FollowRest = 1.2f;                        // s: hands off after the player turned the view himself
+        const float StickNudge = 0.08f, StickFlick = 0.7f;    // left stick: smaller moves are a held stick, bigger ones a new push
+        const float StickTakeBack = 150f;                     // degrees given back to the view for each unit the stick is moved
         float followSpeed, followAccel, followFrom;
         Vector3 ballSeen, ballSeenVel;
         float shakeUntil;
@@ -203,14 +205,26 @@ namespace Crosse
         {
             Vector2 stick = Controls.Move();
             if (shooting) { stickTurn = aimTurn; stickWas = stick; aimed = true; return; }
+            if (GameSettings.FollowCamera && !aimed) { StickWhileFollowing(stick); return; }
             bool held = stick.magnitude > 0.2f && (stick - stickWas).magnitude < 0.35f;
             if (aimed) { aimed = false; if (held) stickTurn = 0f; }
             if (!held) { stickTurn = Time.time < aimHeldUntil ? aimTurn : 0f; stickWas = stick; }
             else if (aimTurn == 0f) stickTurn = Mathf.MoveTowards(stickTurn, 0f, 60f * dt);
         }
 
+        // The following view turns a lot while he runs. A held stick keeps sending him the same way (FollowPlay takes the turn back
+        // out of stickTurn). Steering hands it back a little at a time, and a new push goes by what is on the screen.
+        void StickWhileFollowing(Vector2 stick)
+        {
+            float moved = (stick - stickWas).magnitude;
+            if (stick.magnitude < 0.2f || moved > StickFlick) stickTurn = Time.time < aimHeldUntil ? aimTurn : 0f;
+            else if (moved > StickNudge) stickTurn = Mathf.MoveTowards(stickTurn, 0f, moved * StickTakeBack);
+            else return;
+            stickWas = stick;
+        }
+
         // For players who would rather not turn the camera themselves. With the ball it looks for the cage, without it for the ball.
-        // Both are allowed to wander near the middle of the view, and it never turns fast, so a quick pass does not throw it about.
+        // Both are allowed to wander near the middle of the view, and it eases in and out, so a quick pass does not snap it round.
         void FollowPlay()
         {
             float dt = Time.deltaTime;
@@ -229,6 +243,8 @@ namespace Crosse
             }
             followSpeed = Mathf.SmoothDamp(followSpeed, want, ref followAccel, FollowEase, Mathf.Infinity, dt);
             yaw = Mathf.Repeat(yaw + followSpeed * dt, 360f);
+            Vector2 stick = Controls.Move();
+            if (stick.magnitude >= 0.2f && (stick - stickWas).magnitude <= StickNudge) stickTurn = Mathf.DeltaAngle(0f, stickTurn - followSpeed * dt);
         }
 
         void Broadcast()
