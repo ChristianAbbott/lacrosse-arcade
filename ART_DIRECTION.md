@@ -133,6 +133,11 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - Same Woodland V3 field at night, asked for by Christian. Four 13 m towers with 15 lamps each at the corners, cool white light on the pitch, dark woods, moon and stars, warm light only at the snack bar.
 - The pitch and players stay about as bright as by day, so the ball and team colours read the same. The dark is kept off the field.
 
+## Goal and net (2026-12-30, awaiting Unity review)
+
+- Made by Claude in code (`GoalNet.cs`, `GoalNet.shader`) from Christian's three photos. Round orange pipes, dark flat base in a V, white square mesh laced to the back of the pipes, a cord down each back edge, everything coming down to one point behind the goal.
+- Keep the mouth 2.4 m square and the point 2.3 m behind the line: play depends on them. The net is see-through, so players and the ball stay readable behind it.
+
 ## Field stick V6 — channeled pocket (approved 2026-12-23)
 
 - Same approved V4 head, shaft, grip, scale and existing pocket anchor, with a tighter diamond mesh, about 10% less maximum rearward mesh depth, and three red horseshoe-shaped woven shooting strings over black mesh. The owner approved this version for live field testing and noted that the rear mesh side profile needs later refinement.

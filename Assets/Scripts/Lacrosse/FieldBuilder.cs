@@ -5,13 +5,12 @@ namespace Crosse
     /// <summary>Builds the pitch, boards, creases and both goals out of primitives.</summary>
     public static class FieldBuilder
     {
-        // Real goal: 6 ft x 6 ft (1.83 m) mouth. Wedge-shaped: tall at the front, sloping down to a narrow base at the back.
+        // Real goal: 6 ft x 6 ft (1.83 m) mouth. Wedge-shaped: tall at the front, coming down to a point on the ground at the back.
         // Real crease: 9 ft (2.74 m) radius circle around the goal.
         public const float GoalHalfW = 1.2f;       // 2.4 m wide ...
         // (keep GoalHeight equal to 2 x GoalHalfW so the mouth stays a true square)      // front mouth half-width
         public const float GoalHeight = 2.4f;     // ... and 2.4 m tall: square
-        const float GoalDepth = 2.3f;        // ground base length, front to back
-        const float GoalBackHalfW = 0.45f;    // the back "pinches" in to this half-width
+        const float GoalDepth = 2.3f;        // from the goal line back to the point
 
         public static void Build(Transform root, LacrosseMatch match)
         {
@@ -156,64 +155,29 @@ namespace Crosse
             go.transform.localRotation = Quaternion.LookRotation(d.normalized);
         }
 
-        /// <summary>A cube stretched between two local points (used for goal pipes).</summary>
-        static void Pipe(Transform parent, Vector3 a, Vector3 b, float thick, Color c, bool collider)
+        /// <summary>What the ball hits: a post or the crossbar. GoalNet draws the pipe.</summary>
+        static void Pipe(Transform parent, Vector3 a, Vector3 b, float thick)
         {
             Vector3 d = b - a;
-            var go = Mats.Prim(PrimitiveType.Cube, parent, "Pipe", (a + b) * 0.5f,
-                new Vector3(thick, thick, d.magnitude), c, collider);
+            var go = new GameObject("Pipe"); // Ball.cs knows it by this name
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = (a + b) * 0.5f;
             go.transform.localRotation = Quaternion.FromToRotation(Vector3.forward, d.normalized);
+            go.transform.localScale = new Vector3(thick, thick, d.magnitude);
+            go.AddComponent<BoxCollider>();
         }
 
-        /// <summary>
-        /// A flat net panel as a double-sided mesh (visible and solid from both sides). UVs are generated in metres
-        /// from the panel's own plane so the net grid has the same hole size on every panel.
-        /// </summary>
-        static void NetPanel(Transform parent, string name, Vector3[] verts, int[] tris)
+        /// <summary>What the ball hits: one flat side of the net, solid from both sides. GoalNet draws the net itself.</summary>
+        static void NetPanel(Transform parent, string name, Vector3 a, Vector3 b, Vector3 c)
         {
-            const float cell = 0.1f; // net hole size in metres
-            int n = verts.Length;
-
-            Vector3 uAxis = (verts[1] - verts[0]).normalized;
-            Vector3 normal = Vector3.Cross(verts[1] - verts[0], verts[2] - verts[0]).normalized;
-            Vector3 vAxis = Vector3.Cross(normal, uAxis);
-
-            var v = new Vector3[n * 2];
-            var uv = new Vector2[n * 2];
-            for (int i = 0; i < n; i++)
-            {
-                Vector3 rel = verts[i] - verts[0];
-                Vector2 q = new Vector2(Vector3.Dot(rel, uAxis), Vector3.Dot(rel, vAxis)) / cell;
-                v[i] = verts[i];
-                v[i + n] = verts[i];
-                uv[i] = q;
-                uv[i + n] = q;
-            }
-
-            var t = new int[tris.Length * 2];
-            for (int i = 0; i < tris.Length; i += 3)
-            {
-                t[i] = tris[i]; t[i + 1] = tris[i + 1]; t[i + 2] = tris[i + 2];
-                // reversed copy on the duplicated vertices
-                t[tris.Length + i] = tris[i] + n;
-                t[tris.Length + i + 1] = tris[i + 2] + n;
-                t[tris.Length + i + 2] = tris[i + 1] + n;
-            }
-
             var mesh = new Mesh();
             mesh.name = name;
-            mesh.vertices = v;
-            mesh.uv = uv;
-            mesh.triangles = t;
-            mesh.RecalculateNormals();
+            mesh.vertices = new[] { a, b, c, a, b, c };
+            mesh.triangles = new[] { 0, 1, 2, 3, 5, 4 };
             mesh.RecalculateBounds();
 
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Mats.NetMat();
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 
@@ -224,47 +188,24 @@ namespace Crosse
             g.localPosition = new Vector3(0f, 0f, side * LacrosseMatch.GoalZ);
 
             float w = GoalHalfW;
-            float bw = GoalBackHalfW;
             float h = GoalHeight;
-            float d = GoalDepth * side; // signed distance from the goal line to the back of the base
             float t = 0.09f;
-            float tb = t * 0.8f;
-            float by = 0.04f;           // base pipes sit just above the grass
-            Color pc = Mats.GoalPipe;
+            float by = 0.04f;           // the pipes start just above the grass
 
-            // corner points (local to the goal)
-            Vector3 frontBL = new Vector3(-w, by, 0f);
-            Vector3 frontBR = new Vector3(w, by, 0f);
-            Vector3 frontTL = new Vector3(-w, h, 0f);
-            Vector3 frontTR = new Vector3(w, h, 0f);
-            Vector3 backL = new Vector3(-bw, by, d);   // the back is pinched in
-            Vector3 backR = new Vector3(bw, by, d);
+            Vector3 topL = new Vector3(-w, h, 0f);
+            Vector3 topR = new Vector3(w, h, 0f);
+            Vector3 point = new Vector3(0f, 0f, GoalDepth * side); // everything comes together here
 
-            // --- frame -------------------------------------------------------------------------------------
-            // front mouth: two posts + crossbar (solid)
-            Pipe(g, frontBL, frontTL, t, pc, true);
-            Pipe(g, frontBR, frontTR, t, pc, true);
-            Pipe(g, frontTL, frontTR, t, pc, true);
-            // base: across the front, then tapering back to the narrow rear bar
-            Pipe(g, frontBL, frontBR, tb, pc, false);
-            Pipe(g, frontBL, backL, tb, pc, false);
-            Pipe(g, frontBR, backR, tb, pc, false);
-            Pipe(g, backL, backR, tb, pc, false);
-            // sloping top rails: crossbar corners down to the rear corners
-            Pipe(g, frontTL, backL, tb, pc, false);
-            Pipe(g, frontTR, backR, tb, pc, false);
+            // solid: two posts, the crossbar, and three triangles of net
+            Pipe(g, new Vector3(-w, by, 0f), topL, t);
+            Pipe(g, new Vector3(w, by, 0f), topR, t);
+            Pipe(g, topL, topR, t);
+            NetPanel(g, "NetLeft", new Vector3(-w, 0f, 0f), topL, point);
+            NetPanel(g, "NetRight", new Vector3(w, 0f, 0f), topR, point);
+            NetPanel(g, "NetBack", topL, topR, point);
 
-            // --- net: two triangular sides + a sloping, tapering back -------------------------------------------
-            NetPanel(g, "NetLeft",
-                new[] { new Vector3(-w, 0f, 0f), frontTL, new Vector3(-bw, 0f, d) },
-                new[] { 0, 1, 2 });
-            NetPanel(g, "NetRight",
-                new[] { new Vector3(w, 0f, 0f), frontTR, new Vector3(bw, 0f, d) },
-                new[] { 0, 1, 2 });
-            // trapezoid: full width along the crossbar, narrowing to the rear bar
-            NetPanel(g, "NetBack",
-                new[] { frontTL, frontTR, new Vector3(bw, 0f, d), new Vector3(-bw, 0f, d) },
-                new[] { 0, 1, 2, 0, 2, 3 });
+            // what you see
+            GoalNet.Attach(g.gameObject, match, side, w, h, GoalDepth);
 
             // --- scoring ---------------------------------------------------------------------------------------
             var goal = g.gameObject.AddComponent<Goal>();
@@ -272,7 +213,7 @@ namespace Crosse
             goal.defendingTeam = defendingTeam;
             goal.side = side;
             goal.halfW = w;
-            goal.backHalfW = bw;
+            goal.backHalfW = 0f; // a point
             goal.height = h;
             goal.depth = GoalDepth;
         }

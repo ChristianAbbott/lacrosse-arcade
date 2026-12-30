@@ -344,6 +344,9 @@ namespace Crosse
             return secs;
         }
 
+        /// <summary>How fast the clip is running now (1 = real time), for things that move by themselves in it.</summary>
+        internal float ClipRate { get { return speed * pace; } }
+
         /// <summary>Once a frame while showing. False = it is over, or was skipped.</summary>
         public bool Tick()
         {

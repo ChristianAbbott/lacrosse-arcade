@@ -61,6 +61,7 @@ Includes new ideas and implemented prototypes that still need work.
 - [ ] **Modular player customization:** swappable player body/uniform/equipment pieces, preserving compatible rigging and gameplay attachment points.
 - [~] **Custom team jerseys and colors:** configurable home/away uniforms and readable team palettes. (typed names, numbers, any colors, skin tones and 3 saved players built 2026-12-30, needs a Unity test; separate home and away uniforms are not built)
 - [~] ~~**Night game:** a night version of the field with stadium lights.~~ (built 2026-12-30, needs a Unity test)
+- [~] ~~**True-to-life goal:** the cage from the photos, coming to a point, with a net that moves on a goal.~~ (built 2026-12-30, needs a Unity test)
 - [ ] **Stadium customization:** alternate venues, field treatments, stands, signage and crowd presentation.
 - [ ] **Different stick and helmet designs:** interchangeable original equipment styles with consistent grip, pocket and ball-release alignment.
 - [ ] **Shot trails and impact effects** (trails behind passes and shots, and the check star, are in; saves and big hits are left): readable, stylized feedback for powerful shots, saves, checks and impacts without obscuring the ball.
@@ -72,7 +73,7 @@ Includes new ideas and implemented prototypes that still need work.
 - [ ] More camera angles (sideline, top-down), and framing the offense better in the behind-player view.
 
 ### Art briefs for ChatGPT (graphics)
-- [ ] Goalie model and pads, stick and ball, net and goal frame, stadium, and the two team uniforms. Ask for a short written brief per item when ready; approved designs are recorded in `ART_DIRECTION.md`.
+- [ ] Goalie model and pads, stick and ball, stadium, and the two team uniforms. Ask for a short written brief per item when ready; approved designs are recorded in `ART_DIRECTION.md`.
 
 ### Modes and tools
 - [ ] **Bot-vs-bot simulation mode** (top tool): both teams are bots; plays full games without a human, can run faster than real time, and logs stats to the Console and a file: goals per game, shots, shot quality (distance, open or covered), saves, turnovers, how often each play (V-cut, backdoor, clear-out) ran and led to a shot, possession lengths, shot-clock violations. Optional debug overlay for spots, lanes and defense roles. Used to tune the offense and defense between play sessions.

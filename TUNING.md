@@ -254,3 +254,12 @@ These are in `Assets/Art/Runtime/StadiumNight.cs`.
 | Tower height, and how far outside the sideline | `StadiumNight.cs` | `Tall =`, `Outside =` | 13 m, 8.2 m |
 | How dark the shadows are: the sharp one, the three soft ones | `StadiumNight.cs` | `RealShadow =`, `SoftShadow =` | 0.42, 0.95 |
 | How long the soft shadows get | `StadiumNight.cs` | `LongestShadow =` | 4.2 m |
+
+## Goal net
+| What | File | Search for | Now |
+|---|---|---|---|
+| How far a shot pushes the net back: the most, from outside, and for each m/s | `GoalNet.cs` | `DeepMost =`, `DeepOutside =`, `DeepPerSpeed =` | 0.5, 0.22 m; 0.02 m |
+| How fast the net swings back, and how soon it is still (higher is sooner) | `GoalNet.cs` | `Sway =`, `Settle =` | 95, 2.6 |
+| Size of the holes, and how thick the cords are | `GoalNet.cs` | `Hole =`, `Cord =` | 0.062 m, 0.17 of a hole |
+| How much the net sags (1 is a straight line to the point) | `GoalNet.cs` | `Curve =`, `Belly =` | 1.4, 0.07 m |
+| How fast a goal comes back out of the net, and how much sideways speed it keeps | `Ball.cs` | `NetDrop =`, `NetDrag =` | 1.4 m/s, 0.3 |

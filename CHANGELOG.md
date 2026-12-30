@@ -2,6 +2,14 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-30 · A true-to-life goal, and a net that moves
+- **The goal** is built from Christian's three photos: round orange pipes with mitred corners, a flat dark base that runs back to one point, and a white net laced to the pipes that sags down to that point, with a cord down each back edge. The slanted orange rails, the bar across the front and the narrow back are gone. The mouth (2.4 m square), the depth (2.3 m) and the posts the ball hits are the same as before.
+- **The net moves:** a goal pushes it back by up to half a metre, it ripples and then swings to rest over about 3 seconds. Harder shots go deeper, and it gives less close to the pipes. A ball that hits it from outside dents it too. It also moves in replays, in slow motion, and on a guest's screen online.
+- **A goal stays in:** the ball sinks into the net and drops instead of bouncing back out. From outside it bounces off the net as before. Behind the goal the net is a little narrower, because it now ends in a point.
+- New `GoalNet.cs` (frame, net and movement) and `GoalNet.shader`. `FieldBuilder` keeps only what the ball hits, `Ball.IntoNet` is the catch, `Replay.ClipRate` is new. `NetGame.Version` stays as it is.
+- For ChatGPT to know about: `GoalNet.shader` is a new file in `Assets/Art/Resources/Art`, by Claude at Christian's request. It uses `StadiumNight.hlsl` for the night game. No other art file changed.
+- Tested outside Unity only: the code compiles against Unity's own library, the net ran at 12 to 144 frames a second with shots into it and past it, and the real shaders drew it in a browser by day and night. The catch in the real physics, replays, online and the frame rate have not been tried in Unity.
+
 ## 2026-12-30 · Night game under the lights
 - **FIELD: DAY GAME / NIGHT GAME** in PLAY NOW, and in SETTINGS in the main menu and the pause menu, where it changes at once. It is saved, and counts for every mode. Day is still the default and looks exactly as before.
 - At night: four light towers at the corners, a moon, stars and moonlit clouds, light that fades into the trees, and a lit snack bar with bulbs along the roof. Each player throws four shadows, one per tower, which turn as he moves round the field.

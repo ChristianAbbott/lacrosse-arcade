@@ -166,11 +166,41 @@ namespace Crosse
             if (shownAt && holder == null) { drawnAt = showSpot; feel.Draw(this, drawnAt, true); return; }
             if (caughtNow) { caughtNow = false; FlowIn(); }
             float left = Mathf.Clamp01(1f - (Time.time - flowAt) / flowFor);
-            drawnAt = transform.position + flowOff * (left * left);
+            drawnAt = transform.position + flowOff * (left * left) + NetOffset();
             float inMesh = Time.time - meshFrom;
             if (holder != null && holder.isGoalie && inMesh < MeshSecs)
                 drawnAt = transform.position + holder.HeadTurn * ((meshAt + (meshGoing + MeshStiff * meshAt) * inMesh) * Mathf.Exp(-MeshStiff * inMesh));
             feel.Draw(this, drawnAt, false);
+        }
+
+        // ---------------------------------------------------------------- in the goal net
+
+        const float NetDrop = 1.4f, NetDrag = 0.3f; // m/s it comes back out of the net at most, and how much of its sideways speed it keeps
+        Vector3 netWay;         // the way it went into the net,
+        float netDeep, netAt;   // how far the net gives there, and since when
+
+        // A goal stays in the net: it sinks in, comes back a little and drops. From outside it bounces off as it always did.
+        void IntoNet(Collision c, ContactPoint hit)
+        {
+            if (!(c.collider is MeshCollider)) return; // the pipes
+            var net = c.collider.GetComponentInParent<GoalNet>();
+            float into = Mathf.Abs(Vector3.Dot(c.relativeVelocity, hit.normal));
+            if (net == null || into < 2f) return;
+            bool inside = net.Holds(transform.position);
+            netWay = -hit.normal;
+            netDeep = net.Give(transform.position, into, inside);
+            netAt = Time.fixedTime + Time.fixedDeltaTime; // it is drawn one physics step behind
+            if (!inside) return;
+            Vector3 v = rb.linearVelocity, back = Vector3.Project(v, hit.normal);
+            rb.linearVelocity = (v - back) * NetDrag + Vector3.ClampMagnitude(back, NetDrop);
+        }
+
+        Vector3 NetOffset()
+        {
+            float t = (Time.time - netAt) * GoalNet.GiveRate;
+            if (netDeep <= 0f || t <= 0f) return Vector3.zero;
+            if (holder != null || t > 9f) { netDeep = 0f; return Vector3.zero; }
+            return netWay * (netDeep * t * Mathf.Exp(1f - t)); // deepest at t = 1
         }
 
         bool caughtNow;
@@ -324,6 +354,7 @@ namespace Crosse
                 Sounds(c, hit);
                 knocked = true;
                 LimitPop();
+                IntoNet(c, hit);
                 if (path.Count > 0)
                 {
                     Vector4 last = path[path.Count - 1];
@@ -404,6 +435,7 @@ namespace Crosse
             if (holder != null || shownAt) { flowOff = drawnAt - position; flowAt = Time.time; flowFor = FlowSecs; } // the body's own pose can lag the pocket
             else flowAt = -9f;
             shownAt = caughtNow = false;
+            netDeep = 0f;
             rb.interpolation = RigidbodyInterpolation.None;
             rb.position = position;
             transform.position = position;
