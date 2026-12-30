@@ -15,7 +15,6 @@ namespace Crosse
         FieldStickV3.Sample defenseSample;
         bool defenseOn;                 // the stick is on a defender pose this frame
         Vector3 defenseLastPos;
-        float defenseLastYaw;
 
         /// <summary>The other team has the ball, or it is loose and was not just passed by one of ours.</summary>
         public bool Defending
@@ -87,10 +86,8 @@ namespace Crosse
             Quaternion yaw = LevelYaw();
             Vector3 moved = Pos - defenseLastPos;
             moved.y = 0f;
-            float turned = Mathf.DeltaAngle(defenseLastYaw, yaw.eulerAngles.y);
             defenseLastPos = Pos;
-            defenseLastYaw = yaw.eulerAngles.y;
-            if (moved.magnitude > Mathf.Max(0.75f, dt * 25f) || dt <= 0.00001f) { moved = Vector3.zero; turned = 0f; } // put somewhere, not moved
+            if (moved.magnitude > Mathf.Max(0.75f, dt * 25f) || dt <= 0.00001f) moved = Vector3.zero; // put somewhere, not moved
 
             Athlete h = match.ball.holder;
             bool carrier = h != null && h.team != team;
@@ -105,7 +102,6 @@ namespace Crosse
                 raise = sticksUp,
                 checkAge = Time.time - checkStartAt,
                 checkLanded = checkHit,
-                turnRate = dt > 0.00001f ? turned / dt : 0f,
                 carrierAt = carrier ? Vector3.Distance(h.Pos, Pos) : -1f,
                 carrierSide = Vector3.Dot(stickAt, yaw * Vector3.right),
                 hand = handT

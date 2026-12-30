@@ -35,6 +35,12 @@ Newest first. Add a line for every change that affects play, code structure or a
 - CAMERA FOLLOWS THE PLAY turns sooner and faster (up to 140 degrees a second, was 80), keeps the ball closer to the middle, and comes back 1.2 s after you use the right stick (was 2 s).
 - With it on, a held left stick keeps you running the same way while the view turns. Unity playtest pending.
 
+## 2026-12-30 · No more little spins when a defender changes direction
+- A drop step (hips swinging 50 to 70 degrees out and back) played on every change of side, and whenever he turned quickly with his man. It now plays only when he gives ground.
+- Leaving the stance, a player could swing round to the way he was heading before it and run that way for a moment. His heading now stays with him while he shuffles. This reaches bots most, since they drop in and out of the stance.
+- In the stance the body now always turns the short way.
+- Compiles against Unity's own library; not yet played.
+
 ## 2026-12-27 · A defender no longer twitches up on the carrier
 - Bumping into the ball carrier stopped and started him many times a second, and each time he flipped between the run and the shuffle, his feet jumping up to 38 cm in one frame.
 - Within 2.2 m of the carrier it now takes real speed (5.5 m/s ahead, was 3.6) to break into a run, whichever he is doing he keeps at it for at least .35 s, and his feet come across over .16 s instead of jumping. All in `FieldPlayerLocomotion` (for ChatGPT to know about).

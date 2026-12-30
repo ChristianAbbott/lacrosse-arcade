@@ -29,7 +29,6 @@ namespace Crosse
             public bool stance, raise; // defensive stance, stick up
             public float checkAge;     // seconds since the last check began
             public bool checkLanded;
-            public float turnRate;     // how fast the body is turning, degrees a second, positive to his right
             public float carrierAt;    // metres to the carrier, negative with no carrier
             public float carrierSide;  // which side of him the carrier's stick is on
             public float hand;
@@ -38,7 +37,7 @@ namespace Crosse
         readonly DefenderV1 clips;
         DefenderMotion.Mix mix;
         float stanceIn, shown, upIn, checkBlend;
-        float stepSide, sideFor, sideWas, turned, turnRestUntil, closeRest, clock;
+        float stepSide, turnRestUntil, closeRest, clock;
         bool checking, retreating, turning;
 
         public DefensePoser(DefenderV1 source) { clips = source; }
@@ -51,7 +50,7 @@ namespace Crosse
         public void Reset()
         {
             mix = default;
-            stanceIn = shown = upIn = checkBlend = stepSide = sideFor = sideWas = turned = turnRestUntil = closeRest = 0f;
+            stanceIn = shown = upIn = checkBlend = stepSide = turnRestUntil = closeRest = 0f;
             checking = retreating = turning = On = false;
         }
 
@@ -138,22 +137,15 @@ namespace Crosse
             mix.feet = Mathf.MoveTowards(mix.feet, own, dt / 0.13f); // he stops harder than legs can be seen to change
         }
 
-        // hips open into a drop step when he has to change direction, give ground or turn to stay with his man
+        // hips open into a drop step when he has to give ground. Not for a change of side or a turn with his man: the hips
+        // swing 50 to 70 degrees out and back, which read as a little spin
         void TickTurn(in Now n, bool stance, float speed)
         {
             float dt = n.dt, x = n.velocity.x, z = n.velocity.z;
-            float way = Mathf.Abs(x) > 1.2f ? Mathf.Sign(x) : 0f;
             float open = 0f;
-            if (way != 0f)
-            {
-                if (way == sideWas) sideFor += dt;
-                else { if (sideWas != 0f && sideFor > 0.15f) open = way; sideWas = way; sideFor = 0f; }
-            }
             bool back = z < (retreating ? -0.6f : -1.5f);
             if (back && !retreating) open = Mathf.Abs(x) > 0.4f ? Mathf.Sign(x) : n.carrierSide >= 0f ? 1f : -1f;
             retreating = back;
-            turned = Mathf.Lerp(turned + n.turnRate * dt, 0f, 1f - Mathf.Exp(-dt / 0.25f)); // about the last quarter second
-            if (Mathf.Abs(turned) > 35f) open = Mathf.Sign(turned);
 
             if (turning)
             {
@@ -177,7 +169,6 @@ namespace Crosse
             mix.turn = move;
             mix.turnFrame = 0f;
             turning = true;
-            turned = 0f;
         }
     }
 }

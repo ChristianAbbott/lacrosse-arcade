@@ -676,6 +676,14 @@ namespace Crosse
 
             velocity = Vector3.MoveTowards(velocity, target, accel * dt);
             cc.Move(velocity * dt);
+            // the stance moves him without turning his heading: keep it with him, or leaving the stance he would swing
+            // round to wherever he was heading before it, and run that way until the turn came round
+            if (stance && !burst)
+            {
+                Vector3 going = new Vector3(velocity.x, 0f, velocity.z);
+                Vector3 now = going.sqrMagnitude > 1.44f ? going : new Vector3(facing.x, 0f, facing.z);
+                if (now.sqrMagnitude > 0.001f) heading = now.normalized;
+            }
 
             Vector3 p = transform.position;
             float cx = Mathf.Clamp(p.x, -LacrosseMatch.HalfWid - 2f, LacrosseMatch.HalfWid + 2f);
@@ -711,7 +719,8 @@ namespace Crosse
             else if (free) yawRot = eased;
             else
             {
-                float way = bodyWind.Way(Mathf.DeltaAngle(had, t.eulerAngles.y), LongWay) * turn;
+                float shortWay = Mathf.DeltaAngle(had, t.eulerAngles.y);
+                float way = (stance ? shortWay : bodyWind.Way(shortWay, LongWay)) * turn; // set in his stance he never goes the long way round
                 yawRot = Quaternion.Euler(0f, had + Mathf.Clamp(way, -BodyTurn * dt, BodyTurn * dt), 0f);
             }
             bodyWind.Turned(Mathf.DeltaAngle(had, yawRot.eulerAngles.y), dt);
