@@ -25,6 +25,10 @@ namespace Crosse
         bool v3;
         Mesh[] trees;
         WoodlandCommunityProps community;
+        StadiumNight night;       // null in a day game
+        readonly List<MeshRenderer> treeRenderers = new();
+        Material skyMaterial, propMaterial;
+        bool nightFailed;
         Shader surface, sky;
         Material oldSky;
         Camera cam;
@@ -61,7 +65,12 @@ namespace Crosse
                     if(match!=null) TryBuild(match);
                 }
             }
-            if(visuals==null) return;
+            if(visuals==null)
+            {
+                if(night!=null){night=null;StadiumNight.Daylight();} // the match and its field are gone: the menus are lit as before
+                return;
+            }
+            TickNight();
             Camera view=Camera.main;
             community?.Tick(active,view);
             if(v3)
@@ -85,6 +94,18 @@ namespace Crosse
             }
             Shader.SetGlobalVectorArray("_WoodlandFeet",feet);
             Shader.SetGlobalInt("_WoodlandFootCount",count);
+        }
+        // Day or night can change at any time, also from the pause menu.
+        void TickNight()
+        {
+            bool want=StadiumNight.Wanted && v3 && !nightFailed;
+            if(want && night==null)
+            {
+                night=StadiumNight.Create(visuals.transform,active,LacrosseMatch.HalfWid,LacrosseMatch.HalfLen,propMaterial,skyMaterial,community.SnackBar,treeRenderers,ownedMeshes,ownedMaterials);
+                nightFailed=night==null; // no shader for it: stay in daylight
+            }
+            else if(!want && night!=null){night.Remove();night=null;}
+            night?.Tick(active);
         }
         void TickPressure()
         {
@@ -189,6 +210,7 @@ namespace Crosse
                 var random=new System.Random(813);
                 BuildTerrain(hw,hl,apron);
                 BuildTrees(hw,hl,random,foliage);
+                propMaterial=leaves;
                 community=new WoodlandCommunityProps(visuals.transform,hw,hl,leaves,ownedMeshes);
                 BuildGrass(hw,hl,random,grass);
                 // Commit visual changes only after resources and meshes have been constructed.
@@ -207,6 +229,7 @@ namespace Crosse
                     oldSky=RenderSettings.skybox;oldClear=cam.clearFlags;
                     var m=new Material(sky);ownedMaterials.Add(m);
                     if(v3){m.SetTexture("_CloudSky",skyTexture);m.SetFloat("_BakedSky",1);}
+                    skyMaterial=m;
                     RenderSettings.skybox=m;cam.clearFlags=CameraClearFlags.Skybox;
                 }
                 if(!v3) foreach(var a in match.athletes)
@@ -249,6 +272,7 @@ namespace Crosse
                 obj.transform.localPosition=new Vector3(x,Height(x,z,hw,hl),z);
                 obj.transform.localRotation=Quaternion.Euler(0,Range(r,0,360),0);
                 obj.transform.localScale=new Vector3(scale,scale*Range(r,.86f,1.17f),scale);
+                treeRenderers.Add(obj.GetComponent<MeshRenderer>());
             }
             for(int side=-1;side<=1;side+=2)
             {
@@ -324,6 +348,8 @@ namespace Crosse
         {
             foreach(var p in replaced)if(p.Key!=null)p.Key.sharedMaterial=p.Value;
             foreach(var p in hidden)if(p.Key!=null)p.Key.enabled=p.Value;
+            if(night!=null){night.Remove();night=null;}
+            treeRenderers.Clear();skyMaterial=propMaterial=null;nightFailed=false;
             replaced.Clear();hidden.Clear();cleats.Clear();community=null;grassTiles.Clear();
             previousRoots.Clear();pressure=null;pressureElapsed=0;players=null;
             Shader.SetGlobalFloat("_WoodlandPressureActive",0);

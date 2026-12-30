@@ -128,6 +128,11 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - PlayerPrefs `LacrosseWoodlandStyle=2` restores V2 on next match/scene construction; V3 is default when the sky resource and texture format are available. Existing `LacrosseWoodlandPreview=0` opt-out retained. Source sky generator and test/checklist: [WoodlandSource~](Assets/Art/WoodlandSource~/README.md).
 - Offline C# compiled against Unity reference assemblies with gameplay interface stubs; pressure harness passed all four pitch sizes. Actual URP shader compilation, visual/sole contact review, replay, and laptop profiling require Unity; the approved Blender previews are not gameplay.
 
+## Woodland night game (2026-12-30, awaiting Unity review)
+
+- Same Woodland V3 field at night, asked for by Christian. Four 13 m towers with 15 lamps each at the corners, cool white light on the pitch, dark woods, moon and stars, warm light only at the snack bar.
+- The pitch and players stay about as bright as by day, so the ball and team colours read the same. The dark is kept off the field.
+
 ## Field stick V6 — channeled pocket (approved 2026-12-23)
 
 - Same approved V4 head, shaft, grip, scale and existing pocket anchor, with a tighter diamond mesh, about 10% less maximum rearward mesh depth, and three red horseshoe-shaped woven shooting strings over black mesh. The owner approved this version for live field testing and noted that the rear mesh side profile needs later refinement.

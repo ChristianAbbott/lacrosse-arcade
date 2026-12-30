@@ -25,6 +25,7 @@ Shader "Crosse/WoodlandSurface"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "StadiumNight.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Tint;
                 float _Turf;
@@ -144,6 +145,12 @@ Shader "Crosse/WoodlandSurface"
                         float haze=smoothstep(25,108,distance(i.ws,_WorldSpaceCameraPos))*.22;
                         lit=lerp(lit,half3(.32,.46,.42),haze);
                     }
+                }
+                if (_StadiumNight.x > .5)
+                {
+                    // Both faces of a leaf or a blade take the towers' light.
+                    float3 facing=_Grass>.5?float3(0,1,0):(float3)n;
+                    lit=StadiumSurface(color,i.ws,facing,l.shadowAttenuation,_Foliage>.5?.30:0);
                 }
                 return half4(MixFog(lit,i.fog),1);
             }

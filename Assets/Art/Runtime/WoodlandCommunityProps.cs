@@ -28,6 +28,7 @@ namespace Crosse
         readonly List<Site> sites = new();
         readonly Digit[] digits = new Digit[4];
         readonly Mesh[,] cards = new Mesh[2,10];
+        internal Transform SnackBar { get; } // StadiumNight lights it
 
         sealed class Site
         {
@@ -59,6 +60,7 @@ namespace Crosse
             table.bounds.Expand(.5f); // Include the moving flip cards.
             var hut=MakeSite(parent,"Woodland snack bar",new Vector3(hw*.62f,.04f,hl+6.8f),180,HutScale);
             BuildSnackBar(hut.root.transform);
+            SnackBar=hut.root.transform;
             hut.bounds=WorldBounds(hut.root);
         }
 
@@ -281,7 +283,7 @@ namespace Crosse
         }
 
         // Compact static, vertex-coloured geometry. Each site has one static draw mesh.
-        sealed class Builder
+        internal sealed class Builder
         {
             public readonly List<Vector3> vertices=new();
             public readonly List<Color32> colors=new();

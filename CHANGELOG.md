@@ -2,6 +2,14 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-30 · Night game under the lights
+- **FIELD: DAY GAME / NIGHT GAME** in PLAY NOW, and in SETTINGS in the main menu and the pause menu, where it changes at once. It is saved, and counts for every mode. Day is still the default and looks exactly as before.
+- At night: four light towers at the corners, a moon, stars and moonlit clouds, light that fades into the trees, and a lit snack bar with bulbs along the roof. Each player throws four shadows, one per tower, which turn as he moves round the field.
+- Looks only. Nothing about play changes. Online, everyone sees the field they picked themselves, so `NetGame.Version` stays as it is.
+- Trees within 6.5 m of a tower are hidden at night so they do not cover the lamps.
+- For ChatGPT to know about, all by Claude at Christian's request: new `StadiumNight.cs`, `StadiumNight.hlsl` and `StadiumGlow.shader`; `WoodlandFieldPreview` owns the night; `WoodlandSurface`, `WoodlandSky`, `LaxToon` and `GearToon` have a night branch that is off while `_StadiumNight.x` is 0.
+- Tested outside Unity only: the field code ran and switched day, night and back, and the real shaders drew it in a browser, where the day picture came out the same to the pixel. Not yet opened in Unity or played, and the frame rate at night is not measured.
+
 ## 2026-12-30 · Team & Player: color everything, names on jerseys, skin tones, three saved players
 - **Profiles:** three saved players. Every change saves at once in the one in use. Copy one over another, or start one over. A look saved before this is profile 1.
 - **Preview:** the stick stands a little farther out, so it no longer runs into the player.

@@ -50,7 +50,7 @@ namespace Crosse
                 switch (page)
                 {
                     case Page.Play:
-                        return new[] { "3 v 3", "4 v 4", "5 v 5", "6 v 6", MenuUi.PlayAsRow, "WATCH BOTS: " + (watchBots ? "ON" : "OFF"), "BACK" };
+                        return new[] { "3 v 3", "4 v 4", "5 v 5", "6 v 6", MenuUi.PlayAsRow, "WATCH BOTS: " + (watchBots ? "ON" : "OFF"), MenuUi.FieldRow, "BACK" };
                     case Page.Season:
                         string fresh = confirmNew ? "PRESS AGAIN TO ERASE AND START OVER" : "NEW SEASON";
                         if (!global::Crosse.Season.Started || global::Crosse.Season.Over) return new[] { fresh, "BACK" };
@@ -113,6 +113,7 @@ namespace Crosse
         {
             if (page == Page.Settings) MenuUi.ChangeSetting(i, d);
             else if (page == Page.Play && i == 5) watchBots = !watchBots;
+            else if (page == Page.Play && i == 6) GameSettings.NightGame = !GameSettings.NightGame;
             else if (IsPlayAs(i)) GameSettings.Solo = !GameSettings.Solo;
         }
 
@@ -197,7 +198,7 @@ namespace Crosse
                                    "Learn the controls one at a time.", "See every button.", "Difficulty, half length, camera and sound.", "" }[Mathf.Clamp(sel, 0, 8)];
                 if (IsPlayAs(sel)) return MenuUi.PlayAsNote;
                 if (page == Page.Play)
-                    return sel == 5 ? "Bots play each other for 10 games and log stats. + / - changes speed." : "";
+                    return sel == 5 ? "Bots play each other for 10 games and log stats. + / - changes speed." : sel == 6 ? "Night game: the same field under the lights. You can also change it in the pause menu." : "";
                 if (page == Page.Practice)
                     return sel == 0 ? "You and a goalie. No clock." : sel == 1 ? "Run the gates, then score from three rings. Beat your best time." : "";
                 return "";

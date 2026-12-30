@@ -38,6 +38,7 @@ Shader "Crosse/GearToon"
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #include "StadiumNight.hlsl"
             struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; };
             struct Varyings { float4 positionCS:SV_POSITION; float3 ws:TEXCOORD0; float3 normal:TEXCOORD1; half4 color:COLOR; float fog:TEXCOORD2; };
             Varyings vert(Attributes i)
@@ -62,6 +63,7 @@ Shader "Crosse/GearToon"
                 tone = lerp(tone, 1.08, edge(.42, light));
                 float shine = edge(1 - _GlintSize, dot(n, normalize(l.direction + v)));
                 half3 lit = lerp(color * tone, half3(1,1,1), shine * _Glint * l.shadowAttenuation);
+                if (_StadiumNight.x > .5) lit = StadiumFigure(lit, i.ws, n);
                 return half4(MixFog(lit, i.fog), 1);
             }
             ENDHLSL

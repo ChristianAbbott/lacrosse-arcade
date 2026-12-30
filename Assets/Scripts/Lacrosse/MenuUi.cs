@@ -144,6 +144,8 @@ namespace Crosse
         public static string PlayAsRow { get { return "PLAY AS:  < " + (GameSettings.Solo ? "ONE PLAYER (SOLO)" : "THE TEAM") + " >"; } }
         public const string PlayAsNote = "Team: switch players as you like. Solo: you are one player all game, with a close camera.";
 
+        public static string FieldRow { get { return "FIELD:  < " + (GameSettings.NightGame ? "NIGHT GAME" : "DAY GAME") + " >"; } }
+
         public static string[] SettingsRows()
         {
             return new[] {
@@ -158,6 +160,7 @@ namespace Crosse
                 LacrosseMatch.SoloNow ? "AFTER YOU PASS:  STAY OFF BALL (SOLO)" : "AFTER YOU PASS:  < " + (GameSettings.StayOffBall ? "STAY OFF BALL" : "FOLLOW THE BALL") + " >",
                 "PENALTIES:  < " + OnOff(GameSettings.Penalties) + " >",
                 "SLOW-MO REPLAYS:  < " + OnOff(GameSettings.Replays) + " >",
+                FieldRow,
                 "BACK" };
         }
 
@@ -180,6 +183,7 @@ namespace Crosse
             else if (i == 8) GameSettings.StayOffBall = !GameSettings.StayOffBall;
             else if (i == 9) GameSettings.Penalties = !GameSettings.Penalties;
             else if (i == 10) GameSettings.Replays = !GameSettings.Replays;
+            else if (i == 11) GameSettings.NightGame = !GameSettings.NightGame;
         }
 
         static readonly string[] PadControls = {

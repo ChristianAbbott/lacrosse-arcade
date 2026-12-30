@@ -47,13 +47,15 @@ Shader "Crosse/LaxToon"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
-            struct Varyings { float4 positionCS:SV_POSITION; float3 normal:TEXCOORD0; nointerpolation float2 info:TEXCOORD1; float fog:TEXCOORD2; float3 lettering:TEXCOORD3; };
+            #include "StadiumNight.hlsl"
+            struct Varyings { float4 positionCS:SV_POSITION; float3 normal:TEXCOORD0; nointerpolation float2 info:TEXCOORD1; float fog:TEXCOORD2; float3 lettering:TEXCOORD3; float3 ws:TEXCOORD4; };
             Varyings vert(Attributes i)
             {
                 Varyings o;
                 o.positionCS = TransformObjectToHClip(i.positionOS.xyz);
                 o.normal = TransformObjectToWorldNormal(i.normalOS);
                 o.lettering = i.lettering;
+                o.ws = TransformObjectToWorld(i.positionOS.xyz);
                 o.info = i.info.xw;
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
@@ -72,6 +74,7 @@ Shader "Crosse/LaxToon"
                 half shade = tone == 0 ? .8 : 1;
                 c = lerp(c, _PrintOutline.rgb * shade, on * smoothstep(.3 - w, .3 + w, d));
                 c = lerp(c, _PrintInk.rgb * shade, on * smoothstep(.5 - w, .5 + w, d));
+                if (_StadiumNight.x > .5) c = StadiumFigure(c, i.ws, normalize(i.normal));
                 return half4(MixFog(c, i.fog), 1);
             }
             ENDHLSL

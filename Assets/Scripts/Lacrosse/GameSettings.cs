@@ -33,6 +33,9 @@ namespace Crosse
         /// <summary>Slow-motion replays of goals and penalties.</summary>
         public static bool Replays { get { return PlayerPrefs.GetInt("LacrosseReplays", 1) == 1; } set { Write("LacrosseReplays", value ? 1 : 0, 2); } }
 
+        /// <summary>The field under the lights (Art/Runtime/StadiumNight.cs). Looks only, so online everyone picks their own.</summary>
+        public static bool NightGame { get { return PlayerPrefs.GetInt("LacrosseNight", 0) == 1; } set { Write("LacrosseNight", value ? 1 : 0, 2); } }
+
         /// <summary>SOLO: you are one player all game, seen from close behind. TEAM (off): you can switch players.</summary>
         public static bool Solo { get { return PlayerPrefs.GetInt("LacrosseSolo", 0) == 1; } set { Write("LacrosseSolo", value ? 1 : 0, 2); } }
 

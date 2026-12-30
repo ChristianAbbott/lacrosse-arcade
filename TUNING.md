@@ -244,3 +244,13 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Penalty for low then high (0 = none, 1 = most) | `AthleteGoalie.cs` | `RiseCost =` | 0.95 |
 | Penalty for side to side (0 = none, 1 = most) | `AthleteGoalie.cs` | `ReverseCost =` | 0.75 |
 | How fast he shakes the penalty off once moving (higher is easier for him) | `AthleteGoalie.cs` | `DriveBuild =` | 1.6 |
+
+## Night game
+These are in `Assets/Art/Runtime/StadiumNight.cs`.
+
+| What | File | Search for | Now |
+|---|---|---|---|
+| How bright the field is at night | `StadiumNight.cs` | `Brightness =` | 0.88 (1 is about a day game) |
+| Tower height, and how far outside the sideline | `StadiumNight.cs` | `Tall =`, `Outside =` | 13 m, 8.2 m |
+| How dark the shadows are: the sharp one, the three soft ones | `StadiumNight.cs` | `RealShadow =`, `SoftShadow =` | 0.42, 0.95 |
+| How long the soft shadows get | `StadiumNight.cs` | `LongestShadow =` | 4.2 m |
