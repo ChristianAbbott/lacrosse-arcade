@@ -19,7 +19,7 @@ namespace Crosse
     public sealed class NetGame : MonoBehaviour
     {
         /// <summary>Raise this whenever what is sent changes: different builds can't play together.</summary>
-        const int Version = 5;
+        const int Version = 6;
         public const int Port = 7777;
         public const string NamePref = "LacrosseOnlineName", AddressPref = "LacrosseOnlineAddress";
         public const int NameLength = 12;
@@ -53,6 +53,7 @@ namespace Crosse
         NetworkManager net;
         UnityTransport wire;
         int[] looks;                // the host's team names, colours and gear
+        string[] texts;             // and the names they typed
         bool dropped;
         string dropReason = "";
         internal NetMatch match;    // the game that is on
@@ -119,6 +120,7 @@ namespace Crosse
             g.Hosting = true;
             g.size = Mathf.Clamp(PlayerPrefs.GetInt(LacrosseMatch.SizePref, 3), 3, 6);
             g.looks = TeamSetup.Lend();
+            g.texts = TeamSetup.LendTexts();
             g.wire.SetConnectionData("127.0.0.1", (ushort)port, "0.0.0.0");
             if (!g.net.StartHost())
             {
@@ -206,7 +208,7 @@ namespace Crosse
         void Close()
         {
             if (Now == this) Now = null;
-            TeamSetup.Borrow(null);
+            TeamSetup.Borrow(null, null);
             net.OnClientDisconnectCallback -= Gone;
             net.OnTransportFailure -= Failed;
             Application.runInBackground = false;
@@ -214,7 +216,7 @@ namespace Crosse
             Destroy(gameObject, 0.5f); // time for the goodbye to go out
         }
 
-        void OnDestroy() { if (Now == this) { Now = null; TeamSetup.Borrow(null); } }
+        void OnDestroy() { if (Now == this) { Now = null; TeamSetup.Borrow(null, null); } }
 
         /// <summary>The menu is opening after an online game, so it should open at PLAY ONLINE.</summary>
         internal static bool CameBack;
@@ -331,7 +333,8 @@ namespace Crosse
                 w.WriteValueSafe((byte)Round);
                 w.WriteValueSafe((byte)size);
                 w.WriteValueSafe((byte)looks.Length);
-                foreach (int v in looks) w.WriteValueSafe((byte)v);
+                foreach (int v in looks) w.WriteValueSafe(v);
+                foreach (string t in texts) w.WriteValueSafe(t);
                 w.WriteValueSafe((byte)people.Count);
                 foreach (var p in people)
                 {
@@ -354,8 +357,10 @@ namespace Crosse
             size = Mathf.Clamp(n, 3, 6);
             r.ReadValueSafe(out byte count);
             var l = new int[count];
-            for (int i = 0; i < count; i++) { r.ReadValueSafe(out byte v); l[i] = v; }
-            TeamSetup.Borrow(l);
+            for (int i = 0; i < count; i++) { r.ReadValueSafe(out int v); l[i] = v; }
+            var names = new string[2];
+            for (int i = 0; i < names.Length; i++) r.ReadValueSafe(out names[i]);
+            TeamSetup.Borrow(l, names);
             r.ReadValueSafe(out byte all);
             var fresh = new List<Person>();
             for (int i = 0; i < all; i++)
@@ -457,6 +462,7 @@ namespace Crosse
             if (!Hosting || Playing) return;
             Round = (Round + 1) & 15;
             looks = TeamSetup.Lend();
+            texts = TeamSetup.LendTexts();
             foreach (var p in people) p.loaded = false;
             Playing = true;
             SendRoom();

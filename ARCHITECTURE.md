@@ -26,7 +26,10 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `MainMenu` | IMGUI main menu: Play Now (3v3-6v6, Watch Bots), Season, Team & Player, Practice, Tutorial, Controls, Settings, Quit |
 | `GameMenu` | Pause menu and results screen during a match |
 | `MenuUi` | Input, drawing and text shared by both menus |
-| `GameSettings` (also `TeamSetup`) | Saved settings; team, player, build and gear colour choices |
+| `CustomizeMenu` | The Team & Player screens inside `MainMenu`: profiles, names and typing, gear groups, the colour mixer and its eyedropper |
+| `GameSettings` | Saved settings |
+| `TeamSetup` | Team, player, build and colour choices. Three profiles: profile 1 uses the plain PlayerPrefs keys, 2 and 3 add `.P2` / `.P3`. A colour is a `Paint`: a place in its list, or any RGB with bit 24 set. `Lend` / `Borrow` send the host's look to online guests |
+| `Roster` | Skin, number and last name for every place on both teams, made from the team name; yours come from `TeamSetup` |
 | `Season` | Saved five-game season and title game |
 | `PracticeDefense` | The defense end of free practice: the bot you guard, his reps (wait, live, over) and his moves |
 | `Drill` | Tutorial and skills course, run on top of practice mode |
@@ -62,6 +65,8 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `BallFeel` | Stretch, squash, pocket ride and wind trail of the visible ball. Called by `Ball.DrawSkin`; never moves the real ball |
 | `StickSwoosh`, `SprintWind` | A wind arc off the stick head on a throw; wind streaks past a sprinting player. Visual only |
 | `GearLook` | Cel shade materials and outline part for the stick and ball meshes. Falls back to the old material if a shader is missing |
+| `StickPaint` | Which piece each point of a stick mesh belongs to (by its baked colour, and by shape for the red cords), painting them, and the eyedropper's ray test |
+| `JerseyPrint` | Team name, last name and number as a distance texture drawn from strokes; `LaxToon` colours it. `ToonPlayerModel` lays the jersey out by its `Panel...` numbers |
 | `StickMarker` | Pulsing ring around a dropped stick |
 | `Online/NetGame` | The room of an online game: connection, who is in it, sides, start and end. Survives scene loads. See `ONLINE.md` |
 | `Online/NetMatch` (also `Seat`) | What goes over the network during a game: controls in, poses, state and events out. A guest shows it a moment late |

@@ -54,7 +54,34 @@ namespace Crosse
         readonly List<Color[]> rows = new List<Color[]>();
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
 
-        internal static ToonPlayerModel Load()
+        /// <summary>What one player wears.</summary>
+        internal struct Kit
+        {
+            internal Color team, skin;
+            internal bool yours;                    // your team: the colours from GEAR COLORS are painted on
+            internal string front, back, number;    // jersey lettering
+
+            internal static Kit For(int team, int index, bool goalie)
+            {
+                Color c = team == 0 ? TeamSetup.Home : TeamSetup.Away;
+                return new Kit {
+                    team = goalie ? Color.Lerp(c, Color.black, .28f) : c, yours = team == 0, skin = Roster.Skin(team, index, goalie),
+                    front = TeamSetup.Name(team), back = Roster.LastName(team, index, goalie), number = Roster.Number(team, index, goalie).ToString() };
+            }
+
+            internal string Id
+            {
+                get
+                {
+                    string id = ColorUtility.ToHtmlStringRGB(team) + ColorUtility.ToHtmlStringRGB(skin) + "," + front + "," + back + "," + number;
+                    if (yours) foreach (var group in TeamSetup.Groups) foreach (var g in group) id += "," + (TeamSetup.Of(g).Picked is Color c ? ColorUtility.ToHtmlStringRGB(c) : "");
+                    return id;
+                }
+            }
+        }
+
+        /// <summary>pickable = also keep the triangles, so the colour picker can tell what is under the pointer.</summary>
+        internal static ToonPlayerModel Load(bool pickable = false)
         {
             var player = Resources.Load<GameObject>(PlayerPath);
             var helmet = Resources.Load<GameObject>(HelmetPath);
@@ -63,7 +90,7 @@ namespace Crosse
             if (player == null || helmet == null || toon == null || !toon.isSupported || palette == null) return null;
             try
             {
-                var m = new ToonPlayerModel { Prefab = player, shader = toon };
+                var m = new ToonPlayerModel { Prefab = player, shader = toon, pickable = pickable };
                 m.ReadPalette(palette.text);
                 return m.Build(player, helmet) ? m : null;
             }
@@ -102,23 +129,46 @@ namespace Crosse
 
         static Color[] Tones(Color c) => new[] { c * .80f, c, c, Color.Lerp(c, Color.white, .15f) };
 
-        static float Light(Color c) => c.r * .3f + c.g * .59f + c.b * .11f;
+        static readonly Color Ink = new Color(.07f, .07f, .09f), Paper = new Color(.96f, .96f, .97f);
 
-        /// <summary>Which gear setting colours a palette row, and the row whose colour stands for that whole piece.</summary>
-        static bool GearFor(string row, out TeamSetup.Gear gear, out string main)
+        /// <summary>Which gear setting colours a palette row.</summary>
+        static bool GearFor(string row, out TeamSetup.Gear gear)
         {
             switch (row)
             {
-                case "HelmetShell": case "HelmetFacet": case "HelmetEdge": case "HelmetHardware":
-                    gear = TeamSetup.Gear.Helmet; main = "HelmetShell"; return true;
-                case "HelmetCage": case "HelmetCageDark": gear = TeamSetup.Gear.Cage; main = "HelmetCage"; return true;
-                case "B_Shorts": gear = TeamSetup.Gear.Shorts; main = "B_Shorts"; return true;
-                case "B_Sock": gear = TeamSetup.Gear.Socks; main = "B_Sock"; return true;
-                case "B_GloveDark": case "B_GloveMid": case "B_GloveLight": gear = TeamSetup.Gear.Gloves; main = "B_GloveMid"; return true;
-                case "B_Pad": case "B_PadLight": gear = TeamSetup.Gear.Pads; main = "B_Pad"; return true;
-                case "G_Plate": case "G_PlateLight": gear = TeamSetup.Gear.Pads; main = "G_Plate"; return true;
-                case "B_CleatUpper": case "B_CleatPanel": gear = TeamSetup.Gear.Cleats; main = "B_CleatUpper"; return true;
-                default: gear = default; main = null; return false;
+                case "HelmetShell": gear = TeamSetup.Gear.Helmet; return true;
+                case "HelmetFacet": gear = TeamSetup.Gear.HelmetPanel; return true;
+                case "HelmetEdge": case "HelmetHardware": gear = TeamSetup.Gear.HelmetTrim; return true;
+                case "HelmetCage": case "HelmetCageDark": gear = TeamSetup.Gear.Cage; return true;
+                case "B_ShirtTrim": gear = TeamSetup.Gear.JerseyShoulder; return true;
+                case "B_ShirtEdge": gear = TeamSetup.Gear.JerseyTrim; return true;
+                case "B_Shorts": gear = TeamSetup.Gear.Shorts; return true;
+                case "B_Sock": gear = TeamSetup.Gear.Socks; return true;
+                case "B_GloveMid": gear = TeamSetup.Gear.Gloves; return true;
+                case "B_GloveDark": gear = TeamSetup.Gear.GloveBack; return true;
+                case "B_GloveLight": gear = TeamSetup.Gear.GloveCuff; return true;
+                case "B_Pad": case "G_Plate": case "G_PlateLight": gear = TeamSetup.Gear.Pads; return true;
+                case "B_PadLight": case "G_Trim": gear = TeamSetup.Gear.PadTrim; return true;
+                case "B_CleatUpper": gear = TeamSetup.Gear.Cleats; return true;
+                case "B_CleatPanel": gear = TeamSetup.Gear.CleatStripe; return true;
+                case "B_CleatSole": case "B_CleatStud": gear = TeamSetup.Gear.CleatSole; return true;
+                default: gear = default; return false;
+            }
+        }
+
+        /// <summary>The row that is exactly the picked colour; the others of the same piece keep their distance from it.</summary>
+        static string MainRow(TeamSetup.Gear gear, string row)
+        {
+            switch (gear)
+            {
+                case TeamSetup.Gear.Helmet: return "HelmetShell";
+                case TeamSetup.Gear.Cage: return "HelmetCage";
+                case TeamSetup.Gear.Gloves: return "B_GloveMid";
+                case TeamSetup.Gear.Pads: return row.StartsWith("G_", StringComparison.Ordinal) ? "G_Plate" : "B_Pad";
+                case TeamSetup.Gear.Cleats: return "B_CleatUpper";
+                case TeamSetup.Gear.CleatSole: return "B_CleatSole";
+                case TeamSetup.Gear.HelmetTrim: return "HelmetHardware";
+                default: return row;
             }
         }
 
@@ -126,44 +176,127 @@ namespace Crosse
         Color[] Repaint(Color[] original, string main, Color chosen)
         {
             int m = rowNames.IndexOf(main);
-            float reference = Mathf.Max(.05f, Light((m >= 0 ? rows[m] : original)[2]));
+            float reference = Mathf.Max(.05f, TeamSetup.Light((m >= 0 ? rows[m] : original)[2]));
             var t = new Color[4];
             for (int i = 0; i < 4; i++)
             {
-                float k = Light(original[i]) / reference;
+                float k = TeamSetup.Light(original[i]) / reference;
                 t[i] = k <= 1f ? chosen * k : Color.Lerp(chosen, Color.white, Mathf.Clamp01((k - 1f) * .5f));
             }
             return t;
         }
 
-        /// <summary>custom = your team: the gear colours from TEAM &amp; PLAYER are painted on.</summary>
-        Material MaterialFor(Color team, bool custom)
+        /// <summary>The four tones of one palette row on this player.</summary>
+        Color[] RowOn(int y, in Kit kit)
         {
-            string id = ColorUtility.ToHtmlStringRGB(team);
-            if (custom) for (int i = 0; i < TeamSetup.GearNames.Length; i++) id += "," + TeamSetup.GearChoice((TeamSetup.Gear)i);
+            string row = rowNames[y];
+            if (kit.yours && GearFor(row, out var gear))
+            {
+                if (TeamSetup.Of(gear).Picked is Color own)
+                    return row == "B_ShirtTrim" || row == "B_ShirtEdge" ? Tones(own) : Repaint(rows[y], MainRow(gear, row), own);
+                var leader = TeamSetup.Leader(gear);
+                // the soles never went along with the uppers, and the goalie's white trim stays white
+                if (leader != gear && row != "G_Trim" && TeamSetup.Of(leader).Picked is Color led) return Repaint(rows[y], MainRow(leader, row), led);
+            }
+            switch (row)
+            {
+                case "B_Shirt": return Tones(kit.team);
+                case "B_ShirtTrim": return Tones(Color.Lerp(kit.team, Color.white, .78f));
+                case "B_ShirtEdge": return Tones(Color.Lerp(kit.team, Color.white, .35f));
+                case "B_Shorts": return Tones(Color.Lerp(kit.team, new Color(.10f, .09f, .13f), .72f));
+                case "B_Skin": case "B_SkinShade": case "B_SkinLine": return Skin(rows[y], kit.skin);
+                default: return rows[y];
+            }
+        }
+
+        /// <summary>The art's own skin steps, moved to another tone channel by channel, so shade stays warm.</summary>
+        Color[] Skin(Color[] original, Color tone)
+        {
+            int m = rowNames.IndexOf("B_Skin");
+            if (m < 0) return original;
+            Color from = rows[m][2];
+            return Array.ConvertAll(original, c => new Color(tone.r * c.r / from.r, tone.g * c.g / from.g, tone.b * c.b / from.b));
+        }
+
+        /// <summary>Lettering colours: the picked ones, or whichever of white and black shows up on the shirt.</summary>
+        static void Lettering(in Kit kit, out Color ink, out Color outline)
+        {
+            Color? number = kit.yours ? TeamSetup.GearColor(TeamSetup.Gear.JerseyNumber) : null, edge = kit.yours ? TeamSetup.GearColor(TeamSetup.Gear.JerseyOutline) : null;
+            ink = number ?? (TeamSetup.Light(kit.team) > .62f ? Ink : Paper);
+            outline = edge ?? (TeamSetup.Light(ink) > .45f ? Color.Lerp(kit.team, Ink, .72f) : Paper);
+        }
+
+        /// <summary>The colour a piece has on this player right now, for the swatches in the menu. The stick's are in StickFitPreview.</summary>
+        internal Color Shown(TeamSetup.Gear gear, in Kit kit)
+        {
+            Lettering(kit, out Color ink, out Color outline);
+            if (gear == TeamSetup.Gear.JerseyNumber) return ink;
+            if (gear == TeamSetup.Gear.JerseyOutline) return outline;
+            for (int y = 0; y < rows.Count; y++)
+                if (GearFor(rowNames[y], out var g) && g == gear && MainRow(g, rowNames[y]) == rowNames[y]) return RowOn(y, kit)[2];
+            return Color.gray;
+        }
+
+        Material MaterialFor(in Kit kit)
+        {
+            string id = kit.Id;
             if (materials.TryGetValue(id, out var m) && m != null) return m;
+            return materials[id] = MakeMaterial(kit);
+        }
+
+        /// <summary>A material of its own, for the menu: Repaint changes it in place while a colour is being mixed.</summary>
+        internal Material MakeMaterial(in Kit kit)
+        {
             var tex = new Texture2D(4, rows.Count, TextureFormat.RGBA32, false)
                 { name = "Player palette", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < rows.Count; y++)
-            {
-                Color[] t = rows[y];
-                switch (rowNames[y])
-                {
-                    case "B_Shirt": t = Tones(team); break;
-                    case "B_ShirtTrim": t = Tones(Color.Lerp(team, Color.white, .78f)); break;
-                    case "B_ShirtEdge": t = Tones(Color.Lerp(team, Color.white, .35f)); break;
-                    case "B_Shorts": t = Tones(Color.Lerp(team, new Color(.10f, .09f, .13f), .72f)); break;
-                }
-                if (custom && GearFor(rowNames[y], out var gear, out string main) && TeamSetup.GearColor(gear) is Color chosen)
-                    t = Repaint(rows[y], main, chosen);
-                for (int x = 0; x < 4; x++) { Color c = t[x]; c.a = 1f; tex.SetPixel(x, y, c); }
-            }
-            tex.Apply(false, true);
-            m = new Material(shader) { name = "Toon player" };
+            var m = new Material(shader) { name = "Toon player" };
             m.SetTexture("_Palette", tex);
             m.SetFloat("_Rows", rows.Count);
-            materials[id] = m;
+            Repaint(m, kit);
             return m;
+        }
+
+        internal void Repaint(Material m, in Kit kit)
+        {
+            var tex = (Texture2D)m.GetTexture("_Palette");
+            for (int y = 0; y < rows.Count; y++)
+            {
+                Color[] t = RowOn(y, kit);
+                for (int x = 0; x < 4; x++) { Color c = t[x]; c.a = 1f; tex.SetPixel(x, y, c); }
+            }
+            tex.Apply(false, false);
+            Lettering(kit, out Color ink, out Color outline);
+            bool print = !string.IsNullOrEmpty(kit.number);
+            m.SetFloat("_HasPrint", print ? 1f : 0f);
+            if (!print) return;
+            var old = m.GetTexture("_Print");
+            if (old == null || old.name != JerseyPrint.Name(kit.front, kit.back, kit.number))
+            {
+                m.SetTexture("_Print", JerseyPrint.Make(kit.front, kit.back, kit.number));
+                if (old is Texture2D && m.GetFloat("_OwnsPrint") > .5f) UnityEngine.Object.Destroy(old);
+                m.SetFloat("_OwnsPrint", 1f);
+            }
+            m.SetColor("_PrintInk", ink);
+            m.SetColor("_PrintOutline", outline);
+        }
+
+        // ------------------------------------------------------------------ what is under the pointer
+
+        bool pickable;
+        readonly List<Merge> solid = new List<Merge>(); // body and helmet, in the space of the prefab's root
+
+        /// <summary>What a ray hits on a player standing as the art was made: the colour of that piece and what it is called.
+        /// Origin and direction in the space of the dressed copy. at = how many lengths of the direction away.</summary>
+        internal bool Pick(Vector3 origin, Vector3 direction, in Kit kit, out Color color, out string what, out float at)
+        {
+            color = Color.white; what = ""; at = float.MaxValue;
+            int hit = -1;
+            foreach (var m in solid) m.Hit(origin, direction, ref at, ref hit);
+            if (hit < 0) return false;
+            string row = rowNames[hit];
+            color = RowOn(hit, kit)[2];
+            what = row == "B_Shirt" ? "JERSEY" : row.StartsWith("B_Skin", StringComparison.Ordinal) ? "SKIN" : GearFor(row, out var gear) ? TeamSetup.Of(gear).Label : "";
+            return true;
         }
 
         // ------------------------------------------------------------------ merging the Blender parts
@@ -208,6 +341,7 @@ namespace Crosse
             readonly List<Vector4> hull = new List<Vector4>(), info = new List<Vector4>();
             readonly List<BoneWeight> skin = new List<BoneWeight>();
             readonly List<int> tris = new List<int>();
+            readonly List<Vector3> print = new List<Vector3>(); // where on the jersey's lettering: across, up, and 1 = front, -1 = back, 0 = none
             readonly float weld;
 
             public Merge(float height) { weld = 1f / (height * 4e-5f); }
@@ -215,7 +349,7 @@ namespace Crosse
             Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * weld);
 
             public void Add(ToonPlayerModel owner, Mesh mesh, Material[] mats, Matrix4x4 toRoot, Vector2 outline,
-                BoneWeight[] weights, bool bodyTones, Vector3[] offset)
+                BoneWeight[] weights, bool bodyTones, Vector3[] offset, Func<Vector3, Vector3> lettering = null)
             {
                 Vector3[] v = mesh.vertices, n = mesh.normals;
                 if (v.Length == 0) return;
@@ -256,9 +390,26 @@ namespace Crosse
                             hull.Add(new Vector4(h.x, h.y, h.z, 1f));
                             info.Add(new Vector4(row, outline.x, outline.y, bodyTones ? 1f : 0f));
                             skin.Add(weights[i]);
+                            print.Add(lettering != null ? lettering(v[i]) : Vector3.zero);
                         }
                         tris.Add(j);
                     }
+                }
+            }
+
+            /// <summary>The nearest triangle a ray meets (Moller and Trumbore), and its palette row.</summary>
+            public void Hit(Vector3 from, Vector3 way, ref float nearest, ref int row)
+            {
+                for (int i = 0; i < tris.Count; i += 3)
+                {
+                    Vector3 a = pos[tris[i]], u = pos[tris[i + 1]] - a, v = pos[tris[i + 2]] - a, p = Vector3.Cross(way, v);
+                    float det = Vector3.Dot(u, p);
+                    if (det > -1e-20f && det < 1e-20f) continue;
+                    Vector3 s = from - a, q = Vector3.Cross(s, u);
+                    float x = Vector3.Dot(s, p) / det, y = Vector3.Dot(way, q) / det, t = Vector3.Dot(v, q) / det;
+                    if (x < 0f || y < 0f || x + y > 1f || t <= 0f || t >= nearest) continue;
+                    nearest = t;
+                    row = Mathf.RoundToInt(info[tris[i]].x);
                 }
             }
 
@@ -269,6 +420,7 @@ namespace Crosse
                 m.SetNormals(nor);
                 m.SetTangents(hull);
                 m.SetUVs(0, info);
+                m.SetUVs(1, print);
                 m.boneWeights = skin.ToArray();
                 m.bindposes = bind;
                 m.SetTriangles(tris, 0);
@@ -521,6 +673,15 @@ namespace Crosse
             // Preserve the original full body for the menu and optional asset fallback.
             Merge field = new Merge(height), left = new Merge(height), right = new Merge(height);
             bool hasL = false, hasR = false;
+            Vector3 waistRight = Vector3.Cross(waistUp, waistForward).normalized;
+            Vector3 OnJersey(Vector3 p)
+            {
+                p = (p - waistOrigin) * (1.794f / height); // Blender metres
+                bool front = Vector3.Dot(p, waistForward) > JerseyPrint.PanelDepth;
+                float across = Vector3.Dot(p, waistRight) / JerseyPrint.PanelWidth;
+                return new Vector3(.5f + (front ? -across : across), // read from in front, his right is on the left
+                    (Vector3.Dot(p, waistUp) - JerseyPrint.PanelLow) / (JerseyPrint.PanelHigh - JerseyPrint.PanelLow), front ? 1f : -1f);
+            }
             Merge bodyMerge = new Merge(height), bareMerge = new Merge(height), helmetMerge = new Merge(height);
             foreach (var r in parts)
             {
@@ -566,10 +727,11 @@ namespace Crosse
                         : spineBone >= 0 && r.name.StartsWith("Arm", StringComparison.Ordinal) ? SlimShoulder(mesh, bw, spineBone) : null;
                     var curved = spineBone < 0 ? bw : r.name.StartsWith("Arm", StringComparison.Ordinal) || r.name.StartsWith("Sleeve", StringComparison.Ordinal)
                         ? OnShoulders(bw, spineBone, boneNames.Count - 1) : AlongBack(mesh.vertices, bw, toRoot, spineBone, boneNames.Count - 1 - BackJoints, backFrom, backLine);
-                    fieldPart.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck);
-                    bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck);
-                    goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, r.name.StartsWith("Jersey", StringComparison.Ordinal) ? curved : bw, true, tuck);
-                    if (!sourceL && !sourceR) goalieHands.Add(this, mesh, r.sharedMaterials, toRoot, line, r.name.StartsWith("Jersey", StringComparison.Ordinal) ? curved : bw, true, tuck);
+                    Func<Vector3, Vector3> letters = r.name == "Jersey" ? OnJersey : (Func<Vector3, Vector3>)null;
+                    fieldPart.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck, letters);
+                    bodyMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, curved, true, tuck, letters);
+                    goalieMerge.Add(this, mesh, r.sharedMaterials, toRoot, line, r.name.StartsWith("Jersey", StringComparison.Ordinal) ? curved : bw, true, tuck, letters);
+                    if (!sourceL && !sourceR) goalieHands.Add(this, mesh, r.sharedMaterials, toRoot, line, r.name.StartsWith("Jersey", StringComparison.Ordinal) ? curved : bw, true, tuck, letters);
                 }
             }
 
@@ -596,6 +758,7 @@ namespace Crosse
             bool goalie = AddProtector(goalieMerge);
             AddProtector(goalieHands);
             var bind = bindposes.ToArray();
+            if (pickable) { solid.Add(bodyMerge); solid.Add(helmetMerge); }
             if (goalie) goalieBody = goalieMerge.ToMesh("Toon goalie body", bind);
             if (hasL && hasR) closedGrip = MakeGrip();
             if (closedGrip != null)
@@ -674,8 +837,7 @@ namespace Crosse
         /// <summary>Frees the meshes and materials; only for a copy nothing else is using.</summary>
         internal void Release()
         {
-            foreach (var m in materials.Values)
-                if (m != null) { UnityEngine.Object.Destroy(m.GetTexture("_Palette")); UnityEngine.Object.Destroy(m); }
+            foreach (var m in materials.Values) Free(m);
             materials.Clear();
             UnityEngine.Object.Destroy(fieldBody);
             UnityEngine.Object.Destroy(openSourceL);
@@ -688,10 +850,18 @@ namespace Crosse
             UnityEngine.Object.Destroy(helmetHead);
         }
 
+        internal static void Free(Material m)
+        {
+            if (m == null) return;
+            UnityEngine.Object.Destroy(m.GetTexture("_Palette"));
+            if (m.GetFloat("_OwnsPrint") > .5f) UnityEngine.Object.Destroy(m.GetTexture("_Print"));
+            UnityEngine.Object.Destroy(m);
+        }
+
         // ------------------------------------------------------------------ dressing one player
 
         /// <summary>Replaces the imported parts on one spawned copy of the prefab with the merged meshes.</summary>
-        internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, Color team, bool custom, bool goalie = false, bool fieldMatch = false, bool sourceRIsRight = true)
+        internal Look Dress(GameObject instance, Dictionary<string, Transform> nodes, in Kit kit, bool goalie = false, bool fieldMatch = false, bool sourceRIsRight = true, Material own = null)
         {
             if (backAt.Count > 0 && nodes.TryGetValue("Spine", out var spine))
             {
@@ -713,7 +883,7 @@ namespace Crosse
                 r.enabled = false;
                 UnityEngine.Object.Destroy(r.gameObject);
             }
-            Material mat = MaterialFor(team, custom);
+            Material mat = own != null ? own : MaterialFor(kit);
             bool hands = fieldMatch && closedGrip != null && (!goalie || goalieBare != null);
             Make("Body", hands ? (goalie ? goalieBare : fieldBody) : goalie && goalieBody != null ? goalieBody : body);
             var look = new Look { bare = Make("Bare head", bareHead), helmeted = Make("Helmet", helmetHead) };

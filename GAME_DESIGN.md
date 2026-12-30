@@ -58,7 +58,7 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 
 ## Menus
 - **Play Now:** team size 3v3-6v6, play as the team or one player, or Watch Bots.
-- **Team & Player:** team name and colour, rival colour, player name, number, stick hand (names come from lists so a controller can pick them).
+- **Team & Player:** three saved profiles; typed team name and last name (or from a list), number, skin tone, team and rival colour, stick hand, build, and gear colours for every piece of the uniform and the stick. Colours come from a list or a mixer with an eyedropper. All of it works on a controller.
 - **Practice:** free shoot, or the skills course (four gates, then score from three rings; timed).
 - **Tutorial:** seven lessons, any can be skipped, replayable any time.
 - **Settings:** difficulty, half length, camera view, turn speed, invert, camera follows the play, shake, volume, slow-mo replays.

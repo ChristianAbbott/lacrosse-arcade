@@ -16,15 +16,23 @@ namespace Crosse
         Transform turntable;
         GameObject player;
         Mesh stick, paintedStick;
+        int[] stickParts, stickTriangles;   // for painting it and for the eyedropper
+        Vector3[] stickPoints;
+        Color32[] stickBaked;
+        Transform body, stickAt;
+        Material paint;                     // the player's own, repainted in place while a colour is being mixed
         Material stickMaterial;
         Material[] stickLook; // the cel shade and outline; null = the plain material
-        string look;
+        string look, stance;
         float angle = 160f, idleAt;
+
+        /// <summary>Stand still: the eyedropper is out.</summary>
+        internal bool Still { get; set; }
 
         /// <summary>Null if the player model is not available.</summary>
         public static PlayerPreview Create()
         {
-            var model = ToonPlayerModel.Load();
+            var model = ToonPlayerModel.Load(true);
             if (model == null) return null;
             var p = new GameObject("PlayerPreview").AddComponent<PlayerPreview>();
             p.toon = model;
@@ -35,6 +43,14 @@ namespace Crosse
                 p.stick = ApprovedArtMesh.Load("StickFitV4");
                 p.stickLook = GearLook.Stick();
                 if (p.stickLook != null) GearLook.Outlined(p.stick);
+                if (p.stick != null)
+                {
+                    p.stickParts = StickPaint.Parts(p.stick);
+                    p.stickTriangles = p.stick.GetTriangles(0);
+                    p.stickPoints = p.stick.vertices;
+                    p.stickBaked = p.stick.colors32;
+                    p.paintedStick = Instantiate(p.stick);
+                }
             }
             if (FindAnyObjectByType<Light>() == null)
             {
@@ -53,16 +69,42 @@ namespace Crosse
             if (gameObject.activeSelf != show) gameObject.SetActive(show);
             if (!show) return;
 
-            string now = TeamSetup.TeamColor + (TeamSetup.LeftHanded ? "L" : "R");
-            for (int i = 0; i < TeamSetup.GearNames.Length; i++) now += "," + TeamSetup.GearChoice((TeamSetup.Gear)i);
-            if (now != look) { look = now; Build(); }
+            string hand = TeamSetup.LeftHanded ? "L" : "R", now = TeamSetup.Signature;
+            if (now != look)
+            {
+                look = now;
+                var kit = ToonPlayerModel.Kit.For(0, 0, false);
+                if (paint == null) paint = toon.MakeMaterial(kit); else toon.Repaint(paint, kit);
+                if (paintedStick != null) StickPaint.Put(paintedStick, stickParts, stickBaked);
+            }
+            if (hand != stance) { stance = hand; Build(); }
             Turn();
+        }
+
+        /// <summary>The colour a piece has on the player now.</summary>
+        internal Color Shown(TeamSetup.Gear g)
+        {
+            return System.Array.IndexOf(TeamSetup.Groups[TeamSetup.Groups.Length - 1], g) >= 0 ? StickPaint.Shown(g) : toon.Shown(g, ToonPlayerModel.Kit.For(0, 0, false));
+        }
+
+        /// <summary>The colour of the piece under a point on the screen (pixels, from the bottom left), without light or shade.</summary>
+        internal bool Pick(Vector2 screen, out Color color, out string what)
+        {
+            color = Color.white; what = "";
+            var cam = Camera.main;
+            if (cam == null || body == null) return false;
+            Ray ray = cam.ScreenPointToRay(screen);
+            bool hit = toon.Pick(body.InverseTransformPoint(ray.origin), body.InverseTransformVector(ray.direction), ToonPlayerModel.Kit.For(0, 0, false), out color, out what, out float at);
+            if (stickAt == null || !StickPaint.Pick(stickPoints, stickTriangles, stickParts, stickAt.InverseTransformPoint(ray.origin), stickAt.InverseTransformVector(ray.direction), ref at, out var gear)) return hit;
+            color = StickPaint.Shown(gear);
+            what = TeamSetup.Of(gear).Label;
+            return true;
         }
 
         void Build()
         {
             if (player != null) { player.SetActive(false); Destroy(player); }
-            if (paintedStick != null && paintedStick != stick) Destroy(paintedStick);
+            body = stickAt = null;
             turntable.localRotation = Quaternion.identity;
 
             player = new GameObject("Player");
@@ -92,13 +134,13 @@ namespace Crosse
                 Vector3 at = player.transform.InverseTransformPoint(g.position);
                 if ((at.x > 0f) == wantRight) { grip = at; haveGrip = true; }
             }
-            toon.Dress(model, nodes, TeamSetup.Home, true);
-            if (haveGrip && stick != null)
+            if (toon.Dress(model, nodes, ToonPlayerModel.Kit.For(0, 0, false), own: paint) != null) body = model.transform;
+            if (haveGrip && paintedStick != null)
             {
-                paintedStick = StickFitPreview.Painted(stick);
                 var s = ApprovedArtMesh.Place("Stick", player.transform, paintedStick, stickMaterial);
                 if (stickLook != null) s.GetComponent<MeshRenderer>().sharedMaterials = stickLook;
                 s.transform.localPosition = new Vector3(grip.x, -stick.bounds.min.y, grip.z);
+                stickAt = s.transform;
             }
         }
 
@@ -118,13 +160,14 @@ namespace Crosse
             var m = Mouse.current;
             if (g != null && Mathf.Abs(g.rightStick.x.ReadValue()) > 0.2f) input = -g.rightStick.x.ReadValue() * 180f;
             if (k != null) input += ((k.qKey.isPressed ? 1f : 0f) - (k.eKey.isPressed ? 1f : 0f)) * 180f;
-            angle += input * Time.unscaledDeltaTime;
-            if (m != null && m.leftButton.isPressed && m.position.ReadValue().x > Screen.width * 0.55f)
+            if (!Still) angle += input * Time.unscaledDeltaTime;
+            if (Still) input = 0f;
+            else if (m != null && m.leftButton.isPressed && m.position.ReadValue().x > Screen.width * 0.55f)
             {
                 input = 1f;
                 angle -= m.delta.ReadValue().x * 0.4f;
             }
-            if (input != 0f) idleAt = Time.unscaledTime + 2f; // wait a moment before turning by itself again
+            if (input != 0f || Still) idleAt = Time.unscaledTime + 2f; // wait a moment before turning by itself again
             else if (Time.unscaledTime >= idleAt) angle += TurnRate * Time.unscaledDeltaTime;
             turntable.localRotation = Quaternion.Euler(0f, angle, 0f);
         }
@@ -132,7 +175,8 @@ namespace Crosse
         void OnDestroy()
         {
             toon?.Release();
-            if (paintedStick != null && paintedStick != stick) Destroy(paintedStick);
+            ToonPlayerModel.Free(paint);
+            if (paintedStick != null) Destroy(paintedStick);
             if (stick != null) Destroy(stick);
             if (stickMaterial != null) Destroy(stickMaterial);
         }

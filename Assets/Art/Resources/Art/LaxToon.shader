@@ -1,6 +1,7 @@
 // Flat cartoon look for the player: 4 fixed tones per material, picked by how much a surface faces up,
 // plus a dark outline (inverted hull). Mesh data comes from ToonPlayerModel.cs:
-//   uv0 = (palette row, outline width, outline depth push, uses the body tone steps), tangent = welded outline normal.
+//   uv0 = (palette row, outline width, outline depth push, uses the body tone steps), tangent = welded outline normal,
+//   uv1 = (across, up, 1 front / -1 back / 0 none) on the jersey lettering. _Print holds distances (JerseyPrint.cs).
 Shader "Crosse/LaxToon"
 {
     Properties
@@ -10,6 +11,11 @@ Shader "Crosse/LaxToon"
         _OutlineWidth("Outline width (m)", Float) = 0.017
         _OutlinePush("Outline depth push (m)", Float) = 0.035
         _OutlineColor("Outline color", Color) = (0.067,0.071,0.086,1)
+        [NoScaleOffset] _Print("Jersey lettering", 2D) = "black" {}
+        _HasPrint("Has lettering", Float) = 0
+        [HideInInspector] _OwnsPrint("Lettering made in code", Float) = 0
+        _PrintInk("Lettering", Color) = (1,1,1,1)
+        _PrintOutline("Lettering outline", Color) = (0,0,0,1)
     }
     SubShader
     {
@@ -18,13 +24,18 @@ Shader "Crosse/LaxToon"
         #pragma target 3.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         TEXTURE2D(_Palette);
+        TEXTURE2D(_Print); SAMPLER(sampler_Print);
         CBUFFER_START(UnityPerMaterial)
             float4 _OutlineColor;
             float _Rows;
             float _OutlineWidth;
             float _OutlinePush;
+            float _HasPrint;
+            float _OwnsPrint;
+            float4 _PrintInk;
+            float4 _PrintOutline;
         CBUFFER_END
-        struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 tangentOS:TANGENT; float4 info:TEXCOORD0; };
+        struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 tangentOS:TANGENT; float4 info:TEXCOORD0; float3 lettering:TEXCOORD1; };
         ENDHLSL
 
         Pass
@@ -36,12 +47,13 @@ Shader "Crosse/LaxToon"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
-            struct Varyings { float4 positionCS:SV_POSITION; float3 normal:TEXCOORD0; nointerpolation float2 info:TEXCOORD1; float fog:TEXCOORD2; };
+            struct Varyings { float4 positionCS:SV_POSITION; float3 normal:TEXCOORD0; nointerpolation float2 info:TEXCOORD1; float fog:TEXCOORD2; float3 lettering:TEXCOORD3; };
             Varyings vert(Attributes i)
             {
                 Varyings o;
                 o.positionCS = TransformObjectToHClip(i.positionOS.xyz);
                 o.normal = TransformObjectToWorldNormal(i.normalOS);
+                o.lettering = i.lettering;
                 o.info = i.info.xw;
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
@@ -52,6 +64,14 @@ Shader "Crosse/LaxToon"
                 float a = i.info.y > .5 ? .12 : .10, b = i.info.y > .5 ? .32 : .16;
                 int tone = up > .93 ? 3 : up > b ? 2 : up > a ? 1 : 0;
                 half3 c = LOAD_TEXTURE2D(_Palette, int2(tone, (int)(i.info.x + .5))).rgb;
+                // the lettering: .5 is the edge of a letter, .3 the edge of its outline (InkAt and OutlineAt in JerseyPrint)
+                float2 at = float2(clamp(i.lettering.x, .002, .998) * .5 + (i.lettering.z < 0 ? .5 : 0), i.lettering.y);
+                float d = SAMPLE_TEXTURE2D(_Print, sampler_Print, at).r;
+                float w = clamp(fwidth(d) * .7, .004, .2);
+                float on = _HasPrint * step(.9, abs(i.lettering.z)) * step(abs(i.lettering.x - .5), .5) * step(abs(i.lettering.y - .5), .5);
+                half shade = tone == 0 ? .8 : 1;
+                c = lerp(c, _PrintOutline.rgb * shade, on * smoothstep(.3 - w, .3 + w, d));
+                c = lerp(c, _PrintInk.rgb * shade, on * smoothstep(.5 - w, .5 + w, d));
                 return half4(MixFog(c, i.fog), 1);
             }
             ENDHLSL

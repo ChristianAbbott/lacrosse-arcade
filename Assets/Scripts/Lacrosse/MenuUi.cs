@@ -59,6 +59,14 @@ namespace Crosse
             Text(new Rect(0f, y, Screen.width, height), text, title, Color.white);
         }
 
+        /// <summary>A heading over the rows only, when they are moved aside for the player.</summary>
+        public void Side(float y, float height, string text)
+        {
+            Styles();
+            title.fontSize = Mathf.RoundToInt(Mathf.Min(height * 0.6f, Width / Mathf.Max(1, text.Length) * 1.5f));
+            Text(new Rect(Screen.width * centre - Width * 0.5f, y, Width, height), text, title, Color.white);
+        }
+
         /// <summary>A centred line of small text.</summary>
         public void Line(float y, string text, float alpha = 0.85f)
         {
@@ -69,6 +77,34 @@ namespace Crosse
 
         /// <summary>Row width: narrower when the rows are moved aside for the player preview.</summary>
         public float Width { get { return Mathf.Min(Screen.width * (centre < 0.5f ? 0.46f : 0.7f), Screen.height * 0.85f); } }
+
+        /// <summary>Where row i of a list goes. The same sum as List.</summary>
+        public Rect Row(int i, int count, float y0, float area)
+        {
+            float step = Mathf.Min(Screen.height * 0.085f, area / count);
+            return new Rect(Screen.width * centre - Width * 0.5f, y0 + i * step, Width, step * 0.84f);
+        }
+
+        /// <summary>A block of one colour with a thin frame.</summary>
+        public static void Box(Rect r, Color c, bool lit = false)
+        {
+            float e = Mathf.Max(1f, Screen.height / 540f) * (lit ? 2f : 1f);
+            GUI.color = lit ? new Color(1f, 0.85f, 0.2f) : new Color(0f, 0f, 0f, 0.7f);
+            GUI.DrawTexture(new Rect(r.x - e, r.y - e, r.width + e * 2f, r.height + e * 2f), Texture2D.whiteTexture);
+            GUI.color = c;
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>Text in a box, as big as the box is high.</summary>
+        public void Label(Rect r, string text, Color c, float size = 0.5f, bool left = false)
+        {
+            Styles();
+            item.fontSize = Mathf.RoundToInt(r.height * size);
+            item.alignment = left ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
+            Text(r, text, item, c);
+            item.alignment = TextAnchor.MiddleCenter;
+        }
 
         /// <summary>Draws the rows between y0 and y0 + area. Returns the row clicked with the mouse, or -1.</summary>
         public int List(string[] rows, ref int sel, float y0, float area)

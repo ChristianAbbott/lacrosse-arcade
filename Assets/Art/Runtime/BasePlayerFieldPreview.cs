@@ -525,7 +525,7 @@ namespace Crosse
                 if (toon != null)
                 {
                     foreach (var anim in instance.GetComponentsInChildren<Animator>(true)) anim.enabled = false;
-                    var look = toon.Dress(instance, nodes, a.isGoalie ? Color.Lerp(team, Color.black, .28f) : team, a.team == 0, a.isGoalie, true, sourceRIsRight);
+                    var look = toon.Dress(instance, nodes, ToonPlayerModel.Kit.For(a.team, a.index, a.isGoalie), a.isGoalie, true, sourceRIsRight);
                     if (look == null)
                     {
                         UnityEngine.Object.Destroy(instance);

@@ -59,7 +59,7 @@ Includes new ideas and implemented prototypes that still need work.
 - [ ] **Graphics pass with another agent:** art goes in `Assets/Art/` and shaders in `Assets/Shaders/`; code stays in `Assets/Scripts/`.
 - [ ] **Move and shot animation polish:** keep improving the throw whip, pass motion and follow-through.
 - [ ] **Modular player customization:** swappable player body/uniform/equipment pieces, preserving compatible rigging and gameplay attachment points.
-- [ ] **Custom team jerseys and colors:** configurable home/away uniforms and readable team palettes.
+- [~] **Custom team jerseys and colors:** configurable home/away uniforms and readable team palettes. (typed names, numbers, any colors, skin tones and 3 saved players built 2026-12-30, needs a Unity test; separate home and away uniforms are not built)
 - [ ] **Stadium customization:** alternate venues, field treatments, stands, signage and crowd presentation.
 - [ ] **Different stick and helmet designs:** interchangeable original equipment styles with consistent grip, pocket and ball-release alignment.
 - [ ] **Shot trails and impact effects** (trails behind passes and shots, and the check star, are in; saves and big hits are left): readable, stylized feedback for powerful shots, saves, checks and impacts without obscuring the ball.

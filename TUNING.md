@@ -155,6 +155,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | What | File | Search for | Now |
 |---|---|---|---|
 | Outline thickness, stick and ball | `GearLook.cs` | `StickOutline =` | 0.009, 0.013 m |
+| Size and place of jersey names and numbers | `JerseyPrint.cs` | `NumberHigh =`, `NameHigh =`, `NameWide =` | 0.15, 0.05, 0.204 of a 1.794 m body |
 | How much longer a fast ball gets | `BallFeel.cs` | `StretchMost =` | 0.55 at 30 m/s |
 | How flat a caught or bounced ball gets | `BallFeel.cs` | `SquashMost =` | 0.38 |
 | How far the ball may move in the pocket | `BallFeel.cs` | `PocketRoom =` | 0.03 m |

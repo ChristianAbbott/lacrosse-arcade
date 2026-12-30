@@ -20,6 +20,7 @@ Anyone with the address can join while the room is open. Close the room when you
 - The host sends 30 pictures a second: the pose of every visible part, only where it differs from the starting layout (`PoseStream`), and the clock, score and so on (`LacrosseMatch.WriteState`). Messages, sounds and hits are sent as events.
 - A guest's match is a `Puppet`: it decides nothing and draws the host's pictures about 50 ms late, more when the connection is uneven. **A guest's own player therefore answers late by the ping plus that.** The host has no delay.
 - The face-off marker is judged by what was on the guest's own screen, so a high ping is no handicap there.
+- Guests see the host's team: typed names, mixed colours and all. Their own look is not sent.
 - Different builds can't play together: raise `NetGame.Version` whenever what is sent changes.
 - Replays: every computer remembers what it showed, and the host says when to play one and what stretch of it (`Replay.Write`). The host's clock stops meanwhile; network times are unscaled so they keep running.
 

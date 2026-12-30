@@ -94,28 +94,15 @@ namespace Crosse
             return shaft != null && shaft.GetComponent<Renderer>() != null && a.stickRig.Find("Head") != null;
         }
 
-        /// <summary>The stick with the STICK HEAD and STICK SHAFT colours painted on (the mesh itself if both are standard).</summary>
+        /// <summary>The stick with the colours from GEAR COLORS painted on (the mesh itself if all are standard).</summary>
         internal static Mesh Painted(Mesh source)
         {
-            Color? head = TeamSetup.GearColor(TeamSetup.Gear.StickHead), shaft = TeamSetup.GearColor(TeamSetup.Gear.StickShaft);
-            if (source == null || (head == null && shaft == null)) return source;
+            if (source == null) return null;
+            bool any = false;
+            foreach (var g in TeamSetup.Groups[TeamSetup.Groups.Length - 1]) any |= TeamSetup.GearColor(g) != null;
+            if (!any) return source;
             var mesh = Instantiate(source);
-            var v = mesh.vertices;
-            var c = mesh.colors32;
-            bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear; // the stick shader reads vertex colours as they are
-            for (int i = 0; i < c.Length; i++)
-            {
-                Color32 k = c[i];
-                bool metal = (k.r == 199 && k.g == 205 && k.b == 212) || (k.r == 169 && k.g == 176 && k.b == 186); // shaft
-                bool plastic = !metal && k.r > 180 && v[i].y > -.35f; // head, strings and throat
-                Color? paint = metal ? shaft : plastic ? head : null;
-                if (paint == null) continue;
-                float shade = Mathf.Min(1f, k.r / (metal ? 199f : 238f));
-                Color n = paint.Value * shade;
-                n.a = 1f;
-                c[i] = linear ? n.linear : n;
-            }
-            mesh.colors32 = c;
+            StickPaint.Put(mesh, StickPaint.Parts(source), source.colors32);
             return mesh;
         }
 

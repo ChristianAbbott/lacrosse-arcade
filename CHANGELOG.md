@@ -2,6 +2,17 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-30 · Team & Player: color everything, names on jerseys, skin tones, three saved players
+- **Profiles:** three saved players. Every change saves at once in the one in use. Copy one over another, or start one over. A look saved before this is profile 1.
+- **Names:** type any team name and last name (12 letters), or pick the letters with a controller. The team name and number are on the front of the jersey, the last name and number on the back. Every player has a number and a last name, not only yours.
+- **Skin:** eight tones, or mix one. Teammates and opponents get different tones; a team keeps its players from game to game.
+- **Colors:** up to three on helmet, gloves and cleats, two on elbow pads, shoulders, collar and lettering on the jersey, and every part of the stick: head, shaft, each shooting string, sidewall string, mesh, grip tape and butt end. A piece without a color of its own goes along with the main one, as before.
+- **Mixer:** red, green and blue sliders, a color square for the mouse, a hex number, the colors already on the player, copy and paste, and an eyedropper that takes the color of any piece of the player or stick.
+- Your mixed team color counts as the nearest listed one for season opponents, and a rival whose color is too close to yours gets another.
+- Online: guests see the host's typed names and mixed colors. `NetGame.Version` is 6, so everyone needs this build. Guests' own looks are still not sent.
+- For ChatGPT to know about, all by Claude: `ToonPlayerModel` (`Kit`, `RowOn`, jersey lettering in uv1), `LaxToon.shader` (`_Print`), `PlayerPreview`, `StickFitPreview.Painted`; new `JerseyPrint` and `StickPaint`. No model file changed.
+- Tested outside Unity only: the menus ran with a scripted keyboard, mouse and controller, and the shader logic was drawn on the real models in a browser. Not yet opened in Unity, played, or tried online.
+
 ## 2026-12-27 · A defender no longer twitches up on the carrier
 - Bumping into the ball carrier stopped and started him many times a second, and each time he flipped between the run and the shuffle, his feet jumping up to 38 cm in one frame.
 - Within 2.2 m of the carrier it now takes real speed (5.5 m/s ahead, was 3.6) to break into a run, whichever he is doing he keeps at it for at least .35 s, and his feet come across over .16 s instead of jumping. All in `FieldPlayerLocomotion` (for ChatGPT to know about).
