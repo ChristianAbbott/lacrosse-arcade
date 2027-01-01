@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · Defenders no longer shake in the shuffle
+- **The real cause of the twitch (you and the bots):** on defense the hips, chest and stick replayed a small shuffle move up to 6.5 times a second while the legs stepped far slower. Now they rock at most 1.8 times a second, about as often as both feet have stepped, and gently once he is moving at pace. In a side shuffle the hips turn at about 26 degrees a second on average, from 305, and the stick head moves at 0.7 m/s, from 3.4.
+- The drop step (hips swinging out and back) needs him to really give ground: 2.5 m/s, more back than sideways, and at most once every 1.6 s or so. It played from 1.5 m/s and again after 0.45 s.
+- A bump no longer makes him change the way he is stepping.
+- Only `DefensePoser` changed. Looks only: speeds, checks and blocks are the same. Tested outside Unity with the real pose code and clips, before against after. Not yet opened in Unity or played.
+
 ## 2027-01-01 · White team color
 - **TEAM COLOR** and **RIVAL COLOR** now offer WHITE. Gear and stick colors already had it. A white team's goalie wears white too, only a touch darker, where other goalies are clearly darker than their team.
 - Made by Claude at Christian's request, in `TeamSetup` and one line of `ToonPlayerModel` (for ChatGPT to know about). `NetGame.Version` is now 7, so both online players need this update. Not yet opened in Unity or played.

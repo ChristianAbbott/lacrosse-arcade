@@ -17,8 +17,12 @@ namespace Crosse
         const float ReachSpeed = 15f, RecoverSpeed = 69f;  // source frames a second: reaching for a stick not hit yet, and after
         const float ShuffleTravel = 0.431f;                // metres one authored shuffle step covers
         const float OwnFeetBelow = 2.35f, StrideAbove = 3f; // m/s: the authored steps are short, so faster than this the stride takes over
-        const float FastestStep = 6.5f;                  // authored steps a second
-        const float TurnSpeed = 75f, TurnRest = 0.45f;     // drop step: source frames a second, and the wait before another
+        const float FastestStep = 1.8f;                    // times a second the body goes through its shuffle: as often as both his feet have stepped
+        const float BodyFull = 1.2f, BodyPace = 3f, BodyAtPace = 0.3f; // m/s up to which the body shows all of it, and where it is down to this share
+        const float ShuffleIn = 0.2f, SwitchAt = 0.5f;     // s it takes to come and go, and m/s across that change its side
+        const float Steady = 0.07f;                        // s his pace is smoothed over: a bump is not a new way to go
+        const float TurnSpeed = 75f, TurnRest = 1.6f;      // drop step: source frames a second, and the wait before another
+        const float GiveGround = 2.5f;                     // m/s straight back, more than sideways, that make him drop a foot
         const float CloseFrom = 5f, CloseAgain = 2.5f;     // metres from the carrier, and seconds between two close-outs
 
         public struct Now
@@ -36,6 +40,7 @@ namespace Crosse
 
         readonly DefenderV1 clips;
         DefenderMotion.Mix mix;
+        Vector3 pace;
         float stanceIn, shown, upIn, checkBlend;
         float stepSide, turnRestUntil, closeRest, clock;
         bool checking, retreating, turning;
@@ -50,6 +55,7 @@ namespace Crosse
         public void Reset()
         {
             mix = default;
+            pace = Vector3.zero;
             stanceIn = shown = upIn = checkBlend = stepSide = turnRestUntil = closeRest = 0f;
             checking = retreating = turning = On = false;
         }
@@ -79,8 +85,8 @@ namespace Crosse
             On = n.allowed && (stance || upIn > 0f || n.raise || checking);
             shown = Mathf.MoveTowards(shown, On ? 1f : 0f, dt / (checking ? CheckInSecs : On ? StanceSecs : LeaveSecs));
 
-            float speed = new Vector2(n.velocity.x, n.velocity.z).magnitude;
-            TickFeet(n, stance, speed);
+            pace = Vector3.Lerp(pace, n.velocity, 1f - Mathf.Exp(-dt / Steady));
+            TickFeet(n, stance, new Vector2(pace.x, pace.z).magnitude);
 
             mix.body = Mathf.SmoothStep(0f, 1f, shown);
             mix.guard = Mathf.SmoothStep(0f, 1f, stanceIn);
@@ -117,13 +123,15 @@ namespace Crosse
 
         void TickFeet(in Now n, bool stance, float speed)
         {
-            float dt = n.dt, x = n.velocity.x, z = n.velocity.z;
+            float dt = n.dt, x = pace.x;
             float across = Mathf.Abs(x) / Mathf.Max(speed, 0.15f);
             // slow, his short steps go any way he does (FieldPlayerLocomotion turns them); faster they are for going sideways
             float side = stanceIn * Ramp(0.1f, 0.45f, speed) * Mathf.Max(Ramp(0.45f, 0.75f, across), 1f - Ramp(OwnFeetBelow, StrideAbove, speed));
-            if (across > 0.25f && speed > 0.1f || stepSide == 0f) stepSide = x < 0f ? -1f : 1f; // straight ahead he keeps leading with the same foot
+            // his feet step for themselves (ShuffleFeet); hips, chest and stick rocking any faster or harder than that is a twitch
+            side *= Mathf.Lerp(1f, BodyAtPace, Ramp(BodyFull, BodyPace, speed));
+            if (across > 0.25f && Mathf.Abs(x) > SwitchAt || stepSide == 0f) stepSide = x < 0f ? -1f : 1f; // straight ahead he keeps leading with the same foot
             mix.lead = stepSide;
-            float ease = dt / 0.12f;
+            float ease = dt / ShuffleIn;
             mix.right = Mathf.MoveTowards(mix.right, stepSide > 0f ? side : 0f, ease);
             mix.left = Mathf.MoveTowards(mix.left, stepSide < 0f ? side : 0f, ease);
             float shuffling = Mathf.Min(1f, mix.right + mix.left);
@@ -141,9 +149,9 @@ namespace Crosse
         // swing 50 to 70 degrees out and back, which read as a little spin
         void TickTurn(in Now n, bool stance, float speed)
         {
-            float dt = n.dt, x = n.velocity.x, z = n.velocity.z;
+            float dt = n.dt, x = pace.x, z = pace.z;
             float open = 0f;
-            bool back = z < (retreating ? -0.6f : -1.5f);
+            bool back = z < (retreating ? -0.6f : -GiveGround) && (retreating || -z > Mathf.Abs(x));
             if (back && !retreating) open = Mathf.Abs(x) > 0.4f ? Mathf.Sign(x) : n.carrierSide >= 0f ? 1f : -1f;
             retreating = back;
 

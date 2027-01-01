@@ -112,7 +112,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How fast the stick goes up and comes down | `DefensePoser.cs` | `RaiseSecs =` | 0.2, 0.24 s |
 | How fast a check blends in and out | `DefensePoser.cs` | `CheckInSecs =` | 0.09, 0.12 s |
 | Speed where a defender stops using short shuffle steps, and where he fully runs | `DefensePoser.cs` | `OwnFeetBelow =` | 2.35, 3 m/s |
-| How fast a drop step plays, and the wait before another | `DefensePoser.cs` | `TurnSpeed =` | 75 frames a second, 0.45 s |
+| How fast a drop step plays, the wait before another, and how fast he must go back to start one | `DefensePoser.cs` | `TurnSpeed =`, `GiveGround =` | 75 frames a second, 1.6 s; 2.5 m/s |
+| Defender's shuffle: how often his hips, chest and stick rock at most, and how much of it is left at pace (higher looks jittery) | `DefensePoser.cs` | `FastestStep =`, `BodyAtPace =` | 1.8 times a second; 0.3 from 3 m/s |
 | Dropped-stick chance on a check (normal, from stance) | `AthleteActions.cs` | `by.stance ? 0.35f : 0.22f` | 22%, 35% |
 | How hard a hit must be to knock someone down (softest, hardest) | `AthleteHits.cs` | `SoftestKnockdown =` | 8.5, 14 (a running check is 7.8, a sprinting one 10, head-on 14 or more) |
 | How often it does (at those two; 70% as often into his shielded side, `ShieldedKnock =`) | `AthleteHits.cs` | `SoftKnockChance =` | 25%, 100% |
