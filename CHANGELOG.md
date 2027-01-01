@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · Running without the stick, and picking it up by hand
+- Christian saw a man without his stick run with his arms hanging still. Now they swing: each arm goes with the opposite leg, elbows bent, hand up to his chin in front and back past his hip, bigger in a sprint, and the shoulders turn a little with them. Standing, they hang loose. The swing is read off the legs, so it always fits his step.
+- The stick used to jump into his hands from 1.1 m away. Now he steps up to it, bends down (the scoop's body, lower), closes one hand round the shaft where it lies and brings it up into his carry, where the other hand joins. The stick does not move before his hand is on it. On the run he keeps about three quarters of his speed. Bots and lefties do the same.
+- **Small changes in feel:** it takes about 0.4 s from starting to bend until the stick is his, and he can't take a ball for another 0.4 s while the head comes up. Push away from the stick early in the bend and he leaves it. A knocked-out stick now lands with its head pointing more or less away from him.
+- New `AthleteGrab.cs`, `StickGrab.cs` and `FieldPlayerFreeArms.cs`; `BasePlayerFieldPreview.Arm.Swing`. For ChatGPT to know about, at Christian's request. No clip changed. Tested outside Unity with the real pose, arm and pickup code (4,000 pickups from random spots and speeds); not yet opened in Unity or played.
+
 ## 2027-01-01 · Calmer cradle, and the ball bounces off things round the field
 - Christian found the cradle too fast. It is now 20% slower (`CradlePace` in `AthleteCarryShoot.cs`), running, shuffling and standing. It no longer stays locked to one cradle a stride.
 - A ball thrown off the field used to vanish. The bleachers, scorer's table, snack bar, light poles, trees and meadow are now solid to it (new `Surroundings.cs`), and it is only brought back 16 m past the lines instead of 5. Matches still whistle it dead at the line. Not yet opened in Unity or played.

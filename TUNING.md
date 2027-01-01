@@ -163,6 +163,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Leaning a carrier into the crease: how close, how hard, how long he holds, how fast he goes in | `AthleteCrease.cs` | `LeanReach =`, `LeanAfter =` | 1.35 m, 1.5 m/s, 0.3 s, 2.6 m/s |
 | How far a knocked-out stick lands (stick check, big hit) | `AthleteActions.cs` | `DropStick(away, Random.Range` | 2.4 to 3.4, 4.2 to 6 m |
 | How fast the stick flies and how much it spins | `FlyingStick.cs` | `FlatSpeed =`, `SpinTurns =` | 6.5, 2 turns |
+| Picking his stick up: how near he goes for it, and the share of his speed he keeps | `AthleteGrab.cs` | `GrabFrom =`, `GrabPace =` | 1.1 m (further off on the run), 0.75 |
+| Picking his stick up: time to bend down (running, standing), and to bring it up | `StickGrab.cs` | `DownSecs =`, `DownMost =`, `UpSecs =` | 0.36, 0.46 s; 0.55 s |
 
 ## Ball, stick and sprint feel (looks only)
 | What | File | Search for | Now |
@@ -183,6 +185,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How far round counts as a look over the shoulder (those last 0.5 to 1 s, then he looks where he runs) | `Art/Runtime/HeadLook.cs` | `BackFrom =` | 75 degrees |
 | What players look at, and how often: his way, the ball, his man, a teammate, the cage, the open field | `Art/Runtime/HeadLook.cs` | `float ahead =` | running: 1, 1.1, 0.9, 0.3 (0.7 with the ball), 0.2 (0.45), 0.35, a different mix for every player |
 | How near a loose ball or the carrier must be for him to watch only that | `Art/Runtime/HeadLook.cs` | `LooseNear =`, `OnHimWithin =` | 6, 5 m |
+| Arm swing without the stick: ahead and behind, jogging and sprinting; elbow bend (looks only) | `Art/Runtime/FieldPlayerFreeArms.cs` | `JogFront =`, `SprintFront =`, `JogBend =` | 24 and 42, 42 and 66 degrees; 84, 94 |
 | How long a caught ball takes into the pocket | `Ball.cs` | `CatchFlowMost =` | 0.05 to 0.18 s |
 
 ## Face-off

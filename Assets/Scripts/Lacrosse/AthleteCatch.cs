@@ -230,7 +230,7 @@ namespace Crosse
         {
             get
             {
-                return !isGoalie && !Out && !Stunned && !Reeling && !stance && !reachOn && ScoopShown < 0.01f && velocity.magnitude < 0.2f &&
+                return !isGoalie && !Out && !Stunned && !Reeling && !stance && !reachOn && !PickingUpStick && ScoopShown < 0.01f && velocity.magnitude < 0.2f &&
                        Vector3.Angle(facingRoot.up, Vector3.up) < 2f;
             }
         }

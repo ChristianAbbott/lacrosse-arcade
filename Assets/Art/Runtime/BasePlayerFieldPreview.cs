@@ -15,6 +15,7 @@ namespace Crosse
         const string ModelPath = "Art/BasePlayer_v1_1";
         const float PreviewHeight = 2.12f; // match the legacy helmet-top silhouette, not collider size.
         const float MaxArmStretch = 2.2f;
+        const float KneesMost = .34f;                 // m he gets lower at most, for a stick on the grass
         // ---- how field players hold the stick (see TUNING.md)
         internal const float ArmShoulder = .075f;     // m the shoulder gives toward a hand that is far away
         internal const float ArmHand = .141f;         // m from the wrist to the middle of the shaft, in the closed glove
@@ -24,6 +25,7 @@ namespace Crosse
         internal const float ArmSwing = 75f;          // degrees the elbow may swing round the arm for that, either way
         internal const float ArmLean = 24f;           // degrees the fist may lean on the shaft
         internal const int ArmTries = 4;              // how finely that is looked for
+        internal const float ArmLetGo = .2f;          // s an arm takes from the stick to its swing, when he loses it
         readonly Dictionary<Athlete, Visual> visuals = new Dictionary<Athlete, Visual>();
         readonly List<Athlete> stale = new List<Athlete>();
         readonly HashSet<Athlete> rejected = new HashSet<Athlete>();
@@ -315,6 +317,67 @@ namespace Crosse
             }
 
             readonly float[] swingCost = new float[2 * ArmTries + 1];
+
+            /// <summary>How far this arm gets from the shoulder to what it holds.</summary>
+            public float Length { get { upper.Reset(); fore.Reset(); hand.Reset();
+                return (fore.Bone.position - upper.Bone.position).magnitude + (hand.Bone.position - fore.Bone.position).magnitude + ArmHand * .9f; } }
+
+            Vector3 letElbow, letWrist;  // where the arm was when it had nothing to hold any more, from the chest
+            Quaternion letHand;
+            float letGo = 1f;            // and how far it is from there to its swing
+            bool holding;
+
+            /// <summary>An arm with nothing in its hand hangs and swings with the run. Call after Pose.</summary>
+            /// <param name="upperWay">The way the upper arm and the forearm point.</param>
+            /// <param name="w">1 = all of it, 0 = the arm stays where Pose put it.</param>
+            /// <param name="lift">How far above what it reaches for the hand still is.</param>
+            public void Swing(Vector3 chestBefore, Vector3 chestAfter, Quaternion chestTurn, Vector3 upperWay, Vector3 foreWay, float w, Vector3 lift, float dt)
+            {
+                Transform u = upper.Bone, f = fore.Bone, h = hand.Bone;
+                Vector3 elbow1 = f.position, wrist1 = h.position + lift;
+                Quaternion hand1 = h.rotation;
+                upper.Reset(); fore.Reset(); hand.Reset();
+                FollowChest(u, chestBefore, chestAfter, chestTurn);
+                FollowChest(f, chestBefore, chestAfter, chestTurn);
+                FollowChest(h, chestBefore, chestAfter, chestTurn);
+                Vector3 shoulder = u.position, upperRest = f.position - shoulder, foreRest = h.position - f.position;
+                float l1 = upperRest.magnitude, lf = foreRest.magnitude;
+                if (l1 < .001f || lf < .001f) return;
+                Vector3 elbow = shoulder + upperWay * l1, wrist = elbow + foreWay * lf;
+                Quaternion loose = Quaternion.FromToRotation(foreRest, foreWay) * h.rotation;
+                // from wherever the stick left it, not in one jump
+                if (holding) { holding = false; letGo = 0f; }
+                letGo = Mathf.MoveTowards(letGo, 1f, dt / ArmLetGo);
+                if (letGo < 1f)
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, letGo);
+                    elbow = Vector3.Lerp(chestAfter + facing.rotation * letElbow, elbow, k);
+                    wrist = Vector3.Lerp(chestAfter + facing.rotation * letWrist, wrist, k);
+                    loose = Quaternion.Slerp(facing.rotation * letHand, loose, k);
+                }
+                elbow = Vector3.Lerp(elbow1, elbow, w);
+                wrist = Vector3.Lerp(wrist1, wrist, w);
+                elbow = Elbow(ref shoulder, wrist, elbow, l1, lf);
+                Quaternion u0 = u.rotation, f0 = f.rotation;
+                u.position = shoulder;
+                u.rotation = Quaternion.FromToRotation(upperRest, elbow - shoulder) * u0;
+                upper.ScaleLength(upperAxis, (elbow - shoulder).magnitude / l1);
+                f.position = elbow;
+                f.rotation = Quaternion.FromToRotation(foreRest, wrist - elbow) * f0;
+                fore.ScaleLength(foreAxis, (wrist - elbow).magnitude / lf);
+                h.position = wrist;
+                h.rotation = Quaternion.Slerp(hand1, loose, w);
+            }
+
+            /// <summary>Remembers where a hand on the stick is, for when he loses it.</summary>
+            public void Held(Vector3 chest)
+            {
+                holding = true;
+                Quaternion back = Quaternion.Inverse(facing.rotation);
+                letElbow = back * (fore.Bone.position - chest);
+                letWrist = back * (hand.Bone.position - chest);
+                letHand = back * hand.Bone.rotation;
+            }
 
             public void Pose(bool holdingStick, Vector3 chestBefore, Vector3 chestAfter, Quaternion chestTurn,
                 Transform closed, Vector3 contact, Vector3 shaft, Vector3 palm, Vector3 elbowHint,
@@ -722,21 +785,29 @@ namespace Crosse
                 if (keeper != null && !athlete.Stunned) keeper.Stand(athlete.Ground.y);
                 if (motion == null) { if (!athlete.Stunned) backShape?.Apply(0f, athlete.isGoalie); }
                 else if (!athlete.Stunned && PlayerPrefs.GetInt(FieldPlayerLocomotion.Preference, 1) != 0) motion.Posture();
-                Vector3 after = chest != null ? chest.position : before;
-                Quaternion turn = chest != null ? chest.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;
+                Vector3 after = before;
+                Quaternion turn = Quaternion.identity;
+                Settled();
+                // no stick in his hands, or one hand just picking it up
+                bool empty = motion != null && !athlete.isGoalie && (!athlete.hasStick || athlete.PickingUpStick);
+                bool stickRight = athlete.stickRig != null && athlete.stickRig.localScale.x > 0f;
+                float reach = !empty ? 0f : athlete.hasStick ? 1f : athlete.GrabReach, rise = athlete.GrabRise;
                 // Resolve after StickFitPreview has attached the loaded mesh. Keep the
                 // proxy solution for the goalie, older models and a dropped stick.
                 if (reference != null && fitted == null && athlete.stickRig != null)
                     fitted = athlete.stickRig.Find("Approved stick V4");
                 bool ready = keeping || (reference != null && fitted != null && athlete.hasStick && fitted.gameObject.activeInHierarchy);
-                bool right = ready && athlete.stickRig.localScale.x > 0f;
+                bool right = (ready || empty) && stickRight;
+                if (reach > 0f && !athlete.Stunned) GetDown();
                 FieldStickV3.Sample sample = default;
                 bool authored = ready && !keeping && reference.ReadThisFrame(right, out sample);
                 // A stale carry request must never free a hand during a shot.
                 if (authored && sample.freeGuide && !sample.handBack && ((!athlete.HasBall && !athlete.ChasingOneHanded) || athlete.charging ||
                     athlete.shotPhase != Athlete.ShotPhase.None)) authored = false;
                 bool one = authored && sample.freeGuide;
-                look?.SetHands(ready && (!one || !right), ready && (!one || right));
+                float other = !empty ? 1f : !athlete.hasStick ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(StickGrab.OtherHandFrom, 1f, rise));
+                bool lowHand = ready && !one && other > .98f;
+                look?.SetHands(ready && (right ? lowHand : true), ready && (right ? true : lowHand));
                 Vector3 shaft = ready ? fitted.up : Vector3.up;
                 Quaternion yaw = Quaternion.identity;
                 Vector3 origin = athlete.Ground;
@@ -752,10 +823,35 @@ namespace Crosse
                     topDepth = Mathf.Clamp(Vector3.Dot(sample.pocket - sample.top, sample.shaft), .33f, 1.05f);
                     lowDepth = Mathf.Clamp(Vector3.Dot(sample.pocket - sample.guide, sample.shaft), .33f, 1.05f);
                 }
+                // the hand that picked it up keeps its spot on the shaft, then goes to where he carries it
+                if (empty && ready) topDepth = Mathf.Lerp(StickGrab.Grip, topDepth, Mathf.SmoothStep(0f, 1f, rise));
                 if (ready && !keeping) SlideHands();
                 ApplyArm(leftArm, false);
                 ApplyArm(rightArm, true);
                 if (keeper != null) keeper.Report(athlete);
+
+                void Settled()
+                {
+                    if (chest == null) return;
+                    after = chest.position;
+                    turn = chest.rotation * Quaternion.Inverse(beforeTurn);
+                }
+
+                // bends his knees until the hand gets to the stick
+                void GetDown()
+                {
+                    Arm arm = stickRight ? rightArm : leftArm;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector3 to = (ready ? fitted.TransformPoint(0f, -StickGrab.Grip, .015f) : athlete.GrabGrip) - arm.Shoulder(before, after, turn);
+                        float gap = to.magnitude - arm.Length;
+                        if (gap < .002f) return;
+                        Vector3 way = (to.normalized * .4f + Vector3.down).normalized;
+                        motion.Lower(way * (Mathf.Min(gap / Mathf.Max(.5f, Vector3.Dot(way, to.normalized)), KneesMost) * reach));
+                        Settled();
+                        if (reach < 1f) return;
+                    }
+                }
 
                 // the stick is where the play has it. A hand that is out of reach slides along the shaft, the arm does not grow
                 void SlideHands()
@@ -795,7 +891,31 @@ namespace Crosse
                             if (keeping) contact = fitted.TransformPoint(0f, -(top ? GoalieBodyV1.TopGrip : lowGrip), 0f);
                         }
                     }
-                    arm.Pose(athlete.hasStick, before, after, turn, closed, contact, shaft, palm, elbow, free, wrist, authored ? motion : null, keeping ? keeper : null, physicalRight, top);
+                    bool reaching = empty && top && !ready && reach > 0f && look != null && look.closedL != null;
+                    if (empty && top && (ready || reaching))
+                    {
+                        // down onto the shaft from above, the elbow out behind him; then as he carries it
+                        float k = ready ? Mathf.SmoothStep(0f, 1f, rise) : 0f;
+                        Transform f = athlete.facingRoot;
+                        Vector3 bent = arm.Shoulder(before, after, turn) + (f.right * (physicalRight ? .6f : -.6f) - f.forward * .5f + Vector3.up * .1f) * .3f;
+                        palm = Vector3.Slerp(Vector3.down, palm.sqrMagnitude > .001f ? palm : Vector3.down, k);
+                        elbow = Vector3.Lerp(bent, elbow.sqrMagnitude > .00001f ? elbow : bent, k);
+                        if (reaching)
+                        {
+                            closed = physicalRight ? look.closedR : look.closedL; // (not shown yet: his hand is still open)
+                            contact = athlete.GrabGrip;
+                            shaft = athlete.GrabShaft;
+                        }
+                    }
+                    arm.Pose(athlete.hasStick || reaching, before, after, turn, closed, contact, shaft, palm, elbow, free, wrist, authored ? motion : null, keeping ? keeper : null, physicalRight, top);
+                    if (motion == null) return;
+                    float swing = !empty ? 0f : top ? 1f - reach : 1f - other;
+                    if (swing > 0f)
+                    {
+                        motion.FreeArm(physicalRight, out Vector3 upperWay, out Vector3 foreWay);
+                        arm.Swing(before, after, turn, upperWay, foreWay, swing, Vector3.up * (top && reaching ? StickGrab.Hover * (1f - reach) : 0f), Time.deltaTime);
+                    }
+                    else if (athlete.hasStick) arm.Held(after);
                 }
             }
 

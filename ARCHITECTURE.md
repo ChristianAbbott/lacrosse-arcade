@@ -40,6 +40,8 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `FaceoffMotion` | Hands the Faceoff V1 pose to the body driver (`FieldPlayerLocomotion.ApplyFaceoff`, laid over the running pose) |
 | `AthleteScoop.cs` | The rest of `Athlete`: ground ball scoops. Picks the Ground Ball Scoop V4 clip (running or stationary; the contested one is not used), times it so the head meets the ball, and gives him the ball only when the head really touches it. Uses the hand he has on top; never switches it |
 | `ScoopMotion` | Hands the scoop pose to the body driver (`FieldPlayerLocomotion.ApplyScoop`, laid over the running pose) |
+| `AthleteGrab.cs` | The rest of `Athlete`: picking his own stick up. Steers him to it, bends him down (through `ScoopMotion`), makes it his when his hand is on it, and lifts it into the live carry. `StickGrab` has the timing and the path; `BasePlayerFieldPreview` puts the hands on it |
+| `FieldPlayerFreeArms.cs` | The rest of `FieldPlayerLocomotion`: the arm swing of a man without his stick, read off his legs, and getting lower for a stick on the grass. Looks only |
 | `AthleteGoalie.cs` | The rest of `Athlete`: what a save costs the goalie (commitment, recovery, stick and foot drive) and the calls to the save art |
 | `AthleteGoalieContact.cs` | The rest of `Athlete`: the keeper's stick against the ball. Follows the ball's flight through the moving head every frame: catch, knock away or miss |
 | `FootworkAi.cs` | How a bot in his stance gets to his spot: settles, lets it drift a little, then slides all the way |

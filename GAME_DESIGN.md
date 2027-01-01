@@ -135,7 +135,7 @@ Goals and penalties are shown again in slow motion, from the side, to fill the w
 The faster the closing speed, the more likely a body check puts a player down: never at a plain run, about half the time from a sprint, nearly always when both men run at each other. Tap Cross, or throw R1 on the run, to body check; R1 standing or shuffling is a stick check. He is thrown the way he was hit, farther for a harder hit, and gets back up; any other body check knocks him back and folds him but he stays on his feet. A stick check only rocks him. Hitting the carrier's shielded side never takes the ball unless it knocks him down. A player without the ball is only shoved, unless the ball is loose and close. The loose body is for show: it never touches the ball or anyone else.
 
 ## Losing it
-Whoever has the ball knocked out can't pick it up again for 2.5 s, and whoever loses the stick can't pick it up for 2 s (put down: 1 s after getting up, for either).
+Whoever has the ball knocked out can't pick it up again for 2.5 s, and whoever loses the stick can't pick it up for 2 s (put down: 1 s after getting up, for either). To get his stick back a player has to run to it: he bends down and picks it up with one hand, on the run or standing.
 
 ## Yard sale
 

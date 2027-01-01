@@ -264,6 +264,7 @@ namespace Crosse
             dazeUntil = 0f;
             ResetSprint();
             RestoreStick();
+            ResetGrab();
             CancelHit();
             charge = 0f;
             charging = false;
@@ -369,6 +370,7 @@ namespace Crosse
                 else velocity = Vector3.zero;
                 if (isGoalie) { goalieStickActive = false; TickSave(dt); } // gets back up while everyone waits
                 ApplyFacing(dt);
+                FinishGrab(dt);
                 return;
             }
 
@@ -391,14 +393,13 @@ namespace Crosse
             desired = match.RestartSteer(this, desired);
             desired = ComeOn(desired);
             desired = TickScoop(desired, dt);
-            Locomote(desired, dt);
+            if (!TickGrab(desired, dt)) Locomote(desired, dt);
             if (screening && !wasScreening) screenSince = Time.time;
             wasScreening = screening;
             if (screenDisc != null && screenDisc.activeSelf != IsScreen) screenDisc.SetActive(IsScreen);
             EnforceCrease(dt);
             if (!isGoalie) TryPickup();
             else TickSave(dt);
-            TryRetrieveStick();
             StanceCheck(dt);
             ResolveStickCheck();
             BlockBalls();
@@ -407,6 +408,7 @@ namespace Crosse
             ApplyFacing(dt);
             if (isGoalie) GoalieContact(); // his stick is in place for this frame
             FinishScoop(dt);
+            FinishGrab(dt);
             ShowTired();
         }
 
@@ -712,6 +714,7 @@ namespace Crosse
             Vector3 look = aimBody ? facing : heading;
             if (ShotFacing(out Vector3 cage)) look = cage;
             if (ScoopFacing(out Vector3 ground)) look = ground;
+            if (grab == GrabState.Down) look = grabWay;
             if (look.sqrMagnitude < 0.001f) look = facing;
             Quaternion t = Quaternion.LookRotation(new Vector3(look.x, 0f, look.z));
             float turn = 1f - Mathf.Exp(-18f * dt);

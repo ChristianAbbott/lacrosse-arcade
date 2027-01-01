@@ -392,6 +392,7 @@ namespace Crosse
         void DropStick(Vector3 dir, float far)
         {
             hasStick = false;
+            StopGrab();
             shotPhase = ShotPhase.None;
             charging = false;
             pendingThrow = false;
@@ -411,7 +412,8 @@ namespace Crosse
             }
             p.y = 0f;
             go.transform.position = p;
-            go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            // the head lies away from him, more or less: coming back for it he takes it by the near part of the shaft
+            go.transform.rotation = Quaternion.LookRotation(Flat(dir).sqrMagnitude > 0.01f ? Flat(dir) : Vector3.forward) * Quaternion.Euler(0f, Random.Range(-80f, 80f), 0f);
 
             // a copy of the stick he was holding, turned so the shaft lies along the grass with its middle on the spot
             var copy = Instantiate(stickRig.gameObject, go.transform);
@@ -436,6 +438,7 @@ namespace Crosse
         void RestoreStick()
         {
             hasStick = true;
+            StopGrab();
             if (stickRig != null) stickRig.gameObject.SetActive(true);
             if (droppedStick != null)
             {
@@ -448,14 +451,6 @@ namespace Crosse
         const float LostBall = 2.5f;           // s after the hit before he can take the ball again
         const float LostStick = 2f;            // the same for his stick (never before it has landed)
         const float LostGripGettingUp = 1f;    // s after he is back on his feet, for either, if it put him down
-
-        void TryRetrieveStick()
-        {
-            if (hasStick || droppedStick == null || Time.time < knockdownUntil || Time.time < stickLandsAt) return;
-            Vector3 d = droppedStick.transform.position - Pos;
-            d.y = 0f;
-            if (d.magnitude < 1.1f) RestoreStick();
-        }
 
         /// <summary>
         /// Somebody else can take this ball right now and is closer to it (the man a pass is meant for counts as closer).

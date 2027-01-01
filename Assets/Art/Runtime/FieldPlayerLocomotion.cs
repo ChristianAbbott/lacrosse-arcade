@@ -6,7 +6,7 @@ namespace Crosse
 {
     /// <summary>Art-only baked poses from the approved Blender forward cycles and the V6 ready and shuffle poses.
     /// Uses the actual athlete velocity; never writes to gameplay transforms or state.</summary>
-    internal sealed class FieldPlayerLocomotion
+    internal sealed partial class FieldPlayerLocomotion
     {
         static readonly string[] Names = { "Pelvis", "Spine", "Neck", "Head",
             "Thigh_L", "Shin_L", "Foot_L", "Thigh_R", "Shin_R", "Foot_R" };
@@ -237,6 +237,7 @@ namespace Crosse
             legYaw = slant = steps = sink = slowFor = 0f; legsBack = stepping = runningOn = false;
             phase = weight = shuffleMix = sprintMix = stanceMix = mirrorMix = 0f;
             filteredVelocity = Vector3.zero; hasVelocity = false;
+            armPace = Mathf.MoveTowards(armPace, 0f, 4f * Time.deltaTime); // his arms drop
         }
 
         public void Apply(Athlete a, CarryShootV41 carryShoot = null, DefenderMotion defender = null)
@@ -353,7 +354,7 @@ namespace Crosse
             }
             // Keep applying the planted ready pose with L2 held, even at zero travel.
             bool moving = weight > .001f || (data.ready != null && stanceMix > .001f);
-            bool connected = data.version == 7 && a.hasStick && !a.Airborne &&
+            bool connected = data.version == 7 && !a.Airborne &&
                 PlayerPrefs.GetInt(AthleticMotion.Preference, 1) != 0;
             if (!connected) athletic.Reset();
             if (!moving && !layered && !defending && !connected && !gaze.Turned) { if (carryShoot != null) carryShoot.Step = phase; return; }
@@ -457,6 +458,7 @@ namespace Crosse
             if (layered) Jump(a, mix, yaw, ground, Quaternion.Inverse(yaw) * filteredVelocity);
             Untwist();
             Shuffle(a, yaw, ground, v, defending ? def.guard : 0f, dt);
+            Pump(a, yaw, speed, dt);
             float action = layered ? mix.shot : 0f;
             if (defending) action = Mathf.Max(action, Mathf.Max(def.checkIn, def.up) * def.body);
             if (connected)
@@ -474,7 +476,7 @@ namespace Crosse
                     Leg(4); Leg(7);
                 }
             }
-            gaze.Apply(a, dt, yaw, filteredVelocity, a.stance, a.Airborne ? 0f : 1f - Mathf.SmoothStep(0f, 1f, action), height, pos, rot, bindRot);
+            gaze.Apply(a, dt, yaw, filteredVelocity, a.stance, a.Airborne || a.PickingUpStick ? 0f : 1f - Mathf.SmoothStep(0f, 1f, action), height, pos, rot, bindRot);
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
         }
 

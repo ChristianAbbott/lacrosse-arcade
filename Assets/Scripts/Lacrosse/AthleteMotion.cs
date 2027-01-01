@@ -156,6 +156,7 @@ namespace Crosse
         void PresentStudy()
         {
             if (Out) { PresentBoxIdle(); return; }
+            ShowGrab();
             PresentCarryShoot();
             PresentDefense();
             if (PresentFaceoff() | PresentScoop()) { guideOut = 0f; return; }
