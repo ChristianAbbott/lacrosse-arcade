@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · No more dragging feet on L2
+- Moving sideways in the stance (L2, offense and defense, bots too) he slid one foot along the grass: at 5.3 m/s the foot that was down glided at 88% of his speed. His legs are too short to shuffle that fast. Past 2.2 m/s his hips now open and his legs run the way he goes, in real steps, while chest and stick stay where they were. In a check of the clip the foot that is down slides about 20%. Shorter steps when he goes slower.
+- The side-to-side shuffle steps remain for starting, stopping and small moves. In a quick cut he stays in his stride, and straight back he backpedals as before.
+- Speeds and controls are unchanged. The L3 side run uses the same legs and is still the fastest.
+- For ChatGPT to know about, at Christian's request: `FieldPlayerLocomotion` (`StrideFrom`, `ShortStride`, `StanceBounce`). No clip changed. Tested outside Unity only; not yet opened in Unity or played.
+
 ## 2027-01-01 · Defenders no longer shake in the shuffle
 - **The real cause of the twitch (you and the bots):** on defense the hips, chest and stick replayed a small shuffle move up to 6.5 times a second while the legs stepped far slower. Now they rock at most 1.8 times a second, about as often as both feet have stepped, and gently once he is moving at pace. In a side shuffle the hips turn at about 26 degrees a second on average, from 305, and the stick head moves at 0.7 m/s, from 3.4.
 - The drop step (hips swinging out and back) needs him to really give ground: 2.5 m/s, more back than sideways, and at most once every 1.6 s or so. It played from 1.5 m/s and again after 0.45 s.

@@ -216,7 +216,11 @@ namespace Crosse
         const float RunOutOfIt = 3.6f;                           // m/s ahead: from here he runs instead of shuffling
         const float RunOutClose = 5.5f, CloseIn = 2.2f;         // the same within this many metres of the man with the ball
         const float ModeSecs = .35f;                             // running or shuffling, he stays with it at least this long
-        float modeHeld;
+        const float StrideFrom = 2.2f, StrideUntil = 1.6f;      // m/s sideways in the stance: past this his hips open and his legs run that way. His legs are too short to shuffle faster without dragging a foot
+        const float CutSecs = .15f;                             // slower than that for only this long is a cut: he stays in his stride
+        const float ShortStride = .7f, FullStrideAt = 5f;       // the share of his stride he takes at StrideFrom, and m/s where it is all of it
+        const float StanceBounce = .014f;                       // m his body rises and falls with that stride
+        float modeHeld, slowFor;
         const float TwistMost = 42f, TwistToHips = 0.6f;         // degrees the shoulders may turn from the hips, and who gives way
         const float ShotLegsMost = 75f;                          // degrees his legs may turn from the shot he is taking on the run
         // ---- the stride at speed (see TUNING.md)
@@ -229,7 +233,7 @@ namespace Crosse
         void ClearBlend()
         {
             athletic.Reset();
-            legYaw = slant = steps = sink = 0f; legsBack = stepping = runningOn = false;
+            legYaw = slant = steps = sink = slowFor = 0f; legsBack = stepping = runningOn = false;
             phase = weight = shuffleMix = sprintMix = stanceMix = mirrorMix = 0f;
             filteredVelocity = Vector3.zero; hasVelocity = false;
         }
@@ -283,6 +287,9 @@ namespace Crosse
             float ahead = theirs != null && theirs.team != a.team && (theirs.Pos - a.Pos).sqrMagnitude < CloseIn * CloseIn ? RunOutClose : RunOutOfIt;
             bool run = v.z > (runningOn ? ahead - .6f : ahead) && v.z > speed * (runningOn ? .55f : .7f);
             run |= a.SideRunning && speed > 2.5f;
+            bool across = Mathf.Abs(v.x) > speed * (runningOn ? .35f : .5f);
+            slowFor = across && speed > StrideUntil ? 0f : slowFor + dt;
+            run |= across && speed > StrideFrom || runningOn && slowFor < CutSecs;
             modeHeld = a.stance ? modeHeld + dt : ModeSecs;
             if (run != runningOn && modeHeld >= ModeSecs) { runningOn = run; modeHeld = 0f; }
             stepping = a.stance && !a.Dashing && !a.Airborne && !runningOn && speed < 9f;
@@ -323,6 +330,7 @@ namespace Crosse
             float own = data.version == 7 ? forwardBurst * (1f - open) * (1f - warp) * Ramp(2f, 5f, speed) : 0f;
             style.Tick(dt);
             longer *= 1f + style.Stride * own;
+            if (data.version == 7) longer *= Mathf.Lerp(1f, Mathf.Lerp(ShortStride, 1f, Mathf.InverseLerp(StrideFrom, FullStrideAt, speed)), open);
             float forwardMix = data.version == 7 ? Ramp(5.35f, 7.65f, speed) : Ramp(7.8f, 13.5f, speed);
             float sprintTarget = data.sprint != null ? forwardBurst * forwardMix : 0f;
             sprintMix = Ease(sprintMix, sprintTarget, dt, sprintTarget > sprintMix ? .065f : .10f);
@@ -330,7 +338,7 @@ namespace Crosse
             // rather than hard-switching on a button press.
             float eligibility = Mathf.Max(runEligible, desiredShuffle);
             if (a.Dashing) eligibility *= forwardBurst;
-            float target = Ramp(.12f, 3.25f, speed) * eligibility;
+            float target = Ramp(.12f, Mathf.Lerp(3.25f, StrideFrom, open), speed) * eligibility; // in the stance all of it at once: half a stride drags its feet
             weight = Ease(weight, target, dt, target > weight ? .055f : .105f);
             shuffleMix = Ease(shuffleMix, desiredShuffle, dt, .082f);
             // A signed input ramp gives a stable left/right transition around zero.
@@ -439,6 +447,12 @@ namespace Crosse
             else look = Mathf.MoveTowards(look, 0f, 120f * dt);
             if (defending) Defend(defender, def, yaw, ground, turnedLegs);
             if (layered) Layer(carryShoot, mix, yaw, ground);
+            if (open * weight > .001f)
+            {
+                Vector3 lift = Vector3.up * (Mathf.Cos(phase * Mathf.PI * 4f) * StanceBounce * open * weight);
+                for (int i = 0; i < 4; i++) pos[i] += lift;
+                Leg(4); Leg(7);
+            }
             Untwist();
             Shuffle(a, yaw, ground, v, defending ? def.guard : 0f, dt);
             if (connected)

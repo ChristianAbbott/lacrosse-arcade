@@ -14,6 +14,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Cutting back: braking that counts as a cut, and how long the outside foot takes to get down and stays there | `ShuffleFeet.cs` | `CutHard =`, `Stab =`, `Hold =` | 25 m/s2; 0.11, 0.10 s |
 | Bot defenders: how far off his spot he sets off after it, and where he stops | `FootworkAi.cs` | `GoAt =`, `StopAt =` | 0.45, 0.12 m |
 | Bot defenders: when he gets into his stance near his spot off the ball, and when he runs again; how much nearer the carrier before he squares up after a run | `AthleteAi.cs` | `SetWithin =`, `SetUntil =`, `SquareUp =` | 1.9, 3.2 m; 1 m |
+| Stance: speed sideways where his hips open and his legs run instead of shuffling, and where they shuffle again | `Art/Runtime/FieldPlayerLocomotion.cs` | `StrideFrom =`, `StrideUntil =` | 2.2, 1.6 m/s |
+| Stance: length of those running steps when he is slow, and how much his body bounces | `Art/Runtime/FieldPlayerLocomotion.cs` | `ShortStride =`, `StanceBounce =` | 0.7 of a full stride; 0.014 m |
 | Shuffle: how far his hips drop and his chest gives as he lands (all of it in a cut, `Settle =` 0.4 of it in a plain step) | `Art/Runtime/FieldPlayerLocomotion.cs` | `LandSink =` | 0.06 m, 4 degrees |
 | Stance: feet from the middle, squat, how far the chest comes up (attacker, defender) | `Art/Runtime/FieldPlayerLocomotion.cs` | `FeetWide =`, `SquatDown =`, `ChestUp =` | 0.25, 0.27 m; 0.035, 0.06 m; 4, 8 degrees |
 | The most his shoulders turn from his hips | `Art/Runtime/FieldPlayerLocomotion.cs` | `TwistMost =` | 42 degrees |
