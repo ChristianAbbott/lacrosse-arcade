@@ -41,6 +41,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `ScoopMotion` | Hands the scoop pose to the body driver (`FieldPlayerLocomotion.ApplyScoop`, laid over the running pose) |
 | `AthleteGoalie.cs` | The rest of `Athlete`: what a save costs the goalie (commitment, recovery, stick and foot drive) and the calls to the save art |
 | `AthleteGoalieContact.cs` | The rest of `Athlete`: the keeper's stick against the ball. Follows the ball's flight through the moving head every frame: catch, knock away or miss |
+| `FootworkAi.cs` | How a bot in his stance gets to his spot: settles, lets it drift a little, then slides all the way |
 | `ShuffleFeet.cs` | Where a field player's feet stand and step in the stance and the shuffle (looks only). `FieldPlayerLocomotion.Shuffle` (art) bends his legs to them |
 | `GoalieFeet.cs` | Where the keeper's feet stand and step (looks only). `GoalieBodyV1.Walk` (art) bends his legs to them |
 | `AthleteGoalieBody.cs` | The rest of `Athlete`: shots off the keeper's helmet, chest, arms, legs and feet, where they are drawn |

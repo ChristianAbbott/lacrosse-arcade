@@ -7,6 +7,14 @@ namespace Crosse
     {
         // ---------------------------------------------------------------- bot AI
 
+        // playing defense, what he is doing holds until it is clearly time for something else: right on a limit he would flip
+        // between running and his stance many times a second
+        const float SetWithin = 1.9f, SetUntil = 3.2f; // m from his spot off the ball: he gets into his stance, and runs again
+        const float SquareUp = 1f;                     // m nearer the carrier than where he breaks into a run before he squares up again
+        const float HoldSlack = 1.2f;                  // m the carrier must come inside the line he waits on before he goes out to him
+        SettledSteps settled;
+        bool wasSet, heldBack;                         // off the ball he is in his stance; on it he is waiting for the carrier
+
         static Vector3 Arrive(Vector3 from, Vector3 spot)
         {
             Vector3 d = spot - from;
@@ -358,7 +366,11 @@ namespace Crosse
                 foreach (var o in match.athletes)
                     if (o.team != team && !o.isGoalie && !o.Out && Vector3.Distance(o.Pos, Pos + desired.normalized * 3f) < 2.5f) run = false;
             }
-            else if (h.team != team) run = allOut = Vector3.Distance(h.Pos, Pos) < 9f && Vector3.Distance(h.Pos, Pos) > 1.8f && h.velocity.magnitude > 5f;
+            else if (h.team != team)
+            {
+                float d = Vector3.Distance(h.Pos, Pos); // once he runs with him he keeps at it: no stopping and starting at his shoulder
+                run = allOut = d < 9f && d > (Sprinting ? 1.3f : 1.8f) && h.velocity.magnitude > (Sprinting ? 4f : 5f);
+            }
             else run = false;
             // in his stance a bot only breaks into the side run with legs to spare
             if (stance && stamina < (Sprinting ? 0.35f : 0.6f)) run = allOut = false;
@@ -694,6 +706,10 @@ namespace Crosse
                     Vector3 toH = hp + holder.velocity * 0.12f - Pos;
                     toH.y = 0f;
                     float dh = toH.magnitude;
+                    bool holds = HoldsBack(holder, role.pickUp - (heldBack ? HoldSlack : 0f), myGoal);
+                    heldBack = holds;
+                    float runAt = role.mode == TeamDefense.Mode.Soft ? 7f : 4.5f;
+                    if (!wasSet) runAt -= SquareUp;
                     if (holder.isGoalie)
                     {
                         // can't enter the crease: stand off it and cover the outlets
@@ -710,7 +726,7 @@ namespace Crosse
                         move = back.normalized;
                         if (move.sqrMagnitude > 0.01f) facing = move;
                     }
-                    else if (dh > (role.mode == TeamDefense.Mode.Soft ? 7f : 4.5f) && !HoldsBack(holder, role.pickUp, myGoal))
+                    else if (dh > runAt && !holds)
                     {
                         move = toH.normalized;                      // close the gap at full speed
                         if (move.sqrMagnitude > 0.01f) facing = move.normalized;
@@ -732,13 +748,13 @@ namespace Crosse
                             spot = hp + gd * 1.5f + lat * (Vector3.Dot(Pos - hp, lat) >= 0f ? 1.3f : -1.3f);
                         }
                         // he does not chase out to the arch: he waits on the line between the carrier and the cage
-                        if (HoldsBack(holder, role.pickUp, myGoal))
+                        if (holds)
                         {
                             Vector3 fromCage = spot - myGoal;
                             fromCage.y = 0f;
                             if (fromCage.magnitude > role.pickUp) spot = myGoal + fromCage.normalized * role.pickUp;
                         }
-                        move = Arrive(Pos, spot);
+                        move = settled.Toward(Pos, spot, false, Time.deltaTime);
                         if (toH.sqrMagnitude > 0.01f)
                             facing = Vector3.RotateTowards(facing, toH.normalized, Mathf.Lerp(240f, 480f, match.botSkill) * Mathf.Deg2Rad * Time.deltaTime, 0f); // reads him, but not instantly
 
@@ -771,7 +787,7 @@ namespace Crosse
                     // off the ball: cover my man goal-side, sag toward the cage when he is far away, rotate when a teammate slides
                     Vector3 spot = role.spot;
                     float ds = Vector3.Distance(Pos, spot);
-                    move = Arrive(Pos, spot);
+                    heldBack = false;
                     if (role.sprint && ds > 1.5f)
                     {
                         // beaten up the field: run back and pick a man up
@@ -780,15 +796,22 @@ namespace Crosse
                         move = back.normalized;
                         facing = move;
                     }
-                    else if (ds < 2.5f)
+                    else if (ds < (wasSet ? SetUntil : SetWithin))
                     {
+                        move = settled.Toward(Pos, spot, true, Time.deltaTime);
                         stance = true; // set: shuffle with the man, eyes on him and the ball
                         Vector3 look = (role.man != null ? role.man.Pos : hp) - Pos;
                         look.y = 0f;
                         if (look.sqrMagnitude > 0.01f) facing = look.normalized;
                     }
-                    else if (move.sqrMagnitude > 0.01f) facing = move.normalized;
+                    else
+                    {
+                        move = Arrive(Pos, spot);
+                        if (move.sqrMagnitude > 0.01f) facing = move.normalized;
+                    }
                 }
+                wasSet = stance;
+                if (!stance) settled.Forget();
             }
             else
             {

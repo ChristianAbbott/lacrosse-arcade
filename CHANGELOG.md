@@ -2,6 +2,13 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2026-12-31 · Players on defense no longer twitch
+- **Legs (you and the bots):** in the shuffle the feet snapped from shoulder width to nearly a split and back about three times a second, under a still upper body. Now he takes about 3.5 steps a second instead of 6, his feet stay 0.44 to 0.84 m apart (0.45 to 0.98 before), and they move about half as fast. The price: the foot on the grass glides with him a little more. Your speed has not changed.
+- **Bot defenders:** right on a limit they flipped between running and the stance, or started and stopped, up to ten times a second. Now they settle, let their man drift half a metre, then slide all the way, and keep running or shuffling until it is clearly time to change. The same goes for going out to the carrier and for the side run.
+- The pace in the defensive stance no longer jumps from 5.3 to 7.8 m/s at one angle; it builds up. A thumb resting on the slow shuffle's limit no longer flips between slow and fast.
+- New `FootworkAi.cs`. `ShuffleFeet` has new numbers only.
+- Tested outside Unity only: the real foot code and the new bot steps were run in a small simulation, before against after. Not yet opened in Unity or played. Bots may give a little more room; watch how easy they are to beat.
+
 ## 2027-01-01 · Straighter running back, and a real face-off crouch
 - **Running:** the hips now lean along with the chest and the back is one even curve. Before, the hips stayed upright while only the chest leaned, and the lower back was bent inward on purpose, so his seat stuck out. It shows on every run, with and without the ball, and also in the stance, shots and checks. His stride, head, arms and stick are where they were.
 - **Face-off:** from Christian's photo (Notre Dame and Duke): hips tipped over and a little higher, a rounded back, and the back foot closer under him with the knee bent. Helmets, hands and sticks have not moved, so the gap between the two men is the same.

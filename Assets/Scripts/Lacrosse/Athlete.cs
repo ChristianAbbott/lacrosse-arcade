@@ -584,12 +584,15 @@ namespace Crosse
         Wind headWind, bodyWind;
         float LongWay { get { return isControlled ? 165f : 125f; } } // only a turn at least this big may go the other way round
 
+        bool slowSlide; // you are easing along in the slow shuffle: a thumb resting on the limit does not flip between the two
+
         void Locomote(Vector3 desired, float dt)
         {
             float speed = HasBall ? 6.6f : (isGoalie ? 6.2f : 7.8f);
             if (charging) speed *= 1f - WindSlow * charge;
             if (Time.time < dazeUntil) speed *= 0.55f; // dazed after a big hit
             float accel = RunAccel;
+            bool slow = false;
             bool omni = stance || isGoalie; // the stance (and the goalie) can shuffle in any direction
             if (stance)
             {
@@ -597,20 +600,22 @@ namespace Crosse
                 // facing direction = normal speed; side shuffle = slower; back-pedal = slowest. Planted feet also mean slower
                 // direction changes, so a fast carrier can beat a defender who stays in the stance.
                 float fd = desired.sqrMagnitude > 0.01f ? Vector3.Dot(desired.normalized, facing) : 1f;
-                speed = fd < -0.3f ? 5.0f : (fd < 0.3f ? FastSlide : 7.8f); // L3 makes it a side run (SprintMul)
+                speed = fd < -0.3f ? 5.0f : Mathf.Lerp(FastSlide, 7.8f, Mathf.InverseLerp(0.15f, 0.45f, fd)); // no jump in pace as his man turns him. L3 makes it a side run (SprintMul)
                 Athlete bh = match.ball.holder;
                 bool attacking = bh == null || bh.team == team;
                 if (attacking) speed = Mathf.Abs(fd) < 0.5f ? SideHop : Mathf.Min(speed, 6f); // on offense it is a controlled shuffle, not a run
                 if (HasBall) speed *= Protecting ? 0.8f : 0.9f; // shuffling with the ball is slower than carrying it
                 accel = attacking ? SideCut : 50f;
                 // you, on defense: tilt the stick only part of the way for the slow shuffle
-                if (!attacking && isControlled && !Sprinting && desired.sqrMagnitude > 0.01f && desired.magnitude < SlowTilt)
+                if (!attacking && isControlled && !Sprinting && desired.sqrMagnitude > 0.01f && desired.magnitude < SlowTilt + (slowSlide ? 0.05f : -0.05f))
                 {
+                    slow = true;
                     speed = Mathf.Min(speed, SlowSlide);
                     desired.Normalize();
                 }
             }
-            else if (isGoalie) accel = (goalieStickActive ? 45f : 20f) * GoalieFooting(desired); // no shot on its way: he glides into place
+            slowSlide = slow;
+            if (!stance && isGoalie) accel = (goalieStickActive ? 45f : 20f) * GoalieFooting(desired); // no shot on its way: he glides into place
             if (sticksUp) speed *= 0.8f;
             if (screening) speed *= 0.25f; // planted: a screen is a wall, not a runner
             speed *= runMul * (stance ? stanceMul : 1f) * SprintMul * BotPace();
