@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · Hands that really hold the stick
+- Christian saw hands leaving the stick. The gloves were on the shaft, but where a stick was out of reach the arm was drawn up to twice its length, with the wrist folded back over 100 degrees. Now field players' arms keep their own length: a hand slides along the shaft to where the arm reaches it, the shoulder gives up to 7.5 cm, the glove turns about the shaft so the hand goes on from the forearm, and the elbow swings to keep the wrist straight. In the hardest checks and at the very end of a standing shot an arm still grows 8 to 15% for a few frames.
+- All field player moves: carrying, sprinting, shots, passes, scoops, defense and face-offs, both hands. The stick, the ball and every timing are where they were. Goalies keep their own arms.
+- Jump shot: on the step after the landing the knee goes straight ahead and no longer swings outward.
+- `BasePlayerFieldPreview.Arm` and `FieldPlayerLocomotion.Jump`. For ChatGPT to know about, at Christian's request. No clip changed. Tested outside Unity with the real arm code, gloves and stick in 59 moves; not yet opened in Unity or played.
+
 ## 2027-01-01 · Jump shot: the landing foot stays where it lands
 - Christian saw the foot slide as he came down. It did: it was carried along with his body, and the run picked up half a step out. Now he reaches out for the grass, the foot stays where it first touches while he goes over it, then lifts as the free leg comes through for the next step. Jumping off a foot he already stands on no longer drags it either.
 - His legs stay in one piece all the way through: every bone keeps its own length, the knees bend forward and the feet stay on the shins. As soon as he lands, the free knee drives through and that foot takes the next step.

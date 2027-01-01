@@ -15,6 +15,15 @@ namespace Crosse
         const string ModelPath = "Art/BasePlayer_v1_1";
         const float PreviewHeight = 2.12f; // match the legacy helmet-top silhouette, not collider size.
         const float MaxArmStretch = 2.2f;
+        // ---- how field players hold the stick (see TUNING.md)
+        internal const float ArmShoulder = .075f;     // m the shoulder gives toward a hand that is far away
+        internal const float ArmHand = .141f;         // m from the wrist to the middle of the shaft, in the closed glove
+        internal const float ArmTopSlide = .22f, ArmLowSlide = .25f; // m a hand may slide along the shaft to where the arm reaches it
+        internal const float ArmGloves = .24f;        // m between the two hands, at least
+        internal const float ArmWrist = 30f;          // degrees a wrist bends before the elbow moves to help
+        internal const float ArmSwing = 75f;          // degrees the elbow may swing round the arm for that, either way
+        internal const float ArmLean = 24f;           // degrees the fist may lean on the shaft
+        internal const int ArmTries = 4;              // how finely that is looked for
         readonly Dictionary<Athlete, Visual> visuals = new Dictionary<Athlete, Visual>();
         readonly List<Athlete> stale = new List<Athlete>();
         readonly HashSet<Athlete> rejected = new HashSet<Athlete>();
@@ -217,6 +226,96 @@ namespace Crosse
                 bone.SetPositionAndRotation(after + turn * (bone.position - before), turn * bone.rotation);
             }
 
+            /// <summary>Where the shoulder is once the chest has moved.</summary>
+            public Vector3 Shoulder(Vector3 before, Vector3 after, Quaternion turn)
+            {
+                upper.Reset(); fore.Reset(); hand.Reset();
+                return after + turn * (upper.Bone.position - before);
+            }
+
+            /// <summary>How far along the shaft (+ = to the head) a hand has to slide for the arm to reach it, its length as it is.</summary>
+            public float Slide(Vector3 shoulder, Vector3 contact, Vector3 shaft)
+            {
+                float reach = ((fore.Bone.position - upper.Bone.position).magnitude + (hand.Bone.position - fore.Bone.position).magnitude) * .96f;
+                Vector3 d = shoulder - contact;
+                float along = Vector3.Dot(d, shaft), off = Mathf.Max(0f, (d - shaft * along).magnitude - ArmHand);
+                float room = Mathf.Sqrt(Mathf.Max(0f, reach * reach - off * off));
+                return along - Mathf.Clamp(along, -room, room);
+            }
+
+            /// <summary>Two bones of their real length from shoulder to wrist, the elbow on the side of the pole. Far away the
+            /// shoulder gives first, then the arm a very little.</summary>
+            static Vector3 Elbow(ref Vector3 shoulder, Vector3 wrist, Vector3 pole, float l1, float l2)
+            {
+                Vector3 line = wrist - shoulder;
+                float far = line.magnitude, most = (l1 + l2) * .99f;
+                if (far > most)
+                {
+                    shoulder += line / far * Mathf.Min(far - most, ArmShoulder);
+                    line = wrist - shoulder; far = line.magnitude;
+                    float longer = Mathf.Max(1f, far / most);
+                    l1 *= longer; l2 *= longer;
+                }
+                if (far < .001f) return shoulder;
+                Vector3 way = line / far, side = Vector3.ProjectOnPlane(pole - shoulder, way).normalized;
+                far = Mathf.Max(far, Mathf.Abs(l1 - l2) + .005f);
+                float cos = Mathf.Clamp((l1 * l1 + far * far - l2 * l2) / (2f * l1 * far), -1f, 1f);
+                return shoulder + way * (l1 * cos) + side * (l1 * Mathf.Sqrt(1f - cos * cos));
+            }
+
+            /// <summary>A field player's arm on the stick. The glove stays closed round the shaft and turns about it, so the hand
+            /// goes on from the forearm. Where that is not enough the elbow swings a little up or down round the arm: what matters
+            /// is that no wrist folds back.</summary>
+            void Hold(Vector3 shoulder, Vector3 contact, Vector3 shaft, Vector3 palm, Vector3 pole, Transform closed, FieldPlayerLocomotion motion,
+                float l1, float l2, out Vector3 at, out Vector3 elbow, out Vector3 wrist)
+            {
+                palm = Vector3.ProjectOnPlane(palm, shaft).normalized;
+                Vector3 line = (contact - shoulder).normalized;
+                float sum = 0f, swing = 0f, best = float.MaxValue;
+                for (int i = -ArmTries; i <= ArmTries; i++)
+                {
+                    Try(ArmSwing * i / ArmTries, out _, out _, out _, out _, out float bend);
+                    float over = Mathf.Max(0f, bend - ArmWrist) / 20f, off = (float)i / ArmTries;
+                    swingCost[i + ArmTries] = over * over + off * off;
+                    best = Mathf.Min(best, swingCost[i + ArmTries]);
+                }
+                // the weight of all of them and not the best one, so an elbow never jumps from one side to the other
+                for (int i = -ArmTries; i <= ArmTries; i++)
+                {
+                    float w = Mathf.Exp((best - swingCost[i + ArmTries]) * 3f);
+                    sum += w; swing += w * ArmSwing * i / ArmTries;
+                }
+                Try(swing / sum, out at, out elbow, out wrist, out Quaternion frame, out _);
+                if (motion != null)
+                {
+                    // off his ribs, without making the arm any longer
+                    Vector3 clear = motion.ClearElbow(elbow, pole);
+                    if ((clear - elbow).sqrMagnitude > 1e-8f) { at = shoulder; elbow = Elbow(ref at, wrist, clear, l1, l2); }
+                }
+                closed.SetPositionAndRotation(contact, frame);
+
+                void Try(float turn, out Vector3 from, out Vector3 bent, out Vector3 joint, out Quaternion grip, out float fold)
+                {
+                    Vector3 to = shoulder + Quaternion.AngleAxis(turn, line) * (pole - shoulder), hold = line;
+                    from = shoulder; bent = to; joint = contact; grip = Quaternion.identity;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector3 across = (Vector3.ProjectOnPlane(hold, shaft) + palm * .2f).normalized;
+                        if (across.sqrMagnitude < .5f) across = Vector3.ProjectOnPlane(facing.forward, shaft).normalized;
+                        // a fist is not quite square on what it holds
+                        float lean = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(Vector3.Dot(hold, shaft), -1f, 1f)) * Mathf.Rad2Deg * .5f, -ArmLean, ArmLean);
+                        grip = Quaternion.AngleAxis(lean, Vector3.Cross(across, shaft)) * Quaternion.LookRotation(shaft, Vector3.Cross(shaft, across));
+                        joint = contact + grip * new Vector3(-ArmHand, .015f * side, -.012f);
+                        from = shoulder;
+                        bent = Elbow(ref from, joint, to, l1, l2);
+                        hold = (joint - bent).normalized;
+                    }
+                    fold = Vector3.Angle(hold, contact - joint);
+                }
+            }
+
+            readonly float[] swingCost = new float[2 * ArmTries + 1];
+
             public void Pose(bool holdingStick, Vector3 chestBefore, Vector3 chestAfter, Quaternion chestTurn,
                 Transform closed, Vector3 contact, Vector3 shaft, Vector3 palm, Vector3 elbowHint,
                 bool free, Vector3 freeWrist, FieldPlayerLocomotion motion, GoalieBodyV1 goalie = null, bool physicalRight = false, bool topHand = false)
@@ -275,6 +374,23 @@ namespace Crosse
                 Vector3 elbow = shoulder + direction * (a * cosA) + perp.normalized * (a * sinA);
                 if (attached && motion != null && elbowHint.sqrMagnitude > .00001f)
                     elbow = motion.ClearElbow(elbow, elbowHint);
+                if (goalie == null && attached)
+                {
+                    Hold(shoulder, contact, shaft, palm, shoulder + (perp.normalized + direction * .2f) * l1, closed, elbowHint.sqrMagnitude > .00001f ? motion : null,
+                        l1, lf, out Vector3 at, out elbow, out Vector3 joint);
+                    u.position = shoulder = at;
+                    Lay(elbow, joint, Quaternion.FromToRotation(handRest, contact - joint));
+                    return;
+                }
+                if (goalie == null && free)
+                {
+                    // the hand that is off the stick: the same swing, no further out than his arm is long
+                    Vector3 hint = motion != null ? motion.ClearElbow(elbowHint, elbowHint, true) : elbowHint;
+                    elbow = Elbow(ref shoulder, freeWrist, hint, l1, lf);
+                    u.position = shoulder;
+                    Lay(elbow, freeWrist, Quaternion.FromToRotation(handRest, contact - freeWrist));
+                    return;
+                }
                 // The live fitted shaft takes precedence over the reach proxy. The visual
                 // forearm can stretch, but never displaces a grip, stick, pocket or collider.
                 if (attached || free) target = contact;
@@ -309,6 +425,17 @@ namespace Crosse
                 fore.ScaleLength(foreAxis, (wrist - elbow).magnitude / lf);
                 h.position = wrist;
                 h.rotation = lowerTurn * h0;
+
+                void Lay(Vector3 bend, Vector3 end, Quaternion palmTurn)
+                {
+                    u.rotation = Quaternion.FromToRotation(upperRest, bend - shoulder) * u0;
+                    upper.ScaleLength(upperAxis, (bend - shoulder).magnitude / l1);
+                    f.position = bend;
+                    f.rotation = Quaternion.FromToRotation(foreRest, end - bend) * f0;
+                    fore.ScaleLength(foreAxis, (end - bend).magnitude / lf);
+                    h.position = end;
+                    h.rotation = palmTurn * h0;
+                }
             }
         }
 
@@ -618,9 +745,32 @@ namespace Crosse
                     Vector3 forward = Vector3.ProjectOnPlane(athlete.facingRoot.forward, Vector3.up);
                     if (forward.sqrMagnitude > .001f) yaw = Quaternion.LookRotation(forward);
                 }
+                // V6 mesh centreline is 15 mm forward of the pocket's local Y axis.
+                float topDepth = .6f, lowDepth = 1.05f;
+                if (authored)
+                {
+                    topDepth = Mathf.Clamp(Vector3.Dot(sample.pocket - sample.top, sample.shaft), .33f, 1.05f);
+                    lowDepth = Mathf.Clamp(Vector3.Dot(sample.pocket - sample.guide, sample.shaft), .33f, 1.05f);
+                }
+                if (ready && !keeping) SlideHands();
                 ApplyArm(leftArm, false);
                 ApplyArm(rightArm, true);
                 if (keeper != null) keeper.Report(athlete);
+
+                // the stick is where the play has it. A hand that is out of reach slides along the shaft, the arm does not grow
+                void SlideHands()
+                {
+                    Arm topArm = right ? rightArm : leftArm, lowArm = right ? leftArm : rightArm;
+                    float Reach(Arm arm, float depth, float up, float down) => Mathf.Clamp(depth - Mathf.Clamp(
+                        arm.Slide(arm.Shoulder(before, after, turn), fitted.TransformPoint(0f, -depth, .015f), shaft), -down, up), .33f, 1.05f);
+                    topDepth = Reach(topArm, topDepth, .05f, ArmTopSlide);
+                    if (one) return;
+                    lowDepth = Reach(lowArm, lowDepth, ArmLowSlide, .05f);
+                    float close = ArmGloves - (lowDepth - topDepth);
+                    if (close <= 0f) return;
+                    lowDepth = Mathf.Min(1.05f, lowDepth + close * .5f);
+                    topDepth = lowDepth - ArmGloves;
+                }
 
                 void ApplyArm(Arm arm, bool physicalRight)
                 {
@@ -641,10 +791,7 @@ namespace Crosse
                         else
                         {
                             closed = physicalRight ? look.closedR : look.closedL;
-                            // V6 mesh centreline is 15 mm forward of the pocket's local Y axis.
-                            float depth = authored ? Vector3.Dot(sample.pocket -
-                                (top ? sample.top : sample.guide), sample.shaft) : top ? .60f : 1.05f;
-                            contact = fitted.TransformPoint(0f, -Mathf.Clamp(depth, .33f, 1.05f), .015f);
+                            contact = fitted.TransformPoint(0f, -(top ? topDepth : lowDepth), .015f);
                             if (keeping) contact = fitted.TransformPoint(0f, -(top ? GoalieBodyV1.TopGrip : lowGrip), 0f);
                         }
                     }

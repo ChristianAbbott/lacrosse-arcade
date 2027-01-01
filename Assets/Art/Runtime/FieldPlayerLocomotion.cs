@@ -763,6 +763,10 @@ namespace Crosse
                 Vector3 now = restPos[plant + 2];
                 if (now.y < grass + bindPos[plant + 2].y + .03f && Vector3.Dot(now - ground, yaw * going.normalized) > -.05f) plantedAt = new Vector3(now.x, grass, now.z);
             }
+            // coming down, knees and toes turn to where he is running: the next step goes straight ahead
+            float reach = Mathf.SmoothStep(0f, 1f, (age - a.JumpSecs + JumpShotPose.ReachSecs) / JumpShotPose.ReachSecs);
+            Vector3 ahead = yaw * (going.z > .5f ? going.normalized : Vector3.forward);
+            Quaternion legsTo = Quaternion.Slerp(turned, Quaternion.LookRotation(ahead), reach);
             for (int thigh = 4; thigh < bones.Length; thigh += 3)
             {
                 bool stands = thigh == plant;
@@ -778,7 +782,6 @@ namespace Crosse
                     ankle = Vector3.Lerp(ankle, pos[thigh] + off, push);
                     // he reaches out for the grass where his stride comes down, so the foot can stay where it lands
                     Vector3 stride = restPos[thigh + 2];
-                    float reach = Mathf.SmoothStep(0f, 1f, (age - a.JumpSecs + JumpShotPose.ReachSecs) / JumpShotPose.ReachSecs);
                     ankle = Vector3.Lerp(ankle, new Vector3(stride.x, ankle.y, stride.z), reach);
                     ankle.y = Mathf.Lerp(ankle.y, sole, down);
                     ankle = pos[thigh] + Vector3.ClampMagnitude(ankle - pos[thigh], leg * .985f); // never longer than his leg is
@@ -788,10 +791,10 @@ namespace Crosse
                 }
                 ankle.y = Mathf.Max(ankle.y, sole);
                 ankle = Within(thigh, ankle, leg);
-                Leg(thigh, ankle, turned * Vector3.forward);
+                Leg(thigh, ankle, Vector3.Lerp(turned * Vector3.forward, Hinge(ankle - pos[thigh], ahead), reach).normalized);
                 // toes down in the air, flat on the grass
                 float high = Mathf.Clamp01((ankle.y - sole) / .2f), point = (stands ? 32f : key.toes) * high;
-                Quaternion flat = turned * Quaternion.Euler(point, 0f, 0f) * bindRot[thigh + 2];
+                Quaternion flat = legsTo * Quaternion.Euler(point, 0f, 0f) * bindRot[thigh + 2];
                 // a foot kicked up behind goes with the shin
                 rot[thigh + 2] = stands ? flat : Quaternion.Slerp(flat, rot[thigh + 1] * Quaternion.Inverse(bindRot[thigh + 1]) * Quaternion.Euler(key.toes, 0f, 0f) * bindRot[thigh + 2], high);
             }
@@ -808,8 +811,15 @@ namespace Crosse
             float lift = Mathf.Max((since - JumpShotPose.HoldSecs) / JumpShotPose.LiftSecs, (past - JumpShotPose.HoldPast) / JumpShotPose.LiftPast);
             // he holds the spot he landed on while he goes over it. The free leg takes the next step at once
             float stand = up ? w : 1f - Mathf.SmoothStep(0f, 1f, lift), kick = up ? w : 1f - Mathf.SmoothStep(0f, 1f, since / JumpShotPose.SwingSecs);
-            Blend(plant, up ? jumpPos[plant + 2] : landedAt, stand, leg);
-            Blend(free, jumpPos[free + 2], kick, leg);
+            Blend(plant, up ? jumpPos[plant + 2] : landedAt, stand, leg, up ? Vector3.zero : ahead, w);
+            Vector3 swing = jumpPos[free + 2];
+            if (!up)
+            {
+                // it comes in under his hips first, so it goes past the other leg and not round it
+                Vector3 side = Vector3.Cross(Vector3.up, ahead);
+                swing += side * (Vector3.Dot(restPos[free + 2] - swing, side) * Mathf.SmoothStep(0f, 1f, since / (JumpShotPose.SwingSecs * .6f)));
+            }
+            Blend(free, swing, kick, leg, up ? Vector3.zero : ahead, w);
         }
 
         readonly Vector3[] jumpPos = new Vector3[10];
@@ -825,19 +835,25 @@ namespace Crosse
             return new Vector3(pos[thigh].x + way.x, Mathf.Clamp(ankle.y, pos[thigh].y - room, pos[thigh].y + room), pos[thigh].z + way.z);
         }
 
+        /// <summary>Which way a knee bends with the leg along this line, so that it stays over the foot and never swings out.</summary>
+        static Vector3 Hinge(Vector3 line, Vector3 ahead) => Vector3.Cross(line, Vector3.Cross(Vector3.up, ahead)).normalized;
+
         /// <summary>One leg between the run (0) and the jump shot (1), always in one piece.</summary>
-        void Blend(int thigh, Vector3 jumpAnkle, float w, float leg)
+        /// <param name="ahead">Where the knee goes on the step after the landing. Zero = where it pointed in the jump.</param>
+        /// <param name="straight">How firmly it goes there (0 to 1) as his stride takes over.</param>
+        void Blend(int thigh, Vector3 jumpAnkle, float w, float leg, Vector3 ahead, float straight)
         {
             int shin = thigh + 1, foot = thigh + 2;
             Quaternion pelvis = rot[0] * Quaternion.Inverse(bindRot[0]);
             for (int i = thigh; i <= foot; i++) { pos[i] = pos[0] + pelvis * (bindPos[i] - bindPos[0]); rot[i] = pelvis * bindRot[i]; }
             Vector3 ankle = Within(thigh, Vector3.Lerp(restPos[foot], jumpAnkle, w), leg);
+            if (ahead != Vector3.zero) ahead = Hinge(ankle - pos[thigh], ahead);
             Vector3 Knee(Vector3[] p)
             {
                 Vector3 bend = Vector3.ProjectOnPlane(p[shin] - p[thigh], (p[foot] - p[thigh]).normalized);
-                return Vector3.Lerp(pelvis * Vector3.forward, bend.normalized, bend.magnitude / .05f); // a straight leg has no say
+                return Vector3.Lerp(ahead != Vector3.zero ? ahead : pelvis * Vector3.forward, bend.normalized, bend.magnitude / Mathf.Lerp(.05f, .25f, ahead != Vector3.zero ? straight : 0f)); // a straight leg has no say
             }
-            Leg(thigh, ankle, Vector3.Lerp(Knee(restPos), Knee(jumpPos), w).normalized);
+            Leg(thigh, ankle, Vector3.Lerp(Knee(restPos), ahead != Vector3.zero ? ahead : Knee(jumpPos), ahead != Vector3.zero ? Mathf.Max(w, straight) : w).normalized);
             // how the bones roll about their own length
             Vector3[] at = { pos[thigh], pos[shin], pos[foot] };
             for (int i = thigh; i < foot; i++)

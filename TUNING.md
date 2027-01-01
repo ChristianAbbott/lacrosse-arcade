@@ -137,6 +137,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Jump shot: the soonest and latest the ball leaves after the button | `AthleteMoves.cs` | `JumpSoonest =`, `JumpRelease =` | 0.3, 0.46 s |
 | Jump shot: how far hips and chest turn, the lean, and where both feet go, frame by frame | `Art/Runtime/JumpShotPose.cs` | `Keys =` | hips 78 degrees away, then 30 past; lean 18 back, then 42 over |
 | Jump shot: how long the landing foot stays put, in time and in distance | `Art/Runtime/JumpShotPose.cs` | `HoldSecs =`, `HoldPast =` | 0.08 s or 0.3 m past it |
+| Hands on the stick: how far a hand slides along the shaft to be in reach (top, bottom), and how far the shoulder gives | `Art/Runtime/BasePlayerFieldPreview.cs` | `ArmTopSlide =`, `ArmLowSlide =`, `ArmShoulder =` | 0.22, 0.25, 0.075 m |
+| Hands on the stick: how far a wrist bends before the elbow swings to help, and how far it may swing | `Art/Runtime/BasePlayerFieldPreview.cs` | `ArmWrist =`, `ArmSwing =` | 30, 75 degrees |
 | Pass: seconds from the button to the ball leaving, and the extra for turning right round | `AthleteCarryShoot.cs` | `PassWind =`, `PassTurnWind =` | 0.2, up to 0.1 s |
 | Pass: how much of the shot wind-up it uses, and how far his chest may stay off the throw | `AthleteCarryShoot.cs` | `PassCoil =`, `PassOpen =` | 0.45, 40 degrees |
 | Pass follow-through: how long, how long it stays out | `AthleteCarryShoot.cs` | `PassFollowSecs =`, `PassHold =` | 0.42, 0.14 s |

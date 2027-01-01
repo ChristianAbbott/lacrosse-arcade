@@ -43,6 +43,7 @@ Keep the original reference, editable art source and relevant runtime asset path
 - 2027-01-01: Christian had Claude make the legs run, hips open, when he moves sideways in the stance (`FieldPlayerLocomotion.Apply`), so no foot drags. The clips are unchanged. ChatGPT: please pull before editing that file, and review how it looks. The default assignments above have not changed.
 
 - 2027-01-01: Christian had Claude do the body of the jump shot from his footage (`JumpShotPose.cs`, `FieldPlayerLocomotion.Jump`). The V4.1 clips are unchanged and still carry the stick. ChatGPT: please pull before editing those files, and review how it looks. The default assignments above have not changed.
+- 2027-01-01: Christian had Claude fix how field players' arms hold the stick (`BasePlayerFieldPreview.Arm`). The clips are unchanged. ChatGPT: please pull before editing that file, and review how it looks. The default assignments above have not changed.
 
 ## Recall phrase
 
