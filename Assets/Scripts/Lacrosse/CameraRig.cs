@@ -49,6 +49,7 @@ namespace Crosse
         const float FollowPull = 3f, FollowMost = 140f;       // degrees per second for each degree past that, and the fastest
         const float FollowEase = 0.22f, FollowBallSecs = 0.25f; // eases in and out; the ball it goes by trails the real one
         const float FollowRest = 1.2f;                        // s: hands off after the player turned the view himself
+        const float FollowBackSecs = 1.5f;                    // s: then it takes over again little by little
         const float StickNudge = 0.08f, StickFlick = 0.7f;    // left stick: smaller moves are a held stick, bigger ones a new push
         const float StickTakeBack = 150f;                     // degrees given back to the view for each unit the stick is moved
         float followSpeed, followAccel, followFrom;
@@ -239,6 +240,7 @@ namespace Crosse
                 to.y = 0f;
                 want = Mathf.Clamp(TurnTo(ViewYaw, to, Behind ? FollowSlackBehind : FollowSlackWide) * FollowPull, -FollowMost, FollowMost);
                 want *= Mathf.InverseLerp(2f, 6f, to.magnitude); // right next to him the way there swings about
+                want *= Mathf.SmoothStep(0f, 1f, (Time.time - followFrom) / FollowBackSecs); // no jolt away from where he put the view
                 if (Mathf.Abs(want) > 40f && Mathf.Abs(followSpeed) > 10f && want * followSpeed < 0f && Vector3.Dot(Quaternion.Euler(0f, ViewYaw, 0f) * Vector3.forward, to.normalized) < -0.8f) want = -want; // straight behind him: do not dither
             }
             followSpeed = Mathf.SmoothDamp(followSpeed, want, ref followAccel, FollowEase, Mathf.Infinity, dt);
