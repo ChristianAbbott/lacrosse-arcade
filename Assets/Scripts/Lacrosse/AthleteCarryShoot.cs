@@ -128,17 +128,17 @@ namespace Crosse
             idleClock = Mathf.Repeat(idleClock + dt, 52f / 60f);
 
             // where in the shot
-            bool shooting = winding || throwing || following;
+            bool shooting = winding || throwing || following, jumping = Airborne && release == ShotRelease.Jump && !passing;
             if (winding && shotPhase == ShotPhase.Winding)
             {
                 aimT0 = -1f;
-                shotFrame = Mathf.MoveTowards(shotFrame, WindFrame * charge, dt * WindRate);
+                shotFrame = Mathf.MoveTowards(shotFrame, WindFrame * (jumping ? 1f : charge), dt * WindRate); // in the air he always turns all the way
                 shotIn = Mathf.MoveTowards(shotIn, 1f, dt / 0.1f);
             }
             else if (winding || throwing)
             {
                 float left = ShotLeavesIn;
-                bool snap = passing || shotQuick || throwing && !isControlled;
+                bool snap = passing || !jumping && (shotQuick || throwing && !isControlled);
                 if (aimT0 < 0f)
                 {
                     aimT0 = Time.time;
@@ -235,7 +235,7 @@ namespace Crosse
 
         void TakeV41Pose(float k)
         {
-            v41Sample = carryShoot.StickPose(mix);
+            v41Sample = JumpShotPose.Follow(carryShoot.StickPose(mix), mix.shotFrame, JumpShotPose.Weight(JumpAge, AirSecs) * mix.shot);
             TakeSample(v41Sample, k);
             // with a defender on him the ball left early: the head starts there and swings back onto the authored path
             if (HasBall) crowded = Vector3.zero;

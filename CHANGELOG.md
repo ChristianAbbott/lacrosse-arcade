@@ -2,6 +2,11 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · A jump shot with the whole body in it
+- From Christian's footage: he plants the foot on his bottom hand's side (left for a righty), drives the other knee up and turns side-on to the cage, leaning away from it. Then the hips come round first, the chest whips after them, the free leg kicks out behind and he folds over toward the cage. He lands on the foot he left from and runs on. Before, his legs just kept running in the air under a turning chest. A lefty is the mirror image.
+- **Two small changes in feel:** he stays on the planted foot for 0.1 s before he leaves the grass (the jump still takes 0.6 s and is as high), and the ball leaves 0.3 s after the button at the soonest, from about 0.1, so he has time to turn. The latest is still 0.46 s. He always turns all the way, but power still comes from how long you wound up.
+- New `JumpShotPose.cs` (the poses) and `FieldPlayerLocomotion.Jump`. For ChatGPT to know about, at Christian's request. No clip changed. Tested outside Unity only, with the real pose code and player model; not yet opened in Unity or played.
+
 ## 2027-01-01 · No more dragging feet on L2
 - Moving sideways in the stance (L2, offense and defense, bots too) he slid one foot along the grass: at 5.3 m/s the foot that was down glided at 88% of his speed. His legs are too short to shuffle that fast. Past 2.2 m/s his hips now open and his legs run the way he goes, in real steps, while chest and stick stay where they were. In a check of the clip the foot that is down slides about 20%. Shorter steps when he goes slower.
 - The side-to-side shuffle steps remain for starting, stopping and small moves. In a quick cut he stays in his stride, and straight back he backpedals as before.

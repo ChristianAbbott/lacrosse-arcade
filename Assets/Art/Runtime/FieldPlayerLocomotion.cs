@@ -453,6 +453,7 @@ namespace Crosse
                 for (int i = 0; i < 4; i++) pos[i] += lift;
                 Leg(4); Leg(7);
             }
+            if (layered) Jump(a, mix, yaw, ground, Quaternion.Inverse(yaw) * filteredVelocity);
             Untwist();
             Shuffle(a, yaw, ground, v, defending ? def.guard : 0f, dt);
             if (connected)
@@ -720,6 +721,72 @@ namespace Crosse
                 p = Vector3.Lerp(p, ground + yaw * (bindPos[i] + dp * height), w);
                 q = Quaternion.Slerp(q, yaw * dq * bindRot[i], w);
             }
+        }
+
+        // ---------------------------------------------------------------- the jump shot
+
+        Vector3 plantedAt; // where he put his foot down to jump
+        bool planted;
+
+        /// <summary>A jump shot over the pose just built (JumpShotPose): off one foot, side-on to the cage, then round and over.</summary>
+        void Jump(Athlete a, in CarryShootV41.Mix m, Quaternion yaw, Vector3 ground, Vector3 going)
+        {
+            float age = a.JumpAge, w = JumpShotPose.Weight(age, a.JumpSecs) * m.shot;
+            if (w <= .001f || height < .1f) { planted = false; return; }
+            float hand = m.hand >= 0f ? 1f : -1f, grass = a.transform.position.y;
+            var key = JumpShotPose.At(m.shotFrame);
+            bool rightPlants = hand < 0f;
+            int plant = rightPlants == side > 0f ? 7 : 4, free = 11 - plant;
+            for (int i = 0; i < bones.Length; i++) { restPos[i] = pos[i]; restTurn[i] = rot[i]; }
+
+            // down on the planted foot, then up with him
+            float push = 1f - Mathf.SmoothStep(0f, 1f, (age - a.JumpPlantSecs) / .1f);
+            float down = Mathf.SmoothStep(0f, 1f, (age - a.JumpSecs + .08f) / .08f); // and his weight lands on it again
+            Vector3 across = yaw * Vector3.right, hips = ground + yaw * bindPos[0] + Vector3.down * (JumpShotPose.Load * height * Mathf.Max(push, .8f * down));
+            Quaternion over = Quaternion.AngleAxis(key.lean, across), chest = over * Quaternion.AngleAxis(key.chest * hand, Vector3.up);
+            for (int i = 1; i < 4; i++)
+            {
+                pos[i] = hips + chest * (restPos[i] - restPos[0]);
+                rot[i] = (i < 3 ? chest : Quaternion.AngleAxis(key.lean * .35f, across)) * rot[i]; // his eyes stay on the cage
+            }
+            pos[0] = hips;
+            Quaternion turned = yaw * Quaternion.Euler(0f, key.hips * hand, 0f), pelvis = Quaternion.AngleAxis(key.lean * .5f, across) * turned;
+            rot[0] = pelvis * bindRot[0];
+
+            float leg = Vector3.Distance(bindPos[4], bindPos[5]) + Vector3.Distance(bindPos[5], bindPos[6]);
+            if (!planted)
+            {
+                planted = true;
+                plantedAt = a.transform.position + yaw * (going.normalized * (JumpShotPose.Reach * Mathf.Clamp01(going.magnitude / 3f)) + new Vector3(bindPos[plant].x, 0f, 0f));
+            }
+            for (int thigh = 4; thigh < bones.Length; thigh += 3)
+            {
+                bool stands = thigh == plant;
+                for (int i = thigh; i < thigh + 3; i++) { pos[i] = hips + pelvis * (bindPos[i] - bindPos[0]); rot[i] = pelvis * bindRot[i]; }
+                Vector3 to = stands ? key.plant : key.free;
+                to.x *= hand;
+                Vector3 ankle = pos[thigh] + yaw * to * leg;
+                float sole = grass + bindPos[thigh + 2].y;
+                if (stands)
+                {
+                    Vector3 spot = plantedAt + Vector3.up * bindPos[thigh + 2].y;
+                    Vector3 off = Vector3.ClampMagnitude(spot - pos[thigh], leg * .985f); // his leg is only so long: then the heel comes up
+                    ankle = Vector3.Lerp(ankle, pos[thigh] + off, push);
+                    ankle.y = Mathf.Lerp(ankle.y, sole, down);
+                }
+                ankle.y = Mathf.Max(ankle.y, sole);
+                Leg(thigh, ankle, turned * Vector3.forward);
+                // toes down in the air, flat on the grass
+                float high = Mathf.Clamp01((ankle.y - sole) / .2f), point = (stands ? 32f : key.toes) * high;
+                Quaternion flat = turned * Quaternion.Euler(point, 0f, 0f) * bindRot[thigh + 2];
+                // a foot kicked up behind goes with the shin
+                rot[thigh + 2] = stands ? flat : Quaternion.Slerp(flat, rot[thigh + 1] * Quaternion.Inverse(bindRot[thigh + 1]) * Quaternion.Euler(key.toes, 0f, 0f) * bindRot[thigh + 2], high);
+            }
+            // he comes down on the foot he left from, so the run picks up with that one
+            if (w > .99f) phase = rightPlants ? 0f : .5f;
+            if (w >= 1f) return;
+            for (int i = 0; i < bones.Length; i++) { pos[i] = Vector3.Lerp(restPos[i], pos[i], w); rot[i] = Quaternion.Slerp(restTurn[i], rot[i], w); }
+            Leg(4); Leg(7);
         }
 
         // ---------------------------------------------------------------- the draw

@@ -215,7 +215,7 @@ namespace Crosse
                         if (letGo || Time.time - jumpFrom >= JumpShootBy)
                         {
                             BeginAim(charge, charge < QuickBelow, m);
-                            aimEndAt = Mathf.Min(aimEndAt, jumpFrom + JumpRelease);
+                            aimEndAt = Mathf.Clamp(aimEndAt, jumpFrom + JumpSoonest, jumpFrom + JumpRelease);
                         }
                     }
                     else if (letGo) BeginAim(charge, charge < QuickBelow, m);

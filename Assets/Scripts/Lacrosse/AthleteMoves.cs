@@ -16,6 +16,7 @@ namespace Crosse
         const float DragPoseSecs = 0.75f;   // reach, drag, pull back up: the stick takes this long
         const float FakeChain = 0.8f;       // after a shot fake a dodge is ready at once, and works better, for this long
         const float AirSecs = 0.6f, JumpShootBy = 0.3f, JumpRelease = 0.46f, JumpHeight = 0.7f;
+        const float PlantSecs = 0.1f, JumpSoonest = 0.3f; // s on the planted foot before he leaves the grass, and the soonest the ball leaves: he has to turn first
         const float TrickRange = 9f, TrickAimSecs = 0.28f;
         const float ProtectTurnMax = 75f, ProtectTurnRate = 240f; // shoulder defend: how far and how fast the body turns
         const float GuardTurnMax = 34f, GuardBackRate = 130f;    // carrying with a defender on him: a smaller turn, and how fast it comes back
@@ -44,6 +45,11 @@ namespace Crosse
         bool DragShowing { get { return Time.time < dragFrom + DragPoseSecs; } }
         // 0 at both ends of a face dodge, 1 with the stick right across
         float FaceSweep { get { return FaceDodging ? Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.time - faceFrom) / FaceSecs)) : 0f; } }
+        /// <summary>For the art: seconds since he planted to jump, and how long the jump and the plant take.</summary>
+        public float JumpAge { get { return Time.time - jumpFrom; } }
+        public float JumpSecs { get { return AirSecs; } }
+        public float JumpPlantSecs { get { return PlantSecs; } }
+
         public bool Airborne { get { return Time.time < jumpFrom + AirSecs; } }
         /// <summary>Holding L2 with the ball: the body is between the stick and the defender. No shooting until it is let go.</summary>
         public bool Protecting { get { return stance && HasBall && isControlled && shotPhase == ShotPhase.None; } }
@@ -310,7 +316,7 @@ namespace Crosse
             get
             {
                 if (!Airborne) return 0f;
-                float t = (Time.time - jumpFrom) / AirSecs;
+                float t = Mathf.Clamp01((Time.time - jumpFrom - PlantSecs) / (AirSecs - PlantSecs));
                 return 4f * t * (1f - t);
             }
         }
