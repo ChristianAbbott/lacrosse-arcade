@@ -2,6 +2,11 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · Jump shot: the landing foot stays where it lands
+- Christian saw the foot slide as he came down. It did: it was carried along with his body, and the run picked up half a step out. Now he reaches out for the grass, the foot stays where it first touches while he goes over it, then lifts as the free leg comes through for the next step. Jumping off a foot he already stands on no longer drags it either.
+- His legs stay in one piece all the way through: every bone keeps its own length, the knees bend forward and the feet stay on the shins. As soon as he lands, the free knee drives through and that foot takes the next step.
+- `FieldPlayerLocomotion.Jump` and new numbers in `JumpShotPose.cs`. Looks only. Tested outside Unity, right- and left-handed, standing and up to 9 m/s.
+
 ## 2027-01-01 · A jump shot with the whole body in it
 - From Christian's footage: he plants the foot on his bottom hand's side (left for a righty), drives the other knee up and turns side-on to the cage, leaning away from it. Then the hips come round first, the chest whips after them, the free leg kicks out behind and he folds over toward the cage. He lands on the foot he left from and runs on. Before, his legs just kept running in the air under a turning chest. A lefty is the mirror image.
 - **Two small changes in feel:** he stays on the planted foot for 0.1 s before he leaves the grass (the jump still takes 0.6 s and is as high), and the ball leaves 0.3 s after the button at the soonest, from about 0.1, so he has time to turn. The latest is still 0.46 s. He always turns all the way, but power still comes from how long you wound up.

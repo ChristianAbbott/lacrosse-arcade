@@ -15,6 +15,11 @@ namespace Crosse
         internal const float InSecs = .09f, OutSecs = .3f; // s to get into it from the run, and back into the run once he is down
         internal const float Load = .05f;                  // of his height: how far the hips sink on the planted foot
         internal const float Reach = .3f;                  // m ahead of his hips the foot is planted
+        internal const float ReachSecs = .2f;              // s before he lands that the foot starts reaching out for the grass
+        internal const float HoldSecs = .08f, LiftSecs = .12f; // s the landing foot stays exactly where it came down, and to hand it to his stride
+        internal const float HoldPast = .3f, LiftPast = .45f; // the same in metres he has gone past it: sooner when he is running fast
+        internal const float SwingSecs = .2f;              // s for the free leg to come through for the next step
+        internal const float Touch = .02f;                 // of his stride: where the foot touches the grass
         const float StickShare = .7f;                      // of his lean after the release, how much the stick goes along with
 
         internal struct Key

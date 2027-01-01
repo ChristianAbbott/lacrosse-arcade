@@ -726,13 +726,14 @@ namespace Crosse
         // ---------------------------------------------------------------- the jump shot
 
         Vector3 plantedAt; // where he put his foot down to jump
-        bool planted;
+        Vector3 landedAt;  // and where he came down on it again
+        bool planted, landed;
 
         /// <summary>A jump shot over the pose just built (JumpShotPose): off one foot, side-on to the cage, then round and over.</summary>
         void Jump(Athlete a, in CarryShootV41.Mix m, Quaternion yaw, Vector3 ground, Vector3 going)
         {
             float age = a.JumpAge, w = JumpShotPose.Weight(age, a.JumpSecs) * m.shot;
-            if (w <= .001f || height < .1f) { planted = false; return; }
+            if (w <= .001f || height < .1f) { planted = landed = false; return; }
             float hand = m.hand >= 0f ? 1f : -1f, grass = a.transform.position.y;
             var key = JumpShotPose.At(m.shotFrame);
             bool rightPlants = hand < 0f;
@@ -758,6 +759,9 @@ namespace Crosse
             {
                 planted = true;
                 plantedAt = a.transform.position + yaw * (going.normalized * (JumpShotPose.Reach * Mathf.Clamp01(going.magnitude / 3f)) + new Vector3(bindPos[plant].x, 0f, 0f));
+                // already standing on that foot: he goes from there, it does not slide to a better spot
+                Vector3 now = restPos[plant + 2];
+                if (now.y < grass + bindPos[plant + 2].y + .03f && Vector3.Dot(now - ground, yaw * going.normalized) > -.05f) plantedAt = new Vector3(now.x, grass, now.z);
             }
             for (int thigh = 4; thigh < bones.Length; thigh += 3)
             {
@@ -772,9 +776,18 @@ namespace Crosse
                     Vector3 spot = plantedAt + Vector3.up * bindPos[thigh + 2].y;
                     Vector3 off = Vector3.ClampMagnitude(spot - pos[thigh], leg * .985f); // his leg is only so long: then the heel comes up
                     ankle = Vector3.Lerp(ankle, pos[thigh] + off, push);
+                    // he reaches out for the grass where his stride comes down, so the foot can stay where it lands
+                    Vector3 stride = restPos[thigh + 2];
+                    float reach = Mathf.SmoothStep(0f, 1f, (age - a.JumpSecs + JumpShotPose.ReachSecs) / JumpShotPose.ReachSecs);
+                    ankle = Vector3.Lerp(ankle, new Vector3(stride.x, ankle.y, stride.z), reach);
                     ankle.y = Mathf.Lerp(ankle.y, sole, down);
+                    ankle = pos[thigh] + Vector3.ClampMagnitude(ankle - pos[thigh], leg * .985f); // never longer than his leg is
+                    // from the first touch it stays there
+                    if (!landed && age > a.JumpSecs * .5f && ankle.y < sole + .02f) { landed = true; landedAt = new Vector3(ankle.x, sole, ankle.z); }
+                    if (landed) ankle = new Vector3(landedAt.x, Mathf.Max(ankle.y, sole), landedAt.z);
                 }
                 ankle.y = Mathf.Max(ankle.y, sole);
+                ankle = Within(thigh, ankle, leg);
                 Leg(thigh, ankle, turned * Vector3.forward);
                 // toes down in the air, flat on the grass
                 float high = Mathf.Clamp01((ankle.y - sole) / .2f), point = (stands ? 32f : key.toes) * high;
@@ -782,11 +795,59 @@ namespace Crosse
                 // a foot kicked up behind goes with the shin
                 rot[thigh + 2] = stands ? flat : Quaternion.Slerp(flat, rot[thigh + 1] * Quaternion.Inverse(bindRot[thigh + 1]) * Quaternion.Euler(key.toes, 0f, 0f) * bindRot[thigh + 2], high);
             }
-            // he comes down on the foot he left from, so the run picks up with that one
-            if (w > .99f) phase = rightPlants ? 0f : .5f;
+            bool up = age < a.JumpSecs;
+            // he comes down on the foot he left from, so the run picks up with that one just as it touches the grass
+            if (up && w > .99f) phase = plant == 7 ? JumpShotPose.Touch : JumpShotPose.Touch + .5f;
             if (w >= 1f) return;
-            for (int i = 0; i < bones.Length; i++) { pos[i] = Vector3.Lerp(restPos[i], pos[i], w); rot[i] = Quaternion.Slerp(restTurn[i], rot[i], w); }
-            Leg(4); Leg(7);
+            // in and out of the run. Each leg is put together again from his hips down, bone by bone at its own length, with the
+            // knee ahead and the foot on the end of the shin: mixing two poses joint by joint pulls a leg apart
+            if (!up && !landed) { landed = true; landedAt = new Vector3(pos[plant + 2].x, grass + bindPos[plant + 2].y, pos[plant + 2].z); }
+            for (int i = 0; i < bones.Length; i++) { jumpPos[i] = pos[i]; jumpTurn[i] = rot[i]; }
+            for (int i = 0; i < 4; i++) { pos[i] = Vector3.Lerp(restPos[i], pos[i], w); rot[i] = Quaternion.Slerp(restTurn[i], rot[i], w); }
+            float since = age - a.JumpSecs, past = Vector3.Dot(ground - landedAt, yaw * going.normalized);
+            float lift = Mathf.Max((since - JumpShotPose.HoldSecs) / JumpShotPose.LiftSecs, (past - JumpShotPose.HoldPast) / JumpShotPose.LiftPast);
+            // he holds the spot he landed on while he goes over it. The free leg takes the next step at once
+            float stand = up ? w : 1f - Mathf.SmoothStep(0f, 1f, lift), kick = up ? w : 1f - Mathf.SmoothStep(0f, 1f, since / JumpShotPose.SwingSecs);
+            Blend(plant, up ? jumpPos[plant + 2] : landedAt, stand, leg);
+            Blend(free, jumpPos[free + 2], kick, leg);
+        }
+
+        readonly Vector3[] jumpPos = new Vector3[10];
+        readonly Quaternion[] jumpTurn = new Quaternion[10];
+
+        /// <summary>The same spot, but no further than the leg is long: then the heel comes up, the foot is not dragged along.</summary>
+        Vector3 Within(int thigh, Vector3 ankle, float leg)
+        {
+            float most = leg * .985f;
+            Vector3 flat = Vector3.ProjectOnPlane(ankle - pos[thigh], Vector3.up), way = flat;
+            if (flat.magnitude > most * .95f) way = flat.normalized * (most * .95f);
+            float room = Mathf.Sqrt(most * most - way.sqrMagnitude);
+            return new Vector3(pos[thigh].x + way.x, Mathf.Clamp(ankle.y, pos[thigh].y - room, pos[thigh].y + room), pos[thigh].z + way.z);
+        }
+
+        /// <summary>One leg between the run (0) and the jump shot (1), always in one piece.</summary>
+        void Blend(int thigh, Vector3 jumpAnkle, float w, float leg)
+        {
+            int shin = thigh + 1, foot = thigh + 2;
+            Quaternion pelvis = rot[0] * Quaternion.Inverse(bindRot[0]);
+            for (int i = thigh; i <= foot; i++) { pos[i] = pos[0] + pelvis * (bindPos[i] - bindPos[0]); rot[i] = pelvis * bindRot[i]; }
+            Vector3 ankle = Within(thigh, Vector3.Lerp(restPos[foot], jumpAnkle, w), leg);
+            Vector3 Knee(Vector3[] p)
+            {
+                Vector3 bend = Vector3.ProjectOnPlane(p[shin] - p[thigh], (p[foot] - p[thigh]).normalized);
+                return Vector3.Lerp(pelvis * Vector3.forward, bend.normalized, bend.magnitude / .05f); // a straight leg has no say
+            }
+            Leg(thigh, ankle, Vector3.Lerp(Knee(restPos), Knee(jumpPos), w).normalized);
+            // how the bones roll about their own length
+            Vector3[] at = { pos[thigh], pos[shin], pos[foot] };
+            for (int i = thigh; i < foot; i++)
+            {
+                Vector3 now = at[i - thigh + 1] - at[i - thigh];
+                rot[i] = Quaternion.Slerp(Quaternion.FromToRotation(restPos[i + 1] - restPos[i], now) * restTurn[i],
+                    Quaternion.FromToRotation(jumpPos[i + 1] - jumpPos[i], now) * jumpTurn[i], w);
+            }
+            // and the foot goes with the shin
+            rot[foot] = rot[shin] * Quaternion.Slerp(Quaternion.Inverse(restTurn[shin]) * restTurn[foot], Quaternion.Inverse(jumpTurn[shin]) * jumpTurn[foot], w);
         }
 
         // ---------------------------------------------------------------- the draw
