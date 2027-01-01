@@ -183,7 +183,7 @@ namespace Crosse
 
         public void Reset()
         {
-            ScoopCurl = elbowWeight = 0f;
+            ScoopCurl = elbowWeight = drawn = 0f;
             for (int i = 0; i < bones.Length; i++)
             {
                 bones[i].localPosition = localPos[i];
@@ -715,7 +715,10 @@ namespace Crosse
         {
             if (!source.ReadThisFrame(out var m) || (m.body <= 0f && m.legs <= 0f) || PlayerPrefs.GetInt(Preference, 1) == 0) return;
             for (int i = 0; i < bones.Length; i++) source.Body(m, i, side, out overPos[i], out overRot[i]);
-            if (LayOver(a, m.body, m.legs, m.turn)) source.Head = pos[3];
+            if (!LayOver(a, m.body, m.legs, m.turn)) return;
+            source.Head = pos[3];
+            // only as far as he is bent over: getting up, the hips come back by themselves
+            drawn = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(15f, 70f, Vector3.Angle(Vector3.up, pos[2] - pos[1])));
         }
 
         /// <summary>The same for a ground ball scoop. On the run only the hips and up come from it, and his own stride carries on under them.</summary>
@@ -753,10 +756,16 @@ namespace Crosse
                 Leg(thigh, ankle - ahead * (Vector3.Dot(ankle - pos[0], ahead) * (1f - StepLength) * much * stride), ahead * (much * stride));
             }
 
+            CurveBack(axis, curl, rot[1], pos[1]);
+        }
+
+        /// <summary>Bends the joints between waist and neck into one even curve. Waist, neck, head and arms stay where they are.</summary>
+        void CurveBack(Vector3 axis, float curl, Quaternion chest, Vector3 chestAt)
+        {
             // walk up the back in small steps, turning a little more each time, then fit the curve between waist and neck
             const int Steps = 24;
             const float Top = ToonPlayerModel.BackTop;
-            Vector3 along = line / Steps, end = Vector3.zero;
+            Vector3 from = pos[1], line = pos[2] - from, along = line / Steps, end = Vector3.zero;
             for (int s = 0; s < Steps; s++) end += Quaternion.AngleAxis(curl * Mathf.Min(1f, (s + .5f) / Steps / Top), axis) * along;
             float lead = Vector3.SignedAngle(end, line, axis), fit = line.magnitude / end.magnitude;
             Vector3 p = Vector3.zero;
@@ -765,15 +774,57 @@ namespace Crosse
                 p += Quaternion.AngleAxis(lead + curl * Mathf.Min(1f, (s + .5f) / Steps / Top), axis) * along * fit;
                 if (s + 1 < Mathf.RoundToInt(Steps * Top * (i + 1) / back.Length)) continue;
                 backPos[i] = from + p;
-                backRot[i] = Quaternion.AngleAxis(lead + curl * (i + 1f) / back.Length, axis) * rot[1];
+                backRot[i] = Quaternion.AngleAxis(lead + curl * (i + 1f) / back.Length, axis) * chest;
                 i++;
             }
-            Quaternion straight = rot[1];
-            rot[1] = Quaternion.AngleAxis(lead, axis) * rot[1];
+            rot[1] = Quaternion.AngleAxis(lead, axis) * chest;
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
             for (int i = 0; i < back.Length; i++) back[i].SetPositionAndRotation(backPos[i], backRot[i]);
-            shoulders.SetPositionAndRotation(from, straight);
+            shoulders.SetPositionAndRotation(chestAt, chest);
         }
+
+        // ---- posture (see TUNING.md)
+        const float HipShare = .75f;                      // of the bend between hips and chest, how much the hips take
+        const float BackArch = 10f, BackArchBent = 62f;   // degrees the back rounds on top of what is left: upright, bent right over
+        const float DrawUp = .03f, DrawIn = .03f;         // of his height: how much higher and farther forward the hips are, down for a face-off
+        const float DrawFoot = .4f;                       // and how much of the way the back foot comes up under them
+
+        /// <summary>The clips lean the chest but leave the hips upright, so he folds at the waist: the lower back caves in and
+        /// the seat sticks out. Here the hips tip along with the chest and the back is one smooth curve. Runs last, on any pose.
+        /// Feet, head, arms and stick stay where the pose has them.</summary>
+        public void Posture()
+        {
+            if (back == null) return;
+            for (int i = 0; i < bones.Length; i++) { pos[i] = bones[i].position; rot[i] = bones[i].rotation; }
+            Quaternion chest = shoulders.rotation;
+            Vector3 chestAt = pos[1];
+            float own = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 25f, ScoopCurl)); // a scoop rounds his back itself
+            Vector3 line = pos[2] - pos[1], ahead = Vector3.ProjectOnPlane(line, Vector3.up).normalized;
+            Vector3 sockets = (pos[4] + pos[7]) * .5f;
+            if (drawn > 0f)
+            {
+                Vector3 shift = (Vector3.up * DrawUp + ahead * DrawIn) * (height * drawn);
+                pos[0] += shift; pos[1] += shift; sockets += shift;
+                line -= shift;
+            }
+            Vector3 axis = Vector3.ProjectOnPlane(chest * Quaternion.Inverse(bindRot[1]) * Vector3.right, line).normalized;
+            if (axis.sqrMagnitude < .5f) return;
+            Vector3 hipsUp = Vector3.ProjectOnPlane(rot[0] * Quaternion.Inverse(bindRot[0]) * Vector3.up, axis);
+            Vector3 chestUp = Vector3.ProjectOnPlane(chest * Quaternion.Inverse(bindRot[1]) * Vector3.up, axis);
+            float bend = Mathf.Max(0f, Vector3.SignedAngle(hipsUp, chestUp, axis)), tip = bend * HipShare * own;
+            Quaternion over = Quaternion.AngleAxis(tip, axis);
+            rot[0] = over * rot[0];
+            pos[0] = sockets + over * (pos[0] - sockets); // about the hip joints, so his stride does not change
+            for (int thigh = 4; thigh <= 7; thigh += 3)
+            {
+                Vector3 ankle = pos[thigh + 2];
+                Leg(thigh, ankle + ahead * (Mathf.Max(0f, Vector3.Dot(pos[0] - ankle, ahead)) * DrawFoot * drawn), ahead * (.5f * drawn));
+            }
+            float bent = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 75f, Vector3.Angle(Vector3.up, line)));
+            CurveBack(axis, Mathf.Max(ScoopCurl, (bend - tip + Mathf.Lerp(BackArch, BackArchBent, bent)) * own), chest, chestAt);
+        }
+
+        float drawn; // how far down he is for a face-off, 0 to 1
 
         readonly Vector3[] backPos = new Vector3[ToonPlayerModel.BackJoints];
         readonly Quaternion[] backRot = new Quaternion[ToonPlayerModel.BackJoints];

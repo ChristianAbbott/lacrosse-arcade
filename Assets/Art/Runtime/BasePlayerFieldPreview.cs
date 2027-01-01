@@ -593,8 +593,8 @@ namespace Crosse
                 if (keeping) keeper.Fit(fitted, athlete.stickRig.localScale.x > 0f, out lowGrip);
                 keeper?.Walk(athlete, saves != null && saves.Saving);
                 if (keeper != null && !athlete.Stunned) keeper.Stand(athlete.Ground.y);
-                if (!athlete.Stunned && (athlete.isGoalie || PlayerPrefs.GetInt(FieldPlayerLocomotion.Preference, 1) != 0))
-                    backShape?.Apply(motion?.ScoopCurl ?? 0f, athlete.isGoalie);
+                if (motion == null) { if (!athlete.Stunned) backShape?.Apply(0f, athlete.isGoalie); }
+                else if (!athlete.Stunned && PlayerPrefs.GetInt(FieldPlayerLocomotion.Preference, 1) != 0) motion.Posture();
                 Vector3 after = chest != null ? chest.position : before;
                 Quaternion turn = chest != null ? chest.rotation * Quaternion.Inverse(beforeTurn) : Quaternion.identity;
                 // Resolve after StickFitPreview has attached the loaded mesh. Keep the

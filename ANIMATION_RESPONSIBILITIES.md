@@ -38,6 +38,8 @@ Keep the original reference, editable art source and relevant runtime asset path
 
 - 2026-12-27: Christian had Claude do the shuffle footwork, defensive stance, wind-up twist and pass follow-through in `FieldPlayerLocomotion.cs` and `CarryShootV41.cs`. In the stance the feet now come from code (`ShuffleFeet.cs`), not from the shuffle clips. ChatGPT: please pull before editing those two files, and review how it looks. The default assignments above have not changed.
 
+- 2027-01-01: Christian had Claude fix the running posture and the face-off crouch (`FieldPlayerLocomotion.Posture`). The clips are unchanged. ChatGPT: please pull before editing that file, and review how it looks. The default assignments above have not changed.
+
 ## Recall phrase
 
 In either assistant's project chat, Christian can say: **"Bring up the Lacrosse Arcade animation responsibility chart."** Read this file from the shared repository and display the current chart. The repository is the source of truth; no shared chat memory or automatic agent-to-agent messaging is assumed.

@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · Straighter running back, and a real face-off crouch
+- **Running:** the hips now lean along with the chest and the back is one even curve. Before, the hips stayed upright while only the chest leaned, and the lower back was bent inward on purpose, so his seat stuck out. It shows on every run, with and without the ball, and also in the stance, shots and checks. His stride, head, arms and stick are where they were.
+- **Face-off:** from Christian's photo (Notre Dame and Duke): hips tipped over and a little higher, a rounded back, and the back foot closer under him with the knee bent. Helmets, hands and sticks have not moved, so the gap between the two men is the same.
+- Made by Claude at Christian's request, in `FieldPlayerLocomotion.Posture`. The clip files have not changed. Goalies look as before.
+- Tested outside Unity only: the real pose code was run on the player model and drawn in Blender for running, carrying, shots, scoops, checks and the whole face-off. Not yet opened in Unity or played.
+
 ## 2026-12-30 · A true-to-life goal, and a net that moves
 - **The goal** is built from Christian's three photos: round orange pipes with mitred corners, a flat dark base that runs back to one point, and a white net laced to the pipes that sags down to that point, with a cord down each back edge. The slanted orange rails, the bar across the front and the narrow back are gone. The mouth (2.4 m square), the depth (2.3 m) and the posts the ball hits are the same as before.
 - **The net moves:** a goal pushes it back by up to half a metre, it ripples and then swings to rest over about 3 seconds. Harder shots go deeper, and it gives less close to the pipes. A ball that hits it from outside dents it too. It also moves in replays, in slow motion, and on a guest's screen online.

@@ -205,6 +205,11 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - Replaces the symmetrical shallow bow with a posture-driven S-profile: a restrained inward lumbar curve that eases as the hips flex, and a visibly rounder upper back. The sagittal bend follows the existing animated pelvis and chest; lateral tilt alone does not trigger forward curvature. Upper helper displacement ranges from 9.5% to 18.5% of the existing back-helper span (formerly up to 6.7%). Intermediate helper rotations are capped at 15 degrees; waist, upper chest, sleeves, original pose channels, equipment, and all gameplay remain unchanged. Deep scoop curl continues to take priority and goalies remain subdued.
 - Offline art C# compilation against Unity references and numerical endpoint/profile checks passed; actual Unity skinning, clearance and controller playtest are pending.
 
+### Posture pass — running and face-off (2027-01-01, made by Claude at Christian's request)
+- Playtesters said the runner sticks his seat out and his lower back caves in. In the clips the pelvis is turned only 8 degrees (18 in the face-off) under a chest at 30 (76). `FieldPlayerLocomotion.Posture` tips the pelvis about the hip joints with the chest and bends the back joints into one convex curve. It replaces the S-profile above for field players; goalies keep it.
+- In the face-off it also raises the hips and brings the back foot in, from Christian's photo of a real draw. Ankles (except that foot), neck, head, arms and stick keep their authored places.
+- For ChatGPT: clips re-authored with the pelvis following the chest need no change here, because only the remaining bend is corrected. Set `DrawUp`, `DrawIn` and `DrawFoot` to 0 for a new face-off clip with its own crouch.
+
 ## Athletic Motion V1 — field players (2026-12-25)
 
 - Christian's reference is the red defender's plant, hip turn and steady view of the dodger, plus the gameplay recording of the V2 back. The existing V7 stride and V2 spinal curve are the base. A small load through the pelvis and ribs follows acceleration, braking and cuts. The chest responds to hip rotation. The neck shares the correction and the helmet settles after turns. There is no extra idle bob or random head shake.

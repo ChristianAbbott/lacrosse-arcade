@@ -187,6 +187,8 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Speed he keeps while he scoops (not while sprinting) | `AthleteScoop.cs` | `ScoopPace =` | 0.85 |
 | Help lining up: drift to the side on the run, step when set | `AthleteScoop.cs` | `SideStep =`, `StepSpeed =` | 1.4 and 2.2 m/s |
 | How much the back rounds in a scoop, and how far the hips tip (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `BackCurl =`, `HipTip =` | 100 and 22 degrees |
+| How much the hips lean along with the chest, and how round the back is (upright, bent right over); looks only | `Art/Runtime/FieldPlayerLocomotion.cs` | `HipShare =`, `BackArch =`, `BackArchBent =` | 0.75; 10 and 62 degrees |
+| Face-off crouch: hips up, hips forward (share of his height), and how far the back foot comes in (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `DrawUp =`, `DrawFoot =` | 0.03, 0.03; 0.4 |
 | Length of his running steps while bent low for a scoop (looks only) | `Art/Runtime/FieldPlayerLocomotion.cs` | `StepLength =` | 0.6 of a full stride |
 | Wait after a missed scoop | `AthleteScoop.cs` | `ScoopAgain =` | 0.2 s |
 | How often a scoop is bobbled, and how hard the ball is pushed on | `AthleteScoop.cs` | `BobbleChance =`, `BobblePush =` | 0.08, 4 m/s |
