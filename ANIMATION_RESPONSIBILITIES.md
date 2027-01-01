@@ -46,6 +46,7 @@ Keep the original reference, editable art source and relevant runtime asset path
 - 2027-01-01: Christian had Claude fix how field players' arms hold the stick (`BasePlayerFieldPreview.Arm`). The clips are unchanged. ChatGPT: please pull before editing that file, and review how it looks. The default assignments above have not changed.
 - 2027-01-01: Christian had Claude make the field players' heads turn on their own (`HeadLook.cs`, called from `FieldPlayerLocomotion.Apply`; the old glances in `AthleticMotion` and `RunStyle` are gone). The clips are unchanged. ChatGPT: please pull before editing those files, and review how it looks. The default assignments above have not changed.
 - 2027-01-01: Christian had Claude do the run without a stick and the one-handed stick pickup (`FieldPlayerFreeArms.cs`, `StickGrab.cs`, `BasePlayerFieldPreview`). The clips are unchanged. ChatGPT: please pull before editing those files, and review how it looks. The default assignments above have not changed.
+- 2027-01-01: Christian had Claude keep the waist on the hips when he runs sideways in the stance (`FieldPlayerLocomotion`: `Apply`, `Defend`, `Untwist`, `CurveBack`). The clips are unchanged. ChatGPT: please pull before editing that file, and review how it looks. The default assignments above have not changed.
 
 ## Recall phrase
 

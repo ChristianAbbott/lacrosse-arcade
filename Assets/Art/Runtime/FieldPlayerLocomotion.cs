@@ -223,6 +223,8 @@ namespace Crosse
         const float StanceBounce = .014f;                       // m his body rises and falls with that stride
         float modeHeld, slowFor;
         const float TwistMost = 42f, TwistToHips = 0.6f;         // degrees the shoulders may turn from the hips, and who gives way
+        const float HipsWithLegs = .62f, ChestWithLegs = .2f;    // running sideways in the stance: of the turn of his legs, how much hips and chest go along
+        const float WaistSlack = .014f;                          // of his height: as far as his waist may be from where his hips have it; the forward run has that much
         const float ShotLegsMost = 75f;                          // degrees his legs may turn from the shot he is taking on the run
         // ---- the stride at speed (see TUNING.md)
         const float LongStrideFrom = 6.2f, LongStrideAt = 9.5f; // m/s: the stride starts to open up, and is fully open
@@ -397,6 +399,10 @@ namespace Crosse
                 legacyRot[i] = bones[i].rotation;
                 pos[i] = legacyPos[i]; rot[i] = legacyRot[i];
             }
+            // running sideways his whole body comes round a little less from legs to hips to chest; his eyes stay where they were
+            float chestTurn = legYaw * open * ChestWithLegs;
+            Quaternion chestWay = yaw * Quaternion.Euler(0f, chestTurn, 0f);
+            Vector3 hipsOff = Vector3.zero, hipsRun = Vector3.zero;
             for (int i = 0; moving && i < bones.Length; i++)
             {
                 data.run.Sample(phase, i, out var rp, out var rq);
@@ -418,9 +424,12 @@ namespace Crosse
                 Vector3 offset = Vector3.Lerp(rp, sp, shuffleMix);
                 Quaternion delta = Quaternion.Slerp(rq, sq, shuffleMix);
                 if (side < 0f) Reflect(ref offset, ref delta);
-                // the hips go half the way with the legs, the chest stays on the cage
-                Quaternion way = turnedLegs == 0f || (i > 0 && i < 4) ? yaw : yaw * Quaternion.Euler(0f, i == 0 ? turnedLegs * .7f : turnedLegs, 0f);
+                Quaternion way = turnedLegs == 0f ? yaw : i == 0 || i > 3 ? yaw * Quaternion.Euler(0f, i == 0 ? turnedLegs * HipsWithLegs : turnedLegs, 0f)
+                    : i == 3 ? yaw : i == 2 ? yaw * Quaternion.Euler(0f, chestTurn * .5f, 0f) : chestWay;
                 Vector3 runPos = ground + way * (bindPos[i] + offset * height);
+                // the upper body sits on the hips wherever they have gone
+                if (i == 0) { hipsOff = bindPos[0] + offset * height; hipsRun = runPos; }
+                else if (i < 4) runPos = hipsRun + chestWay * (bindPos[i] + offset * height - hipsOff);
                 Quaternion runRot = way * delta * bindRot[i];
                 // Base pose: flatten the legacy stance around the physical root, then
                 // cross-fade to the independently grounded, bent-knee ready pose.
@@ -447,7 +456,7 @@ namespace Crosse
             }
             if (moving && Mathf.Abs(longer - 1f) > .001f) Lengthen(yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward, ground, (longer - 1f) * weight * (1f - shuffleMix));
             if (moving && own * weight > .001f) Own(yaw, own * weight * (1f - shuffleMix));
-            if (defending) Defend(defender, def, yaw, ground, turnedLegs);
+            if (defending) Defend(defender, def, yaw, ground, turnedLegs, chestTurn);
             if (layered) Layer(carryShoot, mix, yaw, ground);
             if (open * weight > .001f)
             {
@@ -502,6 +511,10 @@ namespace Crosse
         /// the shoulders and the shoulders give a little to the hips. The feet stay where they are.</summary>
         void Untwist()
         {
+            // and his waist never comes off his hips, whatever poses are mixed: past the slack everything above goes along
+            Vector3 apart = pos[0] + rot[0] * (Quaternion.Inverse(bindRot[0]) * (bindPos[1] - bindPos[0])) - pos[1];
+            float loose = apart.magnitude, slack = WaistSlack * height;
+            if (loose > slack) for (int i = 1; i < 4; i++) pos[i] += apart * (1f - slack / loose);
             float twist = Mathf.DeltaAngle(Heading(0), Heading(1)), over = Mathf.Abs(twist) - TwistMost;
             if (over <= 0f) return;
             over *= Mathf.Sign(twist);
@@ -622,9 +635,19 @@ namespace Crosse
 
         /// <summary>The defender's hips, chest and head, with the feet his clips give him when he stands or steps slowly and the
         /// stride's feet when he covers ground.</summary>
-        void Defend(DefenderMotion clips, in DefenderMotion.Mix m, Quaternion yaw, Vector3 ground, float turnedLegs)
+        void Defend(DefenderMotion clips, in DefenderMotion.Mix m, Quaternion yaw, Vector3 ground, float turnedLegs, float chestTurn)
         {
-            for (int i = 0; i < 4; i++) To(i, m.body, m, i == 0 ? yaw * Quaternion.Euler(0f, turnedLegs * .5f * (1f - m.turnIn), 0f) : yaw, yaw);
+            for (int i = 0; i < 4; i++)
+            {
+                float turn = i == 0 ? turnedLegs * HipsWithLegs : i == 1 ? chestTurn : i == 2 ? chestTurn * .5f : 0f;
+                To(i, m.body, m, yaw * Quaternion.Euler(0f, turn * (1f - m.turnIn), 0f), yaw);
+            }
+            if (chestTurn != 0f)
+            {
+                // neck and head go round with the chest, about the hips
+                Quaternion round = Quaternion.AngleAxis(chestTurn * (1f - m.turnIn) * m.body, Vector3.up);
+                for (int i = 1; i < 4; i++) pos[i] += round * (pos[i] - pos[0]) - (pos[i] - pos[0]);
+            }
             float feet = m.body * m.feet;
             if (feet > .001f) for (int i = 4; i < bones.Length; i++) To(i, feet, m, yaw, yaw);
             // the clips step straight across: turn the steps the way he is really going, so a planted foot stays planted
@@ -907,7 +930,10 @@ namespace Crosse
             // walk up the back in small steps, turning a little more each time, then fit the curve between waist and neck
             const int Steps = 24;
             const float Top = ToonPlayerModel.BackTop;
-            Vector3 from = pos[1], line = pos[2] - from, along = line / Steps, end = Vector3.zero;
+            Vector3 from = pos[1], line = pos[2] - from, along = line / Steps, end = Vector3.zero, up = line.normalized;
+            // seen from above: the hem goes with the shorts and the turn to the shoulders is shared out over the whole back
+            float twist = Mathf.Clamp(Vector3.SignedAngle(Vector3.ProjectOnPlane(chest * Quaternion.Inverse(bindRot[1]) * Vector3.forward, up),
+                Vector3.ProjectOnPlane(rot[0] * Quaternion.Inverse(bindRot[0]) * Vector3.forward, up), up), -70f, 70f);
             for (int s = 0; s < Steps; s++) end += Quaternion.AngleAxis(curl * Mathf.Min(1f, (s + .5f) / Steps / Top), axis) * along;
             float lead = Vector3.SignedAngle(end, line, axis), fit = line.magnitude / end.magnitude;
             Vector3 p = Vector3.zero;
@@ -916,10 +942,10 @@ namespace Crosse
                 p += Quaternion.AngleAxis(lead + curl * Mathf.Min(1f, (s + .5f) / Steps / Top), axis) * along * fit;
                 if (s + 1 < Mathf.RoundToInt(Steps * Top * (i + 1) / back.Length)) continue;
                 backPos[i] = from + p;
-                backRot[i] = Quaternion.AngleAxis(lead + curl * (i + 1f) / back.Length, axis) * chest;
+                backRot[i] = Quaternion.AngleAxis(lead + curl * (i + 1f) / back.Length, axis) * Quaternion.AngleAxis(twist * (1f - (i + 1f) / back.Length), up) * chest;
                 i++;
             }
-            rot[1] = Quaternion.AngleAxis(lead, axis) * chest;
+            rot[1] = Quaternion.AngleAxis(lead, axis) * Quaternion.AngleAxis(twist, up) * chest;
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
             for (int i = 0; i < back.Length; i++) back[i].SetPositionAndRotation(backPos[i], backRot[i]);
             shoulders.SetPositionAndRotation(chestAt, chest);

@@ -2,6 +2,12 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · His body stays in one piece on L2
+- Running sideways in the stance, the hips went along with the legs but the chest did not. With the ball the waist came up to 12.6 cm off the hips (1.7 in a normal run), and the jersey stuck out beside the shorts.
+- The upper body now sits on the hips wherever they go. Legs, hips, chest and head each turn a little less than the one below, and the turn is shared over the whole back, so the hem follows the shorts. Eyes and stick stay where they were. The waist is now at most 2.3 cm off, also in quick cuts.
+- `FieldPlayerLocomotion.Untwist` keeps the waist on the hips in shots, checks and everything else it mixes. Face-offs and scoops keep their own poses; the jersey covers the waist there.
+- For ChatGPT to know about, at Christian's request: `FieldPlayerLocomotion` (`HipsWithLegs`, `ChestWithLegs`, `WaistSlack`, `CurveBack`). No clip changed. Checked outside Unity by running the real pose code on the real model and drawing it; not yet opened in Unity or played.
+
 ## 2027-01-01 · Running without the stick, and picking it up by hand
 - Christian saw a man without his stick run with his arms hanging still. Now they swing: each arm goes with the opposite leg, elbows bent, hand up to his chin in front and back past his hip, bigger in a sprint, and the shoulders turn a little with them. Standing, they hang loose. The swing is read off the legs, so it always fits his step.
 - The stick used to jump into his hands from 1.1 m away. Now he steps up to it, bends down (the scoop's body, lower), closes one hand round the shaft where it lies and brings it up into his carry, where the other hand joins. The stick does not move before his hand is on it. On the run he keeps about three quarters of his speed. Bots and lefties do the same.

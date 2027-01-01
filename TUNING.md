@@ -16,6 +16,7 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | Bot defenders: when he gets into his stance near his spot off the ball, and when he runs again; how much nearer the carrier before he squares up after a run | `AthleteAi.cs` | `SetWithin =`, `SetUntil =`, `SquareUp =` | 1.9, 3.2 m; 1 m |
 | Stance: speed sideways where his hips open and his legs run instead of shuffling, and where they shuffle again | `Art/Runtime/FieldPlayerLocomotion.cs` | `StrideFrom =`, `StrideUntil =` | 2.2, 1.6 m/s |
 | Stance: length of those running steps when he is slow, and how much his body bounces | `Art/Runtime/FieldPlayerLocomotion.cs` | `ShortStride =`, `StanceBounce =` | 0.7 of a full stride; 0.014 m |
+| Stance: how much of the turn of his legs his hips and chest take along when he runs sideways (more chest = less twist, but the far hand may not reach the stick) | `Art/Runtime/FieldPlayerLocomotion.cs` | `HipsWithLegs =`, `ChestWithLegs =` | 0.62, 0.2 |
 | Shuffle: how far his hips drop and his chest gives as he lands (all of it in a cut, `Settle =` 0.4 of it in a plain step) | `Art/Runtime/FieldPlayerLocomotion.cs` | `LandSink =` | 0.06 m, 4 degrees |
 | Stance: feet from the middle, squat, how far the chest comes up (attacker, defender) | `Art/Runtime/FieldPlayerLocomotion.cs` | `FeetWide =`, `SquatDown =`, `ChestUp =` | 0.25, 0.27 m; 0.035, 0.06 m; 4, 8 degrees |
 | The most his shoulders turn from his hips | `Art/Runtime/FieldPlayerLocomotion.cs` | `TwistMost =` | 42 degrees |
