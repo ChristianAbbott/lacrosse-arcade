@@ -179,7 +179,10 @@ All files are in `Assets/Scripts/Lacrosse/`. To find a line, open the file and s
 | How much longer the sprint stride gets | `FieldPlayerLocomotion.cs` | `LongStride =` | 0.28, from 6.2 to 9.5 m/s |
 | How much sideways sway is taken out of the sprint | `FieldPlayerLocomotion.cs` | `SteadyBody =` | 0.65 |
 | How different the players' running is (stride, lean, tilt, shoulders, bounce) | `Art/Runtime/RunStyle.cs` | `StrideSpread =` | 9%, 4, 1.5 and 5 degrees, 1.4 cm |
-| How often runners glance at the ball | `Art/Runtime/RunStyle.cs` | `LookSecs =` | about 1.1 s, every 2.6 s |
+| How far a head turns from the chest, how fast, and how long a turn takes to settle | `Art/Runtime/HeadLook.cs` | `NeckMost =`, `TurnSpeed =`, `TurnSecs =` | 68 degrees, 300 a second, 0.15 s |
+| How far round counts as a look over the shoulder (those last 0.5 to 1 s, then he looks where he runs) | `Art/Runtime/HeadLook.cs` | `BackFrom =` | 75 degrees |
+| What players look at, and how often: his way, the ball, his man, a teammate, the cage, the open field | `Art/Runtime/HeadLook.cs` | `float ahead =` | running: 1, 1.1, 0.9, 0.3 (0.7 with the ball), 0.2 (0.45), 0.35, a different mix for every player |
+| How near a loose ball or the carrier must be for him to watch only that | `Art/Runtime/HeadLook.cs` | `LooseNear =`, `OnHimWithin =` | 6, 5 m |
 | How long a caught ball takes into the pocket | `Ball.cs` | `CatchFlowMost =` | 0.05 to 0.18 s |
 
 ## Face-off

@@ -10,8 +10,7 @@ namespace Crosse
 
         bool primed;
         Vector3 previousForward, trailingVelocity, load;
-        float trailingHip, trailingHeight, turn, twist, nod, gaze, gazeDown, clearance;
-        float lastAim, lastPitch;
+        float trailingHip, trailingHeight, turn, twist, nod, clearance;
 
         internal void Reset() => primed = false;
 
@@ -48,7 +47,7 @@ namespace Crosse
         // small part of pelvis rotation. The head follows the turn with a short lag.
         // No free oscillation or extra gait clock. A stationary pose settles to rest.
         internal bool Apply(float dt, Quaternion yaw, Vector3 velocity, float height,
-            Vector3 ground, Vector3 focus, float amount, float guard, Vector3 pocket,
+            Vector3 ground, float amount, float guard, Vector3 pocket,
             Vector3 shaft, Vector3[] pos, Quaternion[] rot, Quaternion[] bind)
         {
             if (dt > .15f || height < .1f) { Reset(); return false; }
@@ -77,8 +76,7 @@ namespace Crosse
                 trailingHeight = hipHeight;
                 load = Vector3.zero;
                 clearance = room;
-                turn = twist = nod = gaze = gazeDown = 0f;
-                lastAim = lastPitch = 0f;
+                turn = twist = nod = 0f;
                 primed = true;
             }
 
@@ -99,22 +97,6 @@ namespace Crosse
                 float lift = (hipHeight - trailingHeight) * 82f;
                 trailingHeight = Mathf.Lerp(trailingHeight, hipHeight, Follow(dt, .065f));
                 nod = Mathf.Lerp(nod, Mathf.Clamp(lift, -1.5f, 1.5f), Follow(dt, .039f));
-
-                // Fade out at the edge of vision so a target going behind the player
-                // cannot whip the helmet from one side to the other.
-                Vector3 to = inverse * focus;
-                float range = Mathf.Sqrt(to.x * to.x + to.z * to.z);
-                float angle = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
-                float track = Ramp(range, .55f, 1.6f) * (1f - Ramp(Mathf.Abs(angle), 56f, 92f));
-                float down = -Mathf.Atan2(to.y, Mathf.Max(.01f, range)) * Mathf.Rad2Deg;
-                // Average the endpoints of this interval. A new target or possession
-                // change should not receive a whole frame's head turn immediately.
-                float aim = Mathf.Clamp(angle * .48f, -15f, 15f) * track;
-                float aimPitch = Mathf.Clamp(down * .34f, -4f, 9f) * track;
-                gaze = Mathf.Lerp(gaze, (lastAim + aim) * .5f, Follow(dt, .104f));
-                gazeDown = Mathf.Lerp(gazeDown, (lastPitch + aimPitch) * .5f, Follow(dt, .12f));
-                lastAim = aim;
-                lastPitch = aimPitch;
             }
 
             if (amount <= .001f) return false;
@@ -131,8 +113,8 @@ namespace Crosse
                 (twist - 1.9f * turn) * body, -3.25f * force.x * body);
             // Keep the head line inside the turn, with much less roll than the torso.
             float head = amount * clearance;
-            float pitch = (gazeDown + nod - .95f * force.z) * head;
-            float swivel = (gaze - 3.4f * turn) * head;
+            float pitch = (nod - .95f * force.z) * head;
+            float swivel = -3.4f * turn * head;
             float roll = (1.35f * force.x - .7f * turn) * head;
             Quaternion headTurn = InWorld(pitch, swivel, roll);
             Quaternion neck = Quaternion.Slerp(ribs, headTurn, .5f);

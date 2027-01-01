@@ -112,6 +112,7 @@ namespace Crosse
         readonly float height, side;
         readonly RunStyle style = RunStyle.Next();
         readonly AthleticMotion athletic = new AthleticMotion();
+        readonly HeadLook gaze = new HeadLook();
         readonly Transform[] bones = new Transform[Names.Length];
         readonly Vector3[] bindPos = new Vector3[Names.Length], localPos = new Vector3[Names.Length],
             legacyPos = new Vector3[Names.Length];
@@ -230,9 +231,9 @@ namespace Crosse
 
         static float Ramp(float lo, float hi, float value) =>
             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(lo, hi, value));
-        void ClearBlend()
+        void ClearBlend(bool head = true)
         {
-            athletic.Reset();
+            athletic.Reset(); if (head) gaze.Reset();
             legYaw = slant = steps = sink = slowFor = 0f; legsBack = stepping = runningOn = false;
             phase = weight = shuffleMix = sprintMix = stanceMix = mirrorMix = 0f;
             filteredVelocity = Vector3.zero; hasVelocity = false;
@@ -268,7 +269,8 @@ namespace Crosse
             if (PlayerPrefs.GetInt(Preference, 1) == 0 || a.Stunned ||
                 Vector3.Dot(facing.up, Vector3.up) < .86f)
             {
-                ClearBlend();
+                ClearBlend(false);
+                if (gaze.Turned) LetHeadGo(dt);
                 return;
             }
             Vector3 forward = Vector3.ProjectOnPlane(facing.forward, Vector3.up);
@@ -354,7 +356,7 @@ namespace Crosse
             bool connected = data.version == 7 && a.hasStick && !a.Airborne &&
                 PlayerPrefs.GetInt(AthleticMotion.Preference, 1) != 0;
             if (!connected) athletic.Reset();
-            if (!moving && !layered && !defending && !connected) { if (carryShoot != null) carryShoot.Step = phase; return; }
+            if (!moving && !layered && !defending && !connected && !gaze.Turned) { if (carryShoot != null) carryShoot.Step = phase; return; }
             float runDuration = data.sprint == null ? data.run.duration :
                 Mathf.Lerp(data.run.duration, data.sprint.duration, sprintMix);
             float duration = Mathf.Lerp(runDuration, data.shuffle.duration, shuffleMix);
@@ -443,8 +445,7 @@ namespace Crosse
                 rot[i] = Quaternion.Slerp(baseRot, runRot, weight);
             }
             if (moving && Mathf.Abs(longer - 1f) > .001f) Lengthen(yaw * Quaternion.Euler(0f, turnedLegs, 0f) * Vector3.forward, ground, (longer - 1f) * weight * (1f - shuffleMix));
-            if (moving && own * weight > .001f) Own(a, yaw, own * weight * (1f - shuffleMix), dt, connected);
-            else look = Mathf.MoveTowards(look, 0f, 120f * dt);
+            if (moving && own * weight > .001f) Own(yaw, own * weight * (1f - shuffleMix));
             if (defending) Defend(defender, def, yaw, ground, turnedLegs);
             if (layered) Layer(carryShoot, mix, yaw, ground);
             if (open * weight > .001f)
@@ -456,25 +457,34 @@ namespace Crosse
             if (layered) Jump(a, mix, yaw, ground, Quaternion.Inverse(yaw) * filteredVelocity);
             Untwist();
             Shuffle(a, yaw, ground, v, defending ? def.guard : 0f, dt);
+            float action = layered ? mix.shot : 0f;
+            if (defending) action = Mathf.Max(action, Mathf.Max(def.checkIn, def.up) * def.body);
             if (connected)
             {
                 // Keep authored contact poses exact. Faceoffs and scoops overlay this
                 // pose later, including their original helmet, grip and reach targets.
-                float action = layered ? mix.shot : 0f;
-                if (defending) action = Mathf.Max(action, Mathf.Max(def.checkIn, def.up) * def.body);
                 float amount = 1f - Mathf.SmoothStep(0f, 1f, action);
                 elbowWeight = amount * Mathf.Max(layered ? mix.carryBody : 0f, defending ? def.body : 0f);
-                Vector3 focus = Focus(a, defending, speed);
                 Vector3 pocket = a.pocket != null ? a.pocket.position : Vector3.zero;
                 Vector3 shaft = a.stickRig != null && a.pocket != null
                     ? a.stickRig.TransformDirection(Athlete.RigShaft).normalized : Vector3.zero;
-                if (athletic.Apply(dt, yaw, filteredVelocity, height, ground, focus, amount,
+                if (athletic.Apply(dt, yaw, filteredVelocity, height, ground, amount,
                     open, pocket, shaft, pos, rot, bindRot))
                 {
                     Leg(4); Leg(7);
                 }
             }
+            gaze.Apply(a, dt, yaw, filteredVelocity, a.stance, a.Airborne ? 0f : 1f - Mathf.SmoothStep(0f, 1f, action), height, pos, rot, bindRot);
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(pos[i], rot[i]);
+        }
+
+        /// <summary>Hit while he looks aside: his head comes back quickly, it does not snap.</summary>
+        void LetHeadGo(float dt)
+        {
+            for (int i = 0; i < 4; i++) { pos[i] = bones[i].position; rot[i] = bones[i].rotation; }
+            gaze.LetGo(dt, facing.rotation, pos, rot, bindRot);
+            bones[2].SetPositionAndRotation(pos[2], rot[2]);
+            bones[3].SetPositionAndRotation(pos[3], rot[3]);
         }
 
         float running; // 1 = running ahead out of the stance
@@ -563,27 +573,10 @@ namespace Crosse
             }
         }
 
-        // Observe existing match state only. Look through the cage at an opponent's
-        // chest instead of following every movement of their pocket during a cradle.
-        Vector3 Focus(Athlete a, bool defending, float speed)
-        {
-            var ball = a.match != null ? a.match.ball : null;
-            if (ball == null) return Vector3.zero;
-            if (a.HasBall)
-                return a.match.GoalPos(1 - a.team) + Vector3.up * 1.2f - pos[3];
-            if (ball.holder == null) return ball.transform.position - pos[3];
-            if (defending && ball.holder.team != a.team)
-                return ball.holder.Ground + Vector3.up * 1.35f - pos[3];
-            return style.Looking && speed > 2f ? ball.transform.position - pos[3] : Vector3.zero;
-        }
-
         float longer = 1f; // this frame's stride against the authored one
-        float look;        // how far his head is turned to the ball, degrees
 
-        const float LookMost = 55f, LookSpeed = 170f; // degrees, and degrees a second
-
-        /// <summary>What makes him run like himself: more or less lean, shoulder and bounce, and now and then a look for the ball.</summary>
-        void Own(Athlete a, Quaternion yaw, float w, float dt, bool connected)
+        /// <summary>What makes him run like himself: more or less lean, shoulder and bounce.</summary>
+        void Own(Quaternion yaw, float w)
         {
             Vector3 hips = pos[0], across = yaw * Vector3.right;
             // shoulders swing with the stride, a different amount on everyone; the lean comes from the hips
@@ -592,15 +585,6 @@ namespace Crosse
             Quaternion body = lean * Quaternion.AngleAxis(swing * w, Vector3.up) * Quaternion.AngleAxis(style.Tilt * w, yaw * Vector3.forward);
             Vector3 lift = Vector3.up * (Mathf.Cos(phase * Mathf.PI * 4f) * style.Bounce * w);
 
-            // without the ball he glances at it as he runs
-            float want = 0f;
-            var ball = a.match != null ? a.match.ball : null;
-            if (!connected && ball != null && !a.HasBall && style.Looking)
-            {
-                Vector3 to = Quaternion.Inverse(yaw) * (ball.transform.position - a.transform.position);
-                if (new Vector2(to.x, to.z).sqrMagnitude > 4f) want = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -LookMost, LookMost);
-            }
-            look = Mathf.MoveTowards(look, want, LookSpeed * dt);
             for (int i = 0; i < 4; i++)
             {
                 if (i > 0)
@@ -610,8 +594,6 @@ namespace Crosse
                 }
                 pos[i] += lift;
             }
-            rot[2] = Quaternion.AngleAxis(look * .35f * w, Vector3.up) * rot[2];
-            rot[3] = Quaternion.AngleAxis(look * w, Vector3.up) * rot[3];
             Leg(4); Leg(7); // the feet stay where the stride put them
         }
 

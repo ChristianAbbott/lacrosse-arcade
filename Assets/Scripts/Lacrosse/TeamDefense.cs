@@ -71,6 +71,9 @@ namespace Crosse
             return r;
         }
 
+        /// <summary>The man he was last given to cover, or null. For looks only: it works nothing out.</summary>
+        internal Athlete Covering(Athlete a) { return roles.TryGetValue(a, out Role r) ? r.man : null; }
+
         static float Flat(Vector3 a, Vector3 b) { a.y = 0f; b.y = 0f; return (a - b).magnitude; }
 
         static bool BehindCage(Vector3 p, Vector3 goal) { return (p.z - goal.z) * Mathf.Sign(goal.z) > 0.5f; }

@@ -49,7 +49,7 @@ namespace Crosse
             public Vector3 dirU, dirL;
         }
 
-        Transform model, pelvis, spine, neck, head, crown;
+        Transform model, pelvis, spine, neck, head, crown, front;
         Transform closedL, closedR, openL, openR; // the art's gloves closed round the stick, and the open ones
         readonly Limb armL = new Limb(), armR = new Limb(), legL = new Limb(), legR = new Limb();
         readonly Transform[] trunk = new Transform[4];
@@ -78,6 +78,7 @@ namespace Crosse
                     if (!Bind(armL, nodes, left, true) || !Bind(armR, nodes, right, true) || !Bind(legL, nodes, left, false) || !Bind(legR, nodes, right, false))
                         return false;
                     trunk[0] = pelvis; trunk[1] = spine; trunk[2] = neck; trunk[3] = head;
+                    nodes.TryGetValue("FrontMarker", out front);
                     nodes.TryGetValue("Closed left", out closedL); nodes.TryGetValue("Closed right", out closedR);
                     nodes.TryGetValue("Left glove", out openL); nodes.TryGetValue("Right glove", out openR);
                     model = child;
@@ -117,6 +118,8 @@ namespace Crosse
             if (!helmetKnown)
             {
                 if (!player.StandsSquare || push.sqrMagnitude > 0.25f) return;
+                // not while he looks aside (HeadLook)
+                if (front != null && Vector3.Angle(Vector3.ProjectOnPlane(front.position - head.position, Vector3.up), player.facingRoot.forward) > 12f) return;
                 helmetOffset = Quaternion.Inverse(head.rotation) * (player.UprightHelmet - head.position);
                 helmetKnown = true;
             }
