@@ -10,6 +10,7 @@ Newest first. Add a line for every change that affects play, code structure or a
 
 ## 2027-01-01 · Calmer cradle, and the ball bounces off things round the field
 - Christian found the cradle too fast. It is now 20% slower (`CradlePace` in `AthleteCarryShoot.cs`), running, shuffling and standing. It no longer stays locked to one cradle a stride.
+- Fix: the cradle change gave `Athlete` two constants called `CradlePace`, which stopped the game compiling. The goalie's own is now `CradleBeat`, with the same value.
 - A ball thrown off the field used to vanish. The bleachers, scorer's table, snack bar, light poles, trees and meadow are now solid to it (new `Surroundings.cs`), and it is only brought back 16 m past the lines instead of 5. Matches still whistle it dead at the line. Not yet opened in Unity or played.
 
 ## 2027-01-01 · Heads that look around

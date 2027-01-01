@@ -63,7 +63,7 @@ namespace Crosse
         // from the catch to the clear
         const float ClearWind = 0.36f;          // s from the start of the wind-up to the ball leaving
         const float ClearWhip = 0.08f;          // ...the last of it the stick is coming through
-        const float CradleTurn = 24f, CradlePace = 8f, CradleSway = 0.045f; // the two-hand cradle: degrees round the shaft, speed, metres side to side
+        const float CradleTurn = 24f, CradleBeat = 8f, CradleSway = 0.045f; // the two-hand cradle: degrees round the shaft, speed, metres side to side
         const float CradleIn = 0.35f;           // s it takes to get going
 
         const float SaveSink = 0.38f, SaveRise = 0.12f; // m: how far he sinks into his knees for a low shot, and comes up on his toes for one under the bar
@@ -193,7 +193,7 @@ namespace Crosse
             Quaternion rot = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.forward, d), d) * RigUpright;
             // he has it and the stick is back up: a calm cradle in both hands until he throws
             gCradle = Mathf.MoveTowards(gCradle, HasBall && Gathered ? 1f : 0f, dt / CradleIn);
-            gCradleAt = gCradle > 0f ? gCradleAt + CradlePace * dt : 0f;
+            gCradleAt = gCradle > 0f ? gCradleAt + CradleBeat * dt : 0f;
             float rock = Mathf.Sin(gCradleAt) * gCradle;
             rot = Quaternion.AngleAxis(rock * CradleTurn * sgn, d) * rot;
             stickRig.localRotation = rot;
