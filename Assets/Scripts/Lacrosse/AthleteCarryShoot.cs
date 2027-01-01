@@ -22,6 +22,7 @@ namespace Crosse
         const float BottomGrip = 0.287f, ClearOfBody = 0.3f; // m: middle of the shaft to the bottom hand; and how near his middle it may pass
         const float CrowdedSecs = 0.14f;                 // easing back after a shot let go with a defender in the way
         const float ShuffleCradle = 1.75f;               // cradles a second in the shuffle, whichever way his feet are going
+        const float CradlePace = 0.8f;                   // how fast the stick cradles against his steps: 1 = one to a stride
         const float SnapDelay = 0.07f;                   // the beat between a quick shot being fired and the ball leaving
 
         const float PassWind = 0.2f, PassTurnWind = 0.1f; // the beat before a pass leaves, and how much more when he has to turn right round for it
@@ -125,7 +126,7 @@ namespace Crosse
             sprintCarry = Mathf.MoveTowards(sprintCarry, Sprinting && carrying ? 1f : 0f, dt / FreeHandSecs);
             highCarry = Mathf.MoveTowards(highCarry, high ? 1f : 0f, dt / CarrySecs);
             runCarry = Mathf.MoveTowards(runCarry, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 2.4f, speed)), dt / CarrySecs);
-            idleClock = Mathf.Repeat(idleClock + dt, 52f / 60f);
+            idleClock = Mathf.Repeat(idleClock + dt * CradlePace, 52f / 60f);
 
             // where in the shot
             bool shooting = winding || throwing || following, jumping = Airborne && release == ShotRelease.Jump && !passing;
@@ -199,20 +200,15 @@ namespace Crosse
             return true;
         }
 
-        /// <summary>The cradle keeps time with the feet. The stride stands still in a back-pedal, so in the shuffle the stick
-        /// keeps its own time instead, and finds the feet again once he runs.</summary>
+        /// <summary>The cradle goes with the feet, a little slower than them (CradlePace). The stride stands still in a
+        /// back-pedal, so in the shuffle the stick keeps its own time instead.</summary>
         float CradleStep(float dt, float speed)
         {
             float feet = Mathf.Repeat(carryShoot.Step - feetStep, 1f);
             feetStep = carryShoot.Step;
             if (feet > 0.5f) feet = 0f; // his feet started over
             if (stance && HasBall && speed > 0.3f) feet = ShuffleCradle * dt;
-            else
-            {
-                float off = Mathf.Repeat(feetStep - (cradleStep + feet) + 0.5f, 1f) - 0.5f;
-                feet += Mathf.Clamp(off, -0.6f * dt, 1.2f * dt);
-            }
-            cradleStep = Mathf.Repeat(cradleStep + feet, 1f);
+            cradleStep = Mathf.Repeat(cradleStep + feet * CradlePace, 1f);
             return cradleStep;
         }
 

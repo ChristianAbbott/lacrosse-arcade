@@ -16,6 +16,7 @@ namespace Crosse
         {
             float hl = LacrosseMatch.HalfLen;
             float hw = LacrosseMatch.HalfWid;
+            root.gameObject.AddComponent<Surroundings>(); // the bleachers, trees and so on are solid to the ball
 
             // ground (top surface at y = 0)
             Mats.Prim(PrimitiveType.Cube, root, "Ground", new Vector3(0f, -0.5f, 0f),

@@ -337,7 +337,8 @@ namespace Crosse
             float into = Mathf.Abs(Vector3.Dot(c.relativeVelocity, hit.normal));
             if (into < SoftestBounce || Time.time - bouncedAt < SoundAgain) return;
             var who = c.collider.GetComponentInParent<Athlete>();
-            AudioClip clip = c.collider.gameObject.name == "Pipe" ? Sfx.Post : who != null && who.isGoalie ? Sfx.Keeper
+            AudioClip clip = c.collider.gameObject.name == Surroundings.Solid ? Sfx.Bounce
+                           : c.collider.gameObject.name == "Pipe" ? Sfx.Post : who != null && who.isGoalie ? Sfx.Keeper
                            : who == null && hit.normal.y > 0.7f ? Sfx.Bounce : null;
             if (clip == null) return;
             bouncedAt = Time.time;

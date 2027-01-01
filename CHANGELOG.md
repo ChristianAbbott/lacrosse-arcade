@@ -2,6 +2,10 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · Calmer cradle, and the ball bounces off things round the field
+- Christian found the cradle too fast. It is now 20% slower (`CradlePace` in `AthleteCarryShoot.cs`), running, shuffling and standing. It no longer stays locked to one cradle a stride.
+- A ball thrown off the field used to vanish. The bleachers, scorer's table, snack bar, light poles, trees and meadow are now solid to it (new `Surroundings.cs`), and it is only brought back 16 m past the lines instead of 5. Matches still whistle it dead at the line. Not yet opened in Unity or played.
+
 ## 2027-01-01 · Hands that really hold the stick
 - Christian saw hands leaving the stick. The gloves were on the shaft, but where a stick was out of reach the arm was drawn up to twice its length, with the wrist folded back over 100 degrees. Now field players' arms keep their own length: a hand slides along the shaft to where the arm reaches it, the shoulder gives up to 7.5 cm, the glove turns about the shaft so the hand goes on from the forearm, and the elbow swings to keep the wrist straight. In the hardest checks and at the very end of a standing shot an arm still grows 8 to 15% for a few frames.
 - All field player moves: carrying, sprinting, shots, passes, scoops, defense and face-offs, both hands. The stick, the ball and every timing are where they were. Goalies keep their own arms.
