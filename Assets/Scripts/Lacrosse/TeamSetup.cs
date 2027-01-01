@@ -12,10 +12,11 @@ namespace Crosse
     {
         public static readonly string[] TeamNames = { "BLUE", "RIPTIDE", "IRONCLADS", "TIMBERWOLVES", "COMETS", "OUTLAWS", "SENTINELS", "VIPERS" };
         public static readonly string[] PlayerNames = { "ROOKIE", "ACE", "DUKE", "BLAZE", "TANK", "SNIPER", "GHOST", "CAPTAIN" };
-        public static readonly string[] ColorNames = { "BLUE", "ORANGE", "RED", "GREEN", "PURPLE", "GOLD", "BLACK", "TEAL" };
+        public static readonly string[] ColorNames = { "BLUE", "ORANGE", "RED", "GREEN", "PURPLE", "GOLD", "BLACK", "TEAL", "WHITE" };   // new ones go last: the saved choice is a place in this list
         static readonly Color[] Colors = {
             new Color(0.15f, 0.45f, 0.95f), new Color(1.0f, 0.5f, 0.1f), new Color(0.85f, 0.13f, 0.16f), new Color(0.1f, 0.6f, 0.3f),
-            new Color(0.5f, 0.22f, 0.75f), new Color(0.95f, 0.75f, 0.1f), new Color(0.24f, 0.24f, 0.28f), new Color(0.05f, 0.65f, 0.7f) };
+            new Color(0.5f, 0.22f, 0.75f), new Color(0.95f, 0.75f, 0.1f), new Color(0.24f, 0.24f, 0.28f), new Color(0.05f, 0.65f, 0.7f),
+            new Color(0.93f, 0.92f, 0.94f) };
 
         // ---------------------------------------------------------------- profiles
 

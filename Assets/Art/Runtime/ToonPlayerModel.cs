@@ -65,7 +65,8 @@ namespace Crosse
             {
                 Color c = team == 0 ? TeamSetup.Home : TeamSetup.Away;
                 return new Kit {
-                    team = goalie ? Color.Lerp(c, Color.black, .28f) : c, yours = team == 0, skin = Roster.Skin(team, index, goalie),
+                    team = goalie ? Color.Lerp(c, Color.black, TeamSetup.Light(c) > .85f ? .08f : .28f) : c,   // a white team's goalie stays white
+                    yours = team == 0, skin = Roster.Skin(team, index, goalie),
                     front = TeamSetup.Name(team), back = Roster.LastName(team, index, goalie), number = Roster.Number(team, index, goalie).ToString() };
             }
 

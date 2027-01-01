@@ -2,6 +2,10 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · White team color
+- **TEAM COLOR** and **RIVAL COLOR** now offer WHITE. Gear and stick colors already had it. A white team's goalie wears white too, only a touch darker, where other goalies are clearly darker than their team.
+- Made by Claude at Christian's request, in `TeamSetup` and one line of `ToonPlayerModel` (for ChatGPT to know about). `NetGame.Version` is now 7, so both online players need this update. Not yet opened in Unity or played.
+
 ## 2026-12-31 · Players on defense no longer twitch
 - **Legs (you and the bots):** in the shuffle the feet snapped from shoulder width to nearly a split and back about three times a second, under a still upper body. Now he takes about 3.5 steps a second instead of 6, his feet stay 0.44 to 0.84 m apart (0.45 to 0.98 before), and they move about half as fast. The price: the foot on the grass glides with him a little more. Your speed has not changed.
 - **Bot defenders:** right on a limit they flipped between running and the stance, or started and stopped, up to ten times a second. Now they settle, let their man drift half a metre, then slide all the way, and keep running or shuffling until it is clearly time to change. The same goes for going out to the carrier and for the side run.
