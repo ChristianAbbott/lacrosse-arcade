@@ -25,9 +25,9 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `LoadingScreen` | The only place that creates a `LacrosseMatch`. Covers the screen, holds the match with `match.Loading`, waits for the art drivers (`ScanNow`, `CountReady`), fades, then calls `match.BeginPlay`. Also covers restarts (`LoadingScreen.Restart`). Optional parts in `Resources/Art/Loading`: `Background`, `Logo`, `BarTrack`, `BarFill` (images) and `Tips` (text); a missing image falls back to plain colours or text |
 | `Controls` | All input in one place: sticks, buttons, keyboard/mouse, menu and team-size actions |
 | `Mats`, `Sfx` | Cached materials; every sound and how it is played (clips in `Resources/Sounds`, recipes in `ArtSource/Sounds`). `Play` is heard by online guests too, `Local` is not |
-| `MainMenu` | IMGUI main menu: Play Now (3v3-6v6, Watch Bots), Season, Team & Player, Practice, Tutorial, Controls, Settings, Quit |
+| `MainMenu` | IMGUI main menu: Play (tabs: quick game, season, online), Team & Player, Practice & Tutorial, Settings & Controls, Quit |
 | `GameMenu` | Pause menu and results screen during a match |
-| `MenuUi` | Input, drawing and text shared by both menus |
+| `MenuUi` | Shared by both menus: input, the page frame (`Head`, `Tabs`, `List`, `Note`, `BackButton`, `Buttons`), the settings (a setting is a line in `SettingTabs`) and the controls page. A row written `NAME:  < VALUE >` is drawn as name, arrows and value |
 | `CustomizeMenu` | The Team & Player screens inside `MainMenu`: profiles, names and typing, gear groups, the colour mixer and its eyedropper |
 | `GameSettings` | Saved settings |
 | `TeamSetup` | Team, player, build and colour choices. Three profiles: profile 1 uses the plain PlayerPrefs keys, 2 and 3 add `.P2` / `.P3`. A colour is a `Paint`: a place in its list, or any RGB with bit 24 set. `Lend` / `Borrow` send the host's look to online guests |
@@ -79,7 +79,7 @@ Everything is built at runtime. Scripts live in `Assets/Scripts/Lacrosse/` (name
 | `Online/PoseStream` | Packs how every visible part stands into small packets, and draws them on a guest |
 | `Online/PlayerInput` (also `Wire`) | One person's controls. `Controls.Use` makes `Controls` answer from it while that person's player runs |
 | `Online/MatchOnline`, `Online/AthleteOnline` | The rest of `LacrosseMatch` and `Athlete`: who plays whom, and a guest's copy |
-| `Online/OnlineMenu` | PLAY ONLINE screens of the main menu |
+| `Online/OnlineMenu` | The ONLINE tab of PLAY in the main menu, and the room |
 | `Editor/NetBuild` | Makes the Windows build for friends |
 | `Editor/LacrosseMenu` | Menu items to open and play; `Editor/InputFocusFix` keeps input focus in the Game view |
 

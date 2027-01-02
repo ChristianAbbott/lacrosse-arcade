@@ -12,21 +12,22 @@ namespace Crosse
     /// </summary>
     public sealed class CustomizeMenu
     {
-        enum Page { Team, Profiles, Gear, Pieces, Mix, Type }
+        enum Page { Player, Team, Gear, Profiles, Pieces, Mix, Type } // the first four are the tabs, in this order
+        static readonly string[] TabNames = { "PLAYER", "TEAM", "GEAR", "PROFILES" };
+        bool Tabbed { get { return page <= Page.Profiles; } }
         Page page;
         int sel, group, copyTo = 1;
         bool closed, sure;              // back to the main menu; the row under the cursor needs a second press
         string note = "";
         PlayerPreview preview;
-        const float Top = 0.30f, Area = 0.56f; // where the rows go, as a share of the screen height
+        const float Area = 0.5f; // the most room the rows take, as a share of the screen height
 
         // ---------------------------------------------------------------- rows
 
-        static readonly string[] TeamRowNotes = {
-            "Three saved players. Left / right changes player, select shows them all.", "Select to type any name. Left / right goes through a list.", "Select to mix any color.",
-            "The other team, except in a season.", "Select to type any name. It goes on the back of the jersey.", "Hold to go faster, or select to type it.", "Select to mix any tone.",
-            "", "", "Two or three colors on most pieces, and every part of the stick.", "" };
-        const int ProfileRow = 0, TeamNameRow = 1, TeamColorRow = 2, RivalRow = 3, LastNameRow = 4, NumberRow = 5, SkinRow = 6, HandRow = 7, BuildRow = 8, GearRow = 9;
+        static readonly string[] PlayerNotes = { "Select to type any name. It goes on the back of the jersey.", "Hold to go faster, or select to type it.", "Select to mix any tone.", "", "" };
+        static readonly string[] TeamNotes = { "Select to type any name. Left / right goes through a list.", "Select to mix any color.", "The other team, except in a season." };
+        const int LastNameRow = 0, NumberRow = 1, SkinRow = 2, HandRow = 3, BuildRow = 4; // PLAYER
+        const int TeamNameRow = 0, TeamColorRow = 1, RivalRow = 2;                         // TEAM
 
         /// <summary>A colour on the screen now: one of the team's own, or a piece of gear.</summary>
         struct Target
@@ -42,7 +43,7 @@ namespace Crosse
             group = g;
             pieces.Clear();
             if (g == 0) pieces.Add(TeamTarget);
-            foreach (var piece in TeamSetup.Groups[g]) pieces.Add(new Target { paint = TeamSetup.Of(piece), gear = piece });
+            foreach (var piece in TeamSetup.MenuGroups[g]) pieces.Add(new Target { paint = TeamSetup.Of(piece), gear = piece });
             Go(Page.Pieces, 0);
         }
 
@@ -67,46 +68,42 @@ namespace Crosse
                 switch (page)
                 {
                     case Page.Profiles:
-                        var p = new string[TeamSetup.Profiles + 3];
-                        for (int i = 0; i < TeamSetup.Profiles; i++) p[i] = (i + 1) + ":  " + TeamSetup.ProfileTag(i) + (i == TeamSetup.Profile ? "  (IN USE)" : "");
-                        p[TeamSetup.Profiles] = sure && sel == TeamSetup.Profiles ? "PRESS AGAIN TO WRITE OVER PROFILE " + (copyTo + 1) : Value("COPY THIS PLAYER TO", "PROFILE " + (copyTo + 1));
+                        var p = new string[TeamSetup.Profiles + 2];
+                        for (int i = 0; i < TeamSetup.Profiles; i++) p[i] = "PROFILE " + (i + 1) + (i == TeamSetup.Profile ? " (IN USE)" : "") + ":  " + TeamSetup.ProfileTag(i);
+                        p[TeamSetup.Profiles] = sure && sel == TeamSetup.Profiles ? "PRESS AGAIN TO WRITE OVER PROFILE " + (copyTo + 1) : Value("COPY PLAYER TO", "PROFILE " + (copyTo + 1));
                         p[TeamSetup.Profiles + 1] = sure && sel == TeamSetup.Profiles + 1 ? "PRESS AGAIN TO ERASE PROFILE " + (TeamSetup.Profile + 1) : "START PROFILE " + (TeamSetup.Profile + 1) + " OVER";
-                        p[TeamSetup.Profiles + 2] = "BACK";
                         return p;
                     case Page.Gear:
-                        var g = new string[TeamSetup.GroupNames.Length + 2];
-                        TeamSetup.GroupNames.CopyTo(g, 0);
-                        g[g.Length - 2] = sure ? "PRESS AGAIN TO CLEAR ALL GEAR COLORS" : "ALL STANDARD";
-                        g[g.Length - 1] = "BACK";
+                        var g = new string[TeamSetup.MenuGroupNames.Length + 1];
+                        TeamSetup.MenuGroupNames.CopyTo(g, 0);
+                        g[g.Length - 1] = sure ? "PRESS AGAIN TO CLEAR ALL GEAR COLORS" : "ALL STANDARD";
                         return g;
                     case Page.Pieces:
-                        var c = new string[pieces.Count + 2];
+                        var c = new string[pieces.Count + 1];
                         for (int i = 0; i < pieces.Count; i++) c[i] = Value(pieces[i].paint.Label, NameOf(pieces[i]));
-                        c[c.Length - 2] = sure ? "PRESS AGAIN TO CLEAR THESE COLORS" : TeamSetup.GroupNames[group] + " STANDARD";
-                        c[c.Length - 1] = "BACK";
+                        c[c.Length - 1] = sure ? "PRESS AGAIN TO CLEAR THESE COLORS" : TeamSetup.MenuGroupNames[group] + " STANDARD";
                         return c;
                     case Page.Mix:
-                        return new[] { "", "", "", "HEX:  " + TeamSetup.Hex(Mixed), "", "", "EYEDROPPER", "COPY", Clip == null ? "PASTE" : "PASTE  " + TeamSetup.Hex(Clip.Value), "PUT THE OLD COLOR BACK", "DONE" };
+                        return new[] { "", "", "", "HEX:  " + TeamSetup.Hex(Mixed), "", "", "" };
                     case Page.Type:
                         return new string[0];
-                    default:
+                    case Page.Team:
                         return new[] {
-                            Value("PROFILE", (TeamSetup.Profile + 1).ToString()),
                             Value("TEAM NAME", TeamSetup.HomeName),
                             Value("TEAM COLOR", TeamSetup.Jersey.Name),
-                            Value("RIVAL COLOR", TeamSetup.Rival.Name),
+                            Value("RIVAL COLOR", TeamSetup.Rival.Name) };
+                    default:
+                        return new[] {
                             Value("LAST NAME", TeamSetup.LastName),
                             Value("NUMBER", TeamSetup.Number.ToString()),
                             Value("SKIN", TeamSetup.Skin.Name),
                             Value("STICK HAND", TeamSetup.LeftHanded ? "LEFT" : "RIGHT"),
-                            Value("BUILD", TeamSetup.BuildNames[TeamSetup.Build]),
-                            "GEAR COLORS",
-                            "BACK" };
+                            Value("BUILD", TeamSetup.BuildNames[TeamSetup.Build]) };
                 }
             }
         }
 
-        void Go(Page p, int row) { page = p; sel = row; sure = false; note = ""; }
+        void Go(Page p, int row) { page = p; sel = row; sure = false; note = ""; if (p == Page.Profiles && copyTo == TeamSetup.Profile) copyTo = NextCopy(1); }
 
         // ---------------------------------------------------------------- once a frame
 
@@ -119,10 +116,11 @@ namespace Crosse
             if (page == Page.Type) { TypeTick(); return true; }
             if (dropping) { DropTick(); return true; }
             ui.Read();
+            if (Tabbed && ui.tab != 0) { Go((Page)MenuUi.Turn((int)page, ui.tab, TabNames.Length), 0); return true; }
             int n = Rows.Length;
             if (ui.move != 0) { sel = (sel + ui.move + n) % n; sure = false; note = ""; }
             if (page == Page.Mix) { MixTick(ui); return true; }
-            int side = ui.side != 0 ? ui.side : page == Page.Team && sel == NumberRow ? Repeat() : 0;
+            int side = ui.side != 0 ? ui.side : page == Page.Player && sel == NumberRow ? Repeat() : 0;
             if (side != 0) Change(sel, side);
             if (page == Page.Pieces && sel < pieces.Count)
             {
@@ -130,7 +128,7 @@ namespace Crosse
                 if (PastePressed) { if (Clip is Color c) { pieces[sel].paint.Mix(c); note = "Pasted " + TeamSetup.Hex(c) + "."; } else note = "Nothing copied yet."; }
             }
             if (ui.confirm) Activate(sel);
-            else if (ui.back) Activate(n - 1);
+            else if (ui.back) Back();
             return !closed;
         }
 
@@ -139,11 +137,13 @@ namespace Crosse
             sure = false;
             if (page == Page.Team)
             {
-                if (i == ProfileRow) TeamSetup.Profile = (TeamSetup.Profile + d + TeamSetup.Profiles) % TeamSetup.Profiles;
-                else if (i == TeamNameRow) TeamSetup.TeamName += d;
+                if (i == TeamNameRow) TeamSetup.TeamName += d;
                 else if (i == TeamColorRow) TeamSetup.Jersey.Pick(TeamSetup.Jersey.Place + d);
                 else if (i == RivalRow) TeamSetup.Rival.Pick(TeamSetup.Rival.Place + d);
-                else if (i == LastNameRow) TeamSetup.PlayerName += d;
+            }
+            else if (page == Page.Player)
+            {
+                if (i == LastNameRow) TeamSetup.PlayerName += d;
                 else if (i == NumberRow) TeamSetup.Number += d;
                 else if (i == SkinRow) TeamSetup.Skin.Pick(TeamSetup.Skin.Place + d);
                 else if (i == HandRow) TeamSetup.LeftHanded = !TeamSetup.LeftHanded;
@@ -160,41 +160,44 @@ namespace Crosse
             return to;
         }
 
+        void Back()
+        {
+            if (page == Page.Type) Finish(false);
+            else if (page == Page.Mix) Act(Done);
+            else if (page == Page.Pieces) Go(Page.Gear, group);
+            else closed = true;
+        }
+
         void Activate(int i)
         {
             int count = Rows.Length;
             if (i >= count) return;
-            bool last = i == count - 1;
             switch (page)
             {
                 case Page.Team:
-                    if (last) closed = true;
-                    else if (i == ProfileRow) { Go(Page.Profiles, TeamSetup.Profile); if (copyTo == TeamSetup.Profile) copyTo = NextCopy(1); }
-                    else if (i == TeamNameRow) Begin(Typing.Team);
+                    if (i == TeamNameRow) Begin(Typing.Team);
                     else if (i == TeamColorRow) Open(TeamTarget);
-                    else if (i == RivalRow) Open(RivalTarget);
-                    else if (i == LastNameRow) Begin(Typing.Last);
+                    else Open(RivalTarget);
+                    break;
+                case Page.Player:
+                    if (i == LastNameRow) Begin(Typing.Last);
                     else if (i == NumberRow) Begin(Typing.Number);
                     else if (i == SkinRow) Open(SkinTarget);
-                    else if (i == GearRow) Go(Page.Gear, 0);
                     else Change(i, 1);
                     break;
                 case Page.Profiles:
-                    if (last) Go(Page.Team, ProfileRow);
-                    else if (i < TeamSetup.Profiles) { TeamSetup.Profile = i; sure = false; if (copyTo == i) copyTo = NextCopy(1); note = "Profile " + (i + 1) + " is in use. Changes save by themselves."; }
+                    if (i < TeamSetup.Profiles) { TeamSetup.Profile = i; sure = false; if (copyTo == i) copyTo = NextCopy(1); note = "Profile " + (i + 1) + " is in use. Changes save by themselves."; }
                     else if (!sure) sure = true;
                     else if (i == TeamSetup.Profiles) { TeamSetup.CopyTo(copyTo); sure = false; note = "Copied to profile " + (copyTo + 1) + "."; }
                     else { TeamSetup.ClearProfile(); sure = false; note = "Profile " + (TeamSetup.Profile + 1) + " is back to how it came."; }
                     break;
                 case Page.Gear:
-                    if (last) Go(Page.Team, GearRow);
-                    else if (i < TeamSetup.GroupNames.Length) OpenGroup(i);
+                    if (i < TeamSetup.MenuGroupNames.Length) OpenGroup(i);
                     else if (!sure) sure = true;
                     else { TeamSetup.ResetGear(); sure = false; }
                     break;
                 case Page.Pieces:
-                    if (last) Go(Page.Gear, group);
-                    else if (i < pieces.Count) Open(pieces[i]);
+                    if (i < pieces.Count) Open(pieces[i]);
                     else if (!sure) sure = true;
                     else { TeamSetup.ResetGear(group); sure = false; }
                     break;
@@ -245,12 +248,15 @@ namespace Crosse
 
         // ---------------------------------------------------------------- the colour mixer
 
-        const int HexRow = 3, UsedRow = 4, ListRow = 5, DropRow = 6, CopyRow = 7, PasteRow = 8, OldRow = 9;
-        const float MixTop = 0.415f, MixArea = 0.445f;
+        const int HexRow = 3, UsedRow = 4, ListRow = 5, ActRow = 6;
+        const int Drop = 0, CopyIt = 1, Paste = 2, Undo = 3, Done = 4; // the buttons side by side on the last row
+        static readonly string[] Acts = { "EYEDROPPER", "COPY", "PASTE", "UNDO", "DONE" };
+        static readonly string[] ActNotes = { "Take a color straight off the player or the stick.", "Copy this color.", "Use the color you copied.", "Put the old color back.", "Keep this color." };
+        const float MixTop = 0.415f, MixArea = 0.42f;
         static readonly string[] Channels = { "RED", "GREEN", "BLUE" };
         Target target;
         Page mixFrom;
-        int mixFromRow, oldRaw, used, listed;
+        int mixFromRow, oldRaw, used, listed, act;
         Color oldColor;
         readonly float[] mix = new float[3];    // red, green, blue: 0 to 255
         float hue, sat, val;                    // kept beside it, so grey does not forget its hue
@@ -269,11 +275,12 @@ namespace Crosse
             oldColor = Shown(t);
             Take(oldColor);
             used = listed = -1;
+            act = 0;
             grabbed = 0;
             onPlayer.Clear();
             See(TeamSetup.Home);
             See(TeamSetup.Skin.Picked.Value);
-            foreach (var pieces in TeamSetup.Groups) foreach (var g in pieces) See(Shown(new Target { paint = TeamSetup.Of(g), gear = g }));
+            foreach (var pieces in TeamSetup.MenuGroups) foreach (var g in pieces) See(Shown(new Target { paint = TeamSetup.Of(g), gear = g }));
             Go(Page.Mix, 0);
 
             void See(Color c)
@@ -307,10 +314,11 @@ namespace Crosse
             }
             else if (ui.side != 0 && sel == UsedRow) { used = Step(used, onPlayer.Count, ui.side); Use(onPlayer[used]); }
             else if (ui.side != 0 && sel == ListRow) { listed = Step(listed, target.paint.List.Length, ui.side); PickListed(); }
+            else if (ui.side != 0 && sel == ActRow) act = MenuUi.Turn(act, ui.side, Acts.Length);
             if (CopyPressed) Copy(Mixed);
-            if (PastePressed) MixActivate(PasteRow);
+            if (PastePressed) Act(Paste);
             if (ui.confirm) MixActivate(sel);
-            else if (ui.back) MixActivate(OldRow + 1);
+            else if (ui.back) Back();
         }
 
         static int Step(int at, int count, int d) { return at < 0 ? (d > 0 ? 0 : count - 1) : (at + d + count) % count; }
@@ -329,17 +337,23 @@ namespace Crosse
             if (i == HexRow) Begin(Typing.Hex);
             else if (i == UsedRow && onPlayer.Count > 0) { used = Step(used, onPlayer.Count, 1); Use(onPlayer[used]); }
             else if (i == ListRow) { listed = Step(listed, target.paint.List.Length, 1); PickListed(); }
-            else if (i == DropRow)
+            else if (i == ActRow) Act(act);
+        }
+
+        void Act(int i)
+        {
+            note = "";
+            if (i == Drop)
             {
                 if (preview == null) { note = "The player is not on the screen."; return; }
                 dropping = true;
                 under = null;
                 dropAt = Mouse.current != null && Gamepad.current == null ? Mouse.current.position.ReadValue() : new Vector2(Screen.width * 0.75f, Screen.height * 0.5f);
             }
-            else if (i == CopyRow) Copy(Mixed);
-            else if (i == PasteRow) { if (Clip is Color c) Use(c); else note = "Nothing copied yet."; }
-            else if (i == OldRow) { target.paint.Set(oldRaw, true); Take(oldColor); }
-            else if (i == OldRow + 1) { PlayerPrefs.Save(); Go(mixFrom, mixFromRow); }
+            else if (i == CopyIt) Copy(Mixed);
+            else if (i == Paste) { if (Clip is Color c) Use(c); else note = "Nothing copied yet."; }
+            else if (i == Undo) { target.paint.Set(oldRaw, true); Take(oldColor); }
+            else if (i == Done) { PlayerPrefs.Save(); Go(mixFrom, mixFromRow); }
         }
 
         void Paintings()
@@ -376,6 +390,13 @@ namespace Crosse
             var now = new Rect(strip.xMax + h * 0.03f, field.y + h * 0.032f, first.xMax - strip.xMax - h * 0.03f, field.height * 0.40f);
             var before = new Rect(now.x, now.yMax + h * 0.034f, now.width, field.height * 0.22f);
 
+            Rect ActBox(int i)
+            {
+                Rect r = ui.Row(ActRow, count, h * MixTop, h * MixArea);
+                float w = (r.width + h * 0.006f) / Acts.Length;
+                return new Rect(r.x + i * w, r.y, w - h * 0.006f, r.height);
+            }
+
             // the mouse first, so that a drag along a slider is not a click on its row
             var e = Event.current;
             if (e.type == EventType.MouseDown && e.button == 0)
@@ -383,7 +404,8 @@ namespace Crosse
                 Vector2 m = e.mousePosition;
                 grabbed = field.Contains(m) ? 1 : strip.Contains(m) ? 2 : 0;
                 for (int i = 0; i < 3; i++) if (SliderIn(ui.Row(i, count, h * MixTop, h * MixArea)).Contains(m)) { grabbed = 3 + i; sel = i; }
-                if (before.Contains(m)) { MixActivate(OldRow); e.Use(); }
+                if (before.Contains(m)) { Act(Undo); e.Use(); }
+                for (int i = 0; i < Acts.Length && !dropping; i++) if (ActBox(i).Contains(m)) { act = i; sel = ActRow; e.Use(); Sfx.Local(Sfx.MenuPick); Act(i); return; }
                 Rect a = ui.Row(UsedRow, count, h * MixTop, h * MixArea), b = ui.Row(ListRow, count, h * MixTop, h * MixArea);
                 for (int i = 0; i < onPlayer.Count; i++) if (Swatch(a, i, onPlayer.Count).Contains(m)) { used = i; sel = UsedRow; Use(onPlayer[i]); e.Use(); }
                 for (int i = 0; i < target.paint.List.Length; i++) if (Swatch(b, i, target.paint.List.Length).Contains(m)) { listed = i; sel = ListRow; PickListed(); e.Use(); }
@@ -439,8 +461,16 @@ namespace Crosse
             }
             Strip(UsedRow, "ON PLAYER", onPlayer, used);
             Strip(ListRow, "BASICS", target.paint.List, listed);
+            for (int i = 0; i < Acts.Length; i++)
+            {
+                Rect r = ActBox(i);
+                if (e.type == EventType.MouseMove && r.Contains(e.mousePosition)) act = i;
+                bool on = sel == ActRow && act == i;
+                MenuUi.Box(r, on ? new Color(1f, 0.85f, 0.2f) : new Color(0.17f, 0.25f, 0.22f));
+                ui.Fit(r, Acts[i], r.height * 0.36f, TextAnchor.MiddleCenter, on ? new Color(0.1f, 0.1f, 0.1f) : Color.white);
+            }
 
-            if (clicked >= 0) { sel = clicked; if (clicked >= HexRow && clicked != UsedRow && clicked != ListRow) MixActivate(clicked); }
+            if (clicked >= 0) { sel = clicked; if (clicked >= HexRow && clicked < UsedRow) MixActivate(clicked); }
 
             void Strip(int row, string label, IReadOnlyList<Color> colors, int at)
             {
@@ -651,17 +681,16 @@ namespace Crosse
 
         // ---------------------------------------------------------------- drawing
 
-        string Subtitle
+        string Heading
         {
             get
             {
                 switch (page)
                 {
-                    case Page.Profiles: return "saved players";
-                    case Page.Gear: return "your team's gear";
-                    case Page.Pieces: return TeamSetup.GroupNames[group].ToLowerInvariant();
-                    case Page.Type: return typing == Typing.Team ? "team name" : typing == Typing.Last ? "last name" : typing == Typing.Number ? "number" : "hex color";
-                    default: return TeamSetup.HomeName + "   " + TeamSetup.PlayerTag;
+                    case Page.Pieces: return TeamSetup.MenuGroupNames[group];
+                    case Page.Mix: return target.paint.Label;
+                    case Page.Type: return typing == Typing.Team ? "TEAM NAME" : typing == Typing.Last ? "LAST NAME" : typing == Typing.Number ? "NUMBER" : "HEX COLOR";
+                    default: return "TEAM & PLAYER";
                 }
             }
         }
@@ -673,12 +702,13 @@ namespace Crosse
                 if (note.Length > 0) return note;
                 bool pad = Gamepad.current != null;
                 if (dropping) return "Point at any piece of the player or the stick.";
-                if (page == Page.Team) return sel == BuildRow ? TeamSetup.BuildNotes[TeamSetup.Build] : sel < TeamRowNotes.Length ? TeamRowNotes[sel] : "";
+                if (page == Page.Player) return sel == BuildRow ? TeamSetup.BuildNotes[TeamSetup.Build] : PlayerNotes[sel];
+                if (page == Page.Team) return TeamNotes[sel];
                 if (page == Page.Pieces && sel < pieces.Count) return pad ? "Cross: mix a color      Triangle: copy      Square: paste" : "Enter: mix a color      C: copy      V: paste";
                 if (page == Page.Mix)
                 {
                     if (sel == UsedRow) return "Every color already on this player.";
-                    if (sel == DropRow) return "Take a color straight off the player or the stick.";
+                    if (sel == ActRow) return ActNotes[act];
                     return pad ? "Triangle: copy      Square: paste" : "C: copy      V: paste      or drag with the mouse";
                 }
                 if (page == Page.Type) return typing == Typing.Hex ? "Six letters or numbers, like 1E90FF." : typing == Typing.Number ? "0 to 99" : "Up to " + TeamSetup.NameLength + " letters. Leave it empty for a name from the list.";
@@ -693,7 +723,7 @@ namespace Crosse
                 bool pad = Gamepad.current != null;
                 if (dropping) return pad ? "Left stick: point      Cross: take the color      Circle: cancel" : "Mouse: point      Click: take the color      Esc: cancel";
                 if (page == Page.Type) return pad ? "Cross: letter      Square: erase      Options: done      Circle: cancel" : "Type, then Enter      Esc: cancel";
-                return pad ? "D-pad / Left stick: choose and change      Cross: select      Circle: back" : "Arrows / WASD: choose and change      Enter: select      Esc: back      or click";
+                return null; // the usual line
             }
         }
 
@@ -701,9 +731,10 @@ namespace Crosse
         {
             float h = Screen.height;
             ui.centre = preview != null ? 0.28f : 0.5f;
+            int tab = -1, count = 0;
             if (page == Page.Mix)
             {
-                ui.Side(h * 0.035f, h * 0.085f, target.paint.Label);
+                ui.Side(h * 0.035f, h * 0.085f, Heading);
                 if (dropping) GUI.enabled = false;
                 MixDraw(ui);
                 GUI.enabled = true;
@@ -711,35 +742,45 @@ namespace Crosse
             }
             else
             {
-                ui.Title(h * 0.06f, h * 0.17f, "LACROSSE");
-                ui.Line(h * 0.245f, Subtitle);
+                ui.Head(Heading, TeamSetup.HomeName + "   " + TeamSetup.PlayerTag);
+                if (Tabbed) tab = ui.Tabs(TabNames, (int)page);
                 if (page == Page.Type) TypeDraw(ui);
-                else ListDraw(ui);
+                else { count = Rows.Length; ListDraw(ui); }
             }
-            ui.Line(h * 0.88f, Hint);
-            ui.Line(h * 0.94f, Buttons, 0.65f);
+            if (count > 0 && page != Page.Mix && page != Page.Type) ui.Note(Rows.Length, Hint, RowsTop);
+            else ui.Line(h * 0.88f, Hint);
+            string buttons = Buttons;
+            if (buttons != null) ui.Line(h * 0.94f, buttons, 0.65f); else ui.Buttons(Tabbed, true);
+            if (!dropping && ui.BackButton()) Back();
+            else if (tab >= 0) Go((Page)tab, 0);
         }
+
+        /// <summary>Right under the tabs, or where the tabs would be.</summary>
+        float RowsTop { get { return Tabbed ? MenuUi.Top : Screen.height * 0.225f; } }
 
         void ListDraw(MenuUi ui)
         {
             float h = Screen.height;
             var rows = Rows;
-            int was = sel, clicked = ui.List(rows, ref sel, h * Top, h * Area);
+            int was = sel, clicked = ui.List(rows, ref sel, RowsTop, h * Area, true);
             if (sel != was && sel != clicked) { sure = false; note = ""; }
-            if (page == Page.Team) { Chip(TeamColorRow, 0, TeamSetup.Home); Chip(RivalRow, 0, TeamSetup.Rival.Picked.Value); Chip(SkinRow, 0, TeamSetup.Skin.Picked.Value); }
+            float y0 = RowsTop;
+            if (page == Page.Team) { Chip(TeamColorRow, 0, TeamSetup.Home); Chip(RivalRow, 0, TeamSetup.Rival.Picked.Value); }
+            else if (page == Page.Player) Chip(SkinRow, 0, TeamSetup.Skin.Picked.Value);
             else if (page == Page.Pieces) for (int i = 0; i < pieces.Count; i++) Chip(i, 0, Shown(pieces[i]));
             else if (page == Page.Gear)
-                for (int i = 0; i < TeamSetup.Groups.Length; i++)
-                    for (int j = 0; j < TeamSetup.Groups[i].Length; j++)
-                        Chip(i, TeamSetup.Groups[i].Length - 1 - j, Shown(new Target { paint = TeamSetup.Of(TeamSetup.Groups[i][j]), gear = TeamSetup.Groups[i][j] }));
+                for (int i = 0; i < TeamSetup.MenuGroups.Length; i++)
+                    for (int j = 0; j < TeamSetup.MenuGroups[i].Length; j++)
+                        Chip(i, TeamSetup.MenuGroups[i].Length - 1 - j, Shown(new Target { paint = TeamSetup.Of(TeamSetup.MenuGroups[i][j]), gear = TeamSetup.MenuGroups[i][j] }));
             if (clicked >= 0) { if (clicked != was) sure = false; sel = clicked; Activate(clicked); }
 
             void Chip(int row, int place, Color c)
             {
-                Rect r = ui.Row(row, rows.Length, h * Top, h * Area);
+                Rect r = ui.Row(row, rows.Length, y0, h * Area);
                 float box = r.height * 0.56f;
                 if (page == Page.Gear) box = Mathf.Min(box, r.width * 0.03f);
-                MenuUi.Box(new Rect(r.xMax - r.height * 0.22f - box - place * box * 1.25f, r.y + (r.height - box) * 0.5f, box, box), c);
+                float right = page == Page.Gear ? r.xMax - r.height * 0.22f - place * box * 1.25f : r.x + r.width * 0.45f; // other rows: between the name and the value
+                MenuUi.Box(new Rect(right - box, r.y + (r.height - box) * 0.5f, box, box), c);
             }
         }
 
@@ -752,7 +793,7 @@ namespace Crosse
             Finish(true);
             dropping = false;
             PlayerPrefs.Save();
-            Go(Page.Team, 0);
+            Go(Page.Player, 0);
             if (preview != null) preview.Show(false);
         }
 

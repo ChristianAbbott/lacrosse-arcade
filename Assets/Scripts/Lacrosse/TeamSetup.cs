@@ -223,9 +223,9 @@ namespace Crosse
             new Color(0.5f, 0.22f, 0.75f), new Color(0.95f, 0.75f, 0.1f), new Color(0.05f, 0.65f, 0.7f), new Color(0.95f, 0.36f, 0.62f) };
 
         static readonly string[] GearLabels = {
-            "SHELL", "FACE MASK", "SHORTS", "SOCKS", "FINGERS", "PAD", "UPPER", "HEAD", "SHAFT",
-            "PANELS", "TRIM AND CLIPS", "BACK OF HAND", "CUFF AND THUMB", "CAP AND TRIM", "STRIPE", "SOLE AND TONGUE",
-            "TOP SHOOTING STRING", "MIDDLE SHOOTING STRING", "LOW SHOOTING STRING", "SIDEWALL STRING", "MESH", "GRIP TAPE", "BUTT END",
+            "SHELL", "FACE MASK", "SHORTS", "SOCKS", "GLOVE FINGERS", "ELBOW PAD", "CLEATS", "HEAD", "SHAFT",
+            "PANELS", "TRIM AND CLIPS", "GLOVE BACK", "GLOVE CUFF, THUMB", "ELBOW CAP, TRIM", "CLEAT STRIPE", "CLEAT SOLE, TONGUE",
+            "TOP SHOOTER", "MIDDLE SHOOTER", "LOW SHOOTER", "SIDEWALL STRING", "MESH", "GRIP TAPE", "BUTT END",
             "SHOULDERS", "COLLAR AND CUFFS", "NUMBER AND NAMES", "NUMBER OUTLINE" };
         static readonly Paint[] gear = MakeGear();
         static Paint[] MakeGear()
@@ -252,8 +252,7 @@ namespace Crosse
         /// <summary>The colour picked for a piece, its own or its leader's; null for the standard one.</summary>
         public static Color? GearColor(Gear g) { return Of(g).Picked ?? Of(Leader(g)).Picked; }
 
-        /// <summary>The rows of GEAR COLORS and what each one opens.</summary>
-        public static readonly string[] GroupNames = { "JERSEY", "HELMET", "GLOVES", "ELBOW PADS", "SHORTS AND SOCKS", "CLEATS", "STICK" };
+        /// <summary>The pieces that belong together. The stick is the last group; the stick and player painters count on that.</summary>
         public static readonly Gear[][] Groups = {
             new[] { Gear.JerseyShoulder, Gear.JerseyTrim, Gear.JerseyNumber, Gear.JerseyOutline },
             new[] { Gear.Helmet, Gear.HelmetPanel, Gear.HelmetTrim, Gear.Cage },
@@ -263,10 +262,21 @@ namespace Crosse
             new[] { Gear.Cleats, Gear.CleatStripe, Gear.CleatSole },
             new[] { Gear.StickHead, Gear.StickShaft, Gear.StickString, Gear.StickString2, Gear.StickString3, Gear.StickLace, Gear.StickMesh, Gear.StickTape, Gear.StickEnd } };
 
-        public static void ResetGear(int group = -1)
+        /// <summary>The rows of the GEAR tab and what each one opens. Only the menu uses these: every piece of Groups, in lists of about the same length.</summary>
+        public static readonly string[] MenuGroupNames = { "JERSEY", "HELMET", "GLOVES & ELBOW PADS", "SHORTS, SOCKS & CLEATS", "STICK", "STRINGING" };
+        public static readonly Gear[][] MenuGroups = {
+            Groups[0],
+            Groups[1],
+            new[] { Gear.Gloves, Gear.GloveBack, Gear.GloveCuff, Gear.Pads, Gear.PadTrim },
+            new[] { Gear.Shorts, Gear.Socks, Gear.Cleats, Gear.CleatStripe, Gear.CleatSole },
+            new[] { Gear.StickHead, Gear.StickShaft, Gear.StickTape, Gear.StickEnd },
+            new[] { Gear.StickString, Gear.StickString2, Gear.StickString3, Gear.StickLace, Gear.StickMesh } };
+
+        /// <summary>Back to standard: one row of the GEAR tab, or everything.</summary>
+        public static void ResetGear(int menuGroup = -1)
         {
-            for (int i = 0; i < Groups.Length; i++)
-                if (group < 0 || group == i) foreach (var g in Groups[i]) Of(g).Set(0, false);
+            for (int i = 0; i < MenuGroups.Length; i++)
+                if (menuGroup < 0 || menuGroup == i) foreach (var g in MenuGroups[i]) Of(g).Set(0, false);
             PlayerPrefs.Save();
         }
 

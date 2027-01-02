@@ -4,8 +4,8 @@ A first version, to find out whether playing together works.
 
 ## Playing
 1. Everybody needs the same build of the game: **Lacrosse -> Build For Friends (Windows)** makes it in `Builds/LacrosseArcade`. Zip that folder and send it.
-2. The host chooses PLAY ONLINE, HOST A GAME.
-3. Friends choose PLAY ONLINE, JOIN A FRIEND, paste the host's address and press JOIN.
+2. The host chooses PLAY, the ONLINE tab, HOST A GAME.
+3. Friends choose PLAY, the ONLINE tab, JOIN A FRIEND, paste the host's address and press JOIN.
 4. Everybody picks a side in the room. The host starts.
 
 ### The address

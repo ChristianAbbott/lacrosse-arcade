@@ -5,16 +5,16 @@ using UnityEngine.SceneManagement;
 namespace Crosse
 {
     /// <summary>
-    /// The in-game menus: pause (resume, restart, settings, controls, quit) and the end-of-game results.
+    /// The in-game menus: pause (resume, restart, settings and controls, quit) and the end-of-game results.
     /// The match calls Tick() first thing every frame and Draw() at the end of its HUD.
     /// </summary>
     public class GameMenu
     {
-        enum Page { Closed, Pause, Settings, Controls, Results }
+        enum Page { Closed, Pause, Settings, Results }
         Page page = Page.Closed;
         readonly LacrosseMatch match;
         readonly MenuUi ui = new MenuUi();
-        int sel;
+        int sel, settingsTab;
         int closedFrame = -1;
         float speedBefore = 1f;
         float overAt = -1f;
@@ -30,18 +30,17 @@ namespace Crosse
         {
             get
             {
-                if (page == Page.Settings) return MenuUi.SettingsRows();
-                if (page == Page.Controls) return new[] { "BACK" };
+                if (page == Page.Settings) return MenuUi.SettingsRows(settingsTab);
                 if (LacrosseMatch.Online)
                 {
                     bool host = NetGame.Now != null && NetGame.Now.Hosting;
                     if (page == Page.Results) return host ? new[] { "REMATCH", "BACK TO THE ROOM" } : new[] { "WAIT FOR THE HOST", "LEAVE" };
-                    return host ? new[] { "RESUME", "SWITCH TEAM", "SETTINGS", "CONTROLS", "BACK TO THE ROOM (ENDS THE GAME)", "CLOSE THE ROOM" }
-                                : new[] { "RESUME", "SWITCH TEAM", "SETTINGS", "CONTROLS", "LEAVE" };
+                    return host ? new[] { "RESUME", "SWITCH TEAM", "SETTINGS & CONTROLS", "BACK TO THE ROOM (ENDS THE GAME)", "CLOSE THE ROOM" }
+                                : new[] { "RESUME", "SWITCH TEAM", "SETTINGS & CONTROLS", "LEAVE" };
                 }
                 if (page == Page.Results) return SeasonGame ? new[] { "CONTINUE" } : new[] { "REMATCH", "MAIN MENU" };
-                return SeasonGame ? new[] { "RESUME", "SETTINGS", "CONTROLS", "QUIT (GAME WON'T COUNT)" }
-                                  : new[] { "RESUME", "RESTART", "SETTINGS", "CONTROLS", "QUIT TO MENU" };
+                return SeasonGame ? new[] { "RESUME", "SETTINGS & CONTROLS", "QUIT (GAME WON'T COUNT)" }
+                                  : new[] { "RESUME", "RESTART", "SETTINGS & CONTROLS", "QUIT TO MENU" };
             }
         }
 
@@ -81,10 +80,11 @@ namespace Crosse
             bool resume = page == Page.Pause && ((pad != null && (pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame))
                                                  || (key != null && key.pKey.wasPressedThisFrame));
             int n = Rows.Length;
-            if (ui.move != 0) sel = (sel + ui.move + n) % n;
+            if (page == Page.Settings && ui.tab != 0) { settingsTab = MenuUi.Turn(settingsTab, ui.tab, MenuUi.SettingTabNames.Length); sel = 0; return true; }
+            if (ui.move != 0 && n > 0) sel = (sel + ui.move + n) % n;
             if (page == Page.Settings && ui.side != 0) ChangeSetting(sel, ui.side);
             if (ui.confirm) Activate(sel);
-            else if (ui.back && (page == Page.Settings || page == Page.Controls)) Go(Page.Pause);
+            else if (ui.back && page == Page.Settings) LeaveSettings();
             else if ((ui.back && page == Page.Pause) || resume) Close();
             return true;
         }
@@ -98,6 +98,8 @@ namespace Crosse
 
         void Go(Page p) { page = p; sel = 0; }
 
+        void LeaveSettings() { Go(Page.Pause); sel = System.Array.IndexOf(Rows, "SETTINGS & CONTROLS"); }
+
         void Close()
         {
             page = Page.Closed;
@@ -107,20 +109,18 @@ namespace Crosse
 
         void ChangeSetting(int i, int d)
         {
-            MenuUi.ChangeSetting(i, d);
+            MenuUi.ChangeSetting(settingsTab, i, d);
             match.ApplySettings();
             if (LacrosseMatch.Online && NetGame.Now != null) NetGame.Now.TellSettings();
         }
 
         void Activate(int i)
         {
+            if (page == Page.Settings) { ChangeSetting(i, 1); return; }
             string row = Rows[i];
-            if (page == Page.Settings) { if (row == "BACK") Go(Page.Pause); else ChangeSetting(i, 1); return; }
-            if (row == "BACK") Go(Page.Pause);
-            else if (row == "RESUME") Close();
+            if (row == "RESUME") Close();
             else if (row == "RESTART" || row == "REMATCH") { Close(); overAt = -1f; LoadingScreen.Restart(match); }
-            else if (row == "SETTINGS") Go(Page.Settings);
-            else if (row == "CONTROLS") Go(Page.Controls);
+            else if (row == "SETTINGS & CONTROLS") Go(Page.Settings);
             else if (row == "WAIT FOR THE HOST") { }
             else if (row == "SWITCH TEAM") { if (NetGame.Now != null && !NetGame.Now.SwitchSide()) match.ShowFlash("THAT SIDE IS FULL", 1.2f); Close(); }
             else if (row.StartsWith("BACK TO THE ROOM")) { if (NetGame.Now != null) NetGame.Now.EndGame(); }
@@ -143,7 +143,8 @@ namespace Crosse
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            float y0 = h * 0.28f, area = h * 0.6f;
+            float y0 = h * 0.225f, area = h * 0.5f;
+            int tab = -1;
             if (page == Page.Results)
             {
                 ui.Title(h * 0.04f, h * 0.11f, TeamSetup.Name(match.score[0] > match.score[1] ? 0 : 1) + " WINS");
@@ -151,19 +152,22 @@ namespace Crosse
                 y0 = h * 0.72f;
                 area = h * 0.2f;
             }
-            else ui.Title(h * 0.08f, h * 0.13f, page == Page.Settings ? "SETTINGS" : page == Page.Controls ? "CONTROLS" : "PAUSED");
-
-            if (page == Page.Controls)
+            else if (page == Page.Settings)
             {
-                var lines = MenuUi.ControlLines;
-                for (int i = 0; i < lines.Length; i++) ui.Line(h * 0.25f + i * h * 0.055f, lines[i]);
-                y0 = h * 0.82f;
-                area = h * 0.1f;
+                ui.Head("SETTINGS", "changes are saved");
+                tab = ui.Tabs(MenuUi.SettingTabNames, settingsTab);
+                y0 = MenuUi.Top;
+                if (settingsTab == MenuUi.ControlsTab) ui.DrawControls();
             }
-            if (page == Page.Settings) ui.Line(h * 0.91f, "A new half length applies from the next game.", 0.6f);
+            else ui.Head("PAUSED");
 
-            int clicked = ui.List(Rows, ref sel, y0, area);
-            if (clicked >= 0) { sel = clicked; Activate(clicked); }
+            var rows = Rows;
+            int clicked = ui.List(rows, ref sel, y0, area);
+            if (page == Page.Settings) ui.Note(rows.Length, MenuUi.SettingNote(settingsTab, sel, true), y0);
+            ui.Buttons(page == Page.Settings, page != Page.Results);
+            if (page == Page.Settings && ui.BackButton()) LeaveSettings();
+            else if (tab >= 0) { settingsTab = tab; sel = 0; }
+            else if (clicked >= 0) { sel = clicked; Activate(clicked); }
         }
 
         void DrawStats(float y)

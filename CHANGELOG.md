@@ -5,6 +5,14 @@ Newest first. Add a line for every change that affects play, code structure or a
 ## 2027-01-01 · Woodland mowing bands and player ring clarity (ChatGPT, local review)
 - Brightened V4 turf, restored stronger mowing stripes and limited blade depth under player indicators at gameplay heights. No sprite, gameplay or geometry changes. Offline checks passed. Unity shader compilation and live camera verification pending.
 
+## 2027-01-02 (tidier menus, untested in Unity)
+- The menus are shorter and closer together. The main menu has five rows instead of nine: PLAY, TEAM & PLAYER, PRACTICE & TUTORIAL, SETTINGS & CONTROLS, QUIT.
+- Related pages are now tabs, turned with L1 / R1, the Tab key or a click. PLAY: quick game, season, online. TEAM & PLAYER: player, team, gear, profiles. SETTINGS: game, camera & sound, controls (the same in the pause menu).
+- Rows are smaller, with the name on the left and the value on the right. The explanation is right under the list. BACK is a button in the corner instead of a row in every list.
+- Quick game: team size is one row, and START GAME is on top. The size you pick is remembered.
+- Gear: six groups of about the same length. Gloves go with elbow pads, shorts and socks with cleats, and the stick's strings have their own group. Saved colors do not change.
+- The color mixer has its five buttons side by side. The controls are a two-column list.
+
 ## 2027-01-01 · Woodland Grass V4 soft turf (ChatGPT, local review)
 - Replaced high-frequency pitch noise with filtered directional grass texture. Reduced isolated highlights at gameplay distances and made the surface grain respond to the same breeze, compression and sweep as the blades. No changes to gameplay, field dimensions, geometry counts or pressure updates.
 - Updated offline camera renders and the pressure fixture to check the effect at player distance. Standalone art compile and 3v3–6v6 tests passed. Unity shader import, on-device appearance and GPU cost still need verification.

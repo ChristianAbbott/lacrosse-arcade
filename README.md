@@ -7,7 +7,7 @@ Everything on the field (players, goals, lines, stands, UI) is built at runtime 
 ## Open and play
 1. Open the project in Unity 6000.7 (URP).
 2. Menu **Lacrosse -> Open Game Scene And Play (Main Menu)**.
-3. Main menu: **Play Now** (3v3, 4v4, 5v5, 6v6) or **Practice** (you + a goalie).
+3. Main menu: **Play** (3v3, 4v4, 5v5, 6v6) or **Practice & Tutorial** (you + a goalie).
 Menu **Lacrosse -> Practice Field - Open And Play** skips the menu.
 
 ## Controls (PlayStation controller first; keyboard + mouse supported)

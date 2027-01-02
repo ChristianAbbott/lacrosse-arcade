@@ -4,15 +4,16 @@ using UnityEngine.InputSystem;
 namespace Crosse
 {
     /// <summary>
-    /// Main menu: PLAY NOW, PLAY ONLINE, SEASON, TEAM &amp; PLAYER (CustomizeMenu), PRACTICE, TUTORIAL, CONTROLS, SETTINGS, QUIT.
-    /// Controller (D-pad / left stick, Cross, Circle; left/right changes a value), keyboard (arrows/WASD, Enter, Esc) or mouse.
+    /// Main menu: PLAY (tabs: quick game, season, online), TEAM &amp; PLAYER (CustomizeMenu), PRACTICE &amp; TUTORIAL, SETTINGS &amp; CONTROLS, QUIT.
+    /// Controller (D-pad / left stick, Cross, Circle; left/right changes a value, L1/R1 the tab), keyboard (arrows/WASD, Enter, Esc) or mouse.
     /// </summary>
     public class MainMenu : MonoBehaviour
     {
         public const string OpenSeasonPref = "LacrosseOpenSeason"; // come back to the season screen after a season game
-        enum Page { Main, Online, Play, Season, Team, Practice, Controls, Settings }
+        enum Page { Main, Play, Season, Online, Team, Practice, Settings } // Play, Season and Online are the tabs of PLAY, in this order
+        static readonly string[] PlayTabs = { "QUICK GAME", "SEASON", "ONLINE" };
         Page page = Page.Main;
-        int sel;
+        int sel, settingsTab;
         bool watchBots, confirmNew;
         readonly MenuUi ui = new MenuUi();
         readonly CustomizeMenu customize = new CustomizeMenu(); // the TEAM & PLAYER screens
@@ -50,97 +51,90 @@ namespace Crosse
                 switch (page)
                 {
                     case Page.Play:
-                        return new[] { "3 v 3", "4 v 4", "5 v 5", "6 v 6", MenuUi.PlayAsRow, "WATCH BOTS: " + (watchBots ? "ON" : "OFF"), MenuUi.FieldRow, "BACK" };
+                        return new[] { watchBots ? "START WATCHING" : "START GAME", "TEAM SIZE:  < " + LacrosseMatch.TeamSize + " v " + LacrosseMatch.TeamSize + " >", MenuUi.PlayAsRow, MenuUi.FieldRow, "WATCH BOTS:  < " + (watchBots ? "ON" : "OFF") + " >" };
                     case Page.Season:
                         string fresh = confirmNew ? "PRESS AGAIN TO ERASE AND START OVER" : "NEW SEASON";
-                        if (!global::Crosse.Season.Started || global::Crosse.Season.Over) return new[] { fresh, "BACK" };
+                        if (!global::Crosse.Season.Started || global::Crosse.Season.Over) return new[] { fresh };
                         string next = global::Crosse.Season.TitleGame ? "PLAY THE TITLE GAME" : "PLAY GAME " + (global::Crosse.Season.Played + 1);
-                        return new[] { next + "  vs  " + TeamSetup.TeamNames[global::Crosse.Season.OpponentName], MenuUi.PlayAsRow, fresh, "BACK" };
+                        return new[] { next + "  vs  " + TeamSetup.TeamNames[global::Crosse.Season.OpponentName], MenuUi.PlayAsRow, fresh };
                     case Page.Practice:
-                        return new[] { "FREE SHOOT", "SKILLS COURSE", "BACK" };
-                    case Page.Controls:
-                        return new[] { "BACK" };
+                        return new[] { "FREE SHOOT", "SKILLS COURSE", "TUTORIAL" };
                     case Page.Settings:
-                        return MenuUi.SettingsRows();
+                        return MenuUi.SettingsRows(settingsTab);
                     default:
-                        return new[] { "PLAY NOW", "PLAY ONLINE", "SEASON", "TEAM & PLAYER", "PRACTICE", "TUTORIAL", "CONTROLS", "SETTINGS", "QUIT" };
+                        return new[] { "PLAY", "TEAM & PLAYER", "PRACTICE & TUTORIAL", "SETTINGS & CONTROLS", "QUIT" };
                 }
             }
         }
 
-        string Subtitle
-        {
-            get
-            {
-                switch (page)
-                {
-                    case Page.Play: return watchBots ? "choose the team size to watch" : "choose your game";
-                    case Page.Season: return global::Crosse.Season.Status;
-                    case Page.Practice: return "sharpen up";
-                    case Page.Controls: return "controls";
-                    case Page.Settings: return "settings are saved";
-                    default: return "easy to pick up, hard to master";
-                }
-            }
-        }
+        string Heading { get { return page == Page.Practice ? "PRACTICE" : page == Page.Settings ? "SETTINGS" : "PLAY"; } }
+
+        string Subtitle { get { return page == Page.Season ? global::Crosse.Season.Status : page == Page.Settings ? "changes are saved" : ""; } }
+
+        bool PlayPage { get { return page == Page.Play || page == Page.Season || (page == Page.Online && online.Front); } }
 
         void Update()
         {
             if (page == Page.Online)
             {
-                if (online.Closed || !online.Tick(ui)) { Go(Page.Main); sel = 1; }
+                if (online.Closed || !online.Tick(ui)) Go(Page.Main);
+                else if (ui.tab != 0 && PlayPage) TurnTab(ui.tab);
+                ui.tab = 0;
                 return;
             }
             if (page == Page.Team)
             {
-                if (customize.Closed || !customize.Tick(ui)) { customize.Leave(); Go(Page.Main); sel = 3; }
+                if (customize.Closed || !customize.Tick(ui)) { customize.Leave(); Go(Page.Main); }
                 return;
             }
             ui.Read();
             var g = Gamepad.current;
             if (g != null && g.startButton.wasPressedThisFrame) ui.confirm = true;
+            if (ui.tab != 0) { TurnTab(ui.tab); return; }
             int n = Rows.Length;
-            if (ui.move != 0) { sel = (sel + ui.move + n) % n; confirmNew = false; }
+            if (ui.move != 0 && n > 0) { sel = (sel + ui.move + n) % n; confirmNew = false; }
             if (ui.side != 0) Change(sel, ui.side);
             if (ui.confirm) Activate(sel);
             else if (ui.back && page != Page.Main) Go(Page.Main);
         }
 
-        bool IsPlayAs(int i) { return page == Page.Play ? i == 4 : page == Page.Season && i == 1 && Rows.Length == 4; }
+        void TurnTab(int d)
+        {
+            if (PlayPage) Go(Page.Play + MenuUi.Turn(page - Page.Play, d, PlayTabs.Length));
+            else if (page == Page.Settings) { settingsTab = MenuUi.Turn(settingsTab, d, MenuUi.SettingTabNames.Length); sel = 0; }
+        }
+
+        bool IsPlayAs(int i) { return page == Page.Play ? i == 2 : page == Page.Season && i == 1 && Rows.Length == 3; }
 
         // left / right on a value row
         void Change(int i, int d)
         {
-            if (page == Page.Settings) MenuUi.ChangeSetting(i, d);
-            else if (page == Page.Play && i == 5) watchBots = !watchBots;
-            else if (page == Page.Play && i == 6) GameSettings.NightGame = !GameSettings.NightGame;
+            if (page == Page.Settings) MenuUi.ChangeSetting(settingsTab, i, d);
+            else if (page == Page.Play && i == 1) { PlayerPrefs.SetInt(LacrosseMatch.SizePref, 3 + MenuUi.Turn(LacrosseMatch.TeamSize - 3, d, 4)); PlayerPrefs.Save(); }
+            else if (page == Page.Play && i == 3) GameSettings.NightGame = !GameSettings.NightGame;
+            else if (page == Page.Play && i == 4) watchBots = !watchBots;
             else if (IsPlayAs(i)) GameSettings.Solo = !GameSettings.Solo;
         }
 
         void Go(Page p)
         {
+            sel = p != Page.Main ? 0 : page == Page.Team ? 1 : page == Page.Practice ? 2 : page == Page.Settings ? 3 : 0; // back on the row it came from
             page = p;
-            sel = p == Page.Play ? LacrosseMatch.TeamSize - 3 : 0;
             confirmNew = false;
-            if (p == Page.Main) watchBots = false;
+            if (p != Page.Play) watchBots = false;
         }
 
         void Activate(int i)
         {
             int count = Rows.Length;
             if (i >= count) return;
-            bool last = i == count - 1;
             switch (page)
             {
                 case Page.Main:
                     if (i == 0) Go(Page.Play);
-                    else if (i == 1) Go(Page.Online);
-                    else if (i == 2) Go(Page.Season);
-                    else if (i == 3) Go(Page.Team);
-                    else if (i == 4) Go(Page.Practice);
-                    else if (i == 5) Begin(true, Drill.Tutorial, LacrosseMatch.TeamSize);
-                    else if (i == 6) Go(Page.Controls);
-                    else if (i == 7) Go(Page.Settings);
+                    else if (i == 1) Go(Page.Team);
+                    else if (i == 2) Go(Page.Practice);
+                    else if (i == 3) Go(Page.Settings);
                     else
                     {
 #if UNITY_EDITOR
@@ -151,14 +145,12 @@ namespace Crosse
                     }
                     break;
                 case Page.Play:
-                    if (last) Go(Page.Main);
-                    else if (i >= 4) Change(i, 1);
-                    else Begin(false, Drill.Free, 3 + i);
+                    if (i == 0) Begin(false, Drill.Free, LacrosseMatch.TeamSize);
+                    else Change(i, 1);
                     break;
                 case Page.Season:
-                    if (last) { Go(Page.Main); break; }
                     if (IsPlayAs(i)) { Change(i, 1); break; }
-                    bool newRow = i == count - 2;
+                    bool newRow = i == count - 1;
                     if (!newRow) { global::Crosse.Season.StartGame(); watchBots = false; Begin(false, Drill.Free, global::Crosse.Season.Size); }
                     else if (confirmNew || !global::Crosse.Season.Started || global::Crosse.Season.Over)
                     {
@@ -169,11 +161,10 @@ namespace Crosse
                     else confirmNew = true;
                     break;
                 case Page.Practice:
-                    if (last) Go(Page.Main);
-                    else Begin(true, i == 0 ? Drill.Free : Drill.Course, LacrosseMatch.TeamSize);
+                    Begin(true, i == 0 ? Drill.Free : i == 1 ? Drill.Course : Drill.Tutorial, LacrosseMatch.TeamSize);
                     break;
                 default:
-                    if (last) Go(Page.Main); else Change(i, 1);
+                    Change(i, 1);
                     break;
             }
         }
@@ -194,13 +185,15 @@ namespace Crosse
             get
             {
                 if (page == Page.Main)
-                    return new[] { "Jump into a match.", "Host a game for your friends, or join one.", "Five games, then the title game.", "Name your team, color every piece, and save three players.", "Free shooting or a timed skills course.",
-                                   "Learn the controls one at a time.", "See every button.", "Difficulty, half length, camera and sound.", "" }[Mathf.Clamp(sel, 0, 8)];
+                    return new[] { "A quick game, a season, or online with friends.", "Name your team, color every piece, and save three players.", "Free shooting, a timed skills course, and the controls one at a time.",
+                                   "Difficulty, half length, camera, sound, and every button.", "" }[Mathf.Clamp(sel, 0, 4)];
                 if (IsPlayAs(sel)) return MenuUi.PlayAsNote;
                 if (page == Page.Play)
-                    return sel == 5 ? "Bots play each other for 10 games and log stats. + / - changes speed." : sel == 6 ? "Night game: the same field under the lights. You can also change it in the pause menu." : "";
+                    return sel == 4 ? "Bots play each other for 10 games and log stats. + / - changes speed." : sel == 3 ? "Night game: the same field under the lights. You can also change it in the pause menu." : "";
                 if (page == Page.Practice)
-                    return sel == 0 ? "You and a goalie. No clock." : sel == 1 ? "Run the gates, then score from three rings. Beat your best time." : "";
+                    return sel == 0 ? "You and a goalie. No clock." : sel == 1 ? "Run the gates, then score from three rings. Beat your best time." : "Learn the controls one at a time.";
+                if (page == Page.Settings) return MenuUi.SettingNote(settingsTab, sel, false);
+                if (page == Page.Season) return "Five games, then the title game.";
                 return "";
             }
         }
@@ -208,28 +201,32 @@ namespace Crosse
         void OnGUI()
         {
             if (!enabled) return;
-            if (page == Page.Online) { online.Draw(ui); return; }
             if (page == Page.Team) { customize.Draw(ui); return; }
             float h = Screen.height;
             ui.centre = 0.5f;
-            ui.Title(h * 0.06f, h * 0.17f, "LACROSSE");
-            ui.Line(h * 0.245f, Subtitle);
-
-            float y0 = h * 0.31f, area = h * 0.55f;
-            if (page == Page.Controls)
+            if (page == Page.Main)
             {
-                var lines = MenuUi.ControlLines;
-                for (int i = 0; i < lines.Length; i++) ui.Line(h * 0.32f + i * h * 0.045f, lines[i]);
-                y0 = h * 0.8f;
-                area = h * 0.1f;
+                ui.Title(h * 0.11f, h * 0.17f, "LACROSSE");
+                ui.Line(h * 0.29f, "easy to pick up, hard to master");
             }
-            int clicked = ui.List(Rows, ref sel, y0, area);
+            else if (page != Page.Online) ui.Head(Heading, Subtitle);
 
-            ui.Line(h * 0.88f, Note);
-            ui.Line(h * 0.94f, Gamepad.current != null ? "D-pad / Left stick: choose and change      Cross: select      Circle: back"
-                                                       : "Arrows / WASD: choose and change      Enter: select      Esc: back      or click", 0.65f);
-
-            if (clicked >= 0) { sel = clicked; Activate(clicked); }
+            int tab = PlayPage ? ui.Tabs(PlayTabs, page - Page.Play) : page == Page.Settings ? ui.Tabs(MenuUi.SettingTabNames, settingsTab) : -1;
+            if (page == Page.Online) online.Draw(ui);
+            else
+            {
+                var rows = Rows;
+                float y0 = page == Page.Main ? h * 0.38f : page == Page.Practice ? h * 0.225f : MenuUi.Top;
+                if (page == Page.Settings && settingsTab == MenuUi.ControlsTab) ui.DrawControls();
+                int clicked = ui.List(rows, ref sel, y0, h * 0.5f);
+                ui.Note(rows.Length, Note, y0);
+                ui.Buttons(PlayPage || page == Page.Settings, page != Page.Main);
+                if (page != Page.Main && ui.BackButton()) { Go(Page.Main); return; }
+                if (clicked >= 0) { sel = clicked; Activate(clicked); return; }
+            }
+            if (tab < 0) return;
+            if (page == Page.Settings) { settingsTab = tab; sel = 0; }
+            else Go(Page.Play + tab);
         }
     }
 }

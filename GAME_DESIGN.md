@@ -5,7 +5,7 @@ A 3D arcade lacrosse game in the spirit of *Just Volleyball*: easy to pick up, h
 
 ## Modes
 - **Play Now:** 3v3, 4v4, 5v5 or 6v6. The field grows with team size.
-- **Team or Solo:** PLAY AS on the Play Now and Season screens. Team is the normal game: switch players as you like. Solo: you are one player (your created player) from the first face-off to the last, with a closer camera and no switching. Passing never moves you to another player; call for the ball to get it back. While you sit out a penalty you watch the ball, and the bots take any face-off.
+- **Team or Solo:** PLAY AS on the Quick Game and Season tabs. Team is the normal game: switch players as you like. Solo: you are one player (your created player) from the first face-off to the last, with a closer camera and no switching. Passing never moves you to another player; call for the ball to get it back. While you sit out a penalty you watch the ball, and the bots take any face-off.
 - **Play Online:** friends join your game over the internet, each on the side they pick; bots fill the rest. First playtest version (see `ONLINE.md`).
 - **Practice:** you and the opposing goalie. No clock. Resets after a goal, a save or a dead ball. Shows goals, saves and shots.
 - **Practice, the defense end** (free practice only): a bot and your own goalie wait at the other end. Run over midfield and the bot gets the ball; get between him and the cage and he goes. He dodges and shoots until you stop him or he scores, then lines up again. Shows stops, saves and goals against. Run back over midfield and the ball is yours.
@@ -57,11 +57,11 @@ Formation sets by size, from the reference notes: 6v6 = 2-2-2 (two behind, two o
 - **Bot patience:** each possession bots want 2-4 passes before they shoot. Until then the carrier shuffles along the arc instead of driving at the cage and moves the ball to an open teammate who has a better look. Each time a bot gets the ball he picks how far out he is ready to shoot from (in close, inside the arch, or for two), and with room and a clear line he may let it go at any time. Passes that reach him in front of the cage he often shoots out of the air. Defenders sag a little less.
 
 ## Menus
-- **Play Now:** team size 3v3-6v6, play as the team or one player, or Watch Bots.
-- **Team & Player:** three saved profiles; typed team name and last name (or from a list), number, skin tone, team and rival colour, stick hand, build, and gear colours for every piece of the uniform and the stick. Colours come from a list or a mixer with an eyedropper. All of it works on a controller.
-- **Practice:** free shoot, or the skills course (four gates, then score from three rings; timed).
-- **Tutorial:** seven lessons, any can be skipped, replayable any time.
-- **Settings:** difficulty, half length, camera view, turn speed, invert, camera follows the play, shake, volume, slow-mo replays.
+- Every page is at most seven short rows. Related pages are tabs: L1 / R1, the Tab key, or a click. Circle, Esc or the BACK corner button goes back.
+- **Play**, three tabs. Quick game: team size 3v3-6v6, play as the team or one player, day or night, or Watch Bots. Season. Online.
+- **Team & Player**, four tabs (player, team, gear, profiles): three saved profiles; typed team name and last name (or from a list), number, skin tone, team and rival colour, stick hand, build, and gear colours for every piece of the uniform and the stick. Colours come from a list or a mixer with an eyedropper. All of it works on a controller.
+- **Practice & Tutorial:** free shoot; the skills course (four gates, then score from three rings; timed); the tutorial: seven lessons, any can be skipped, replayable any time.
+- **Settings & Controls**, three tabs, the same in the pause menu. Game: difficulty, half length, penalties, after you pass, slow-mo replays, field. Camera & sound: camera view, turn speed, invert, camera follows the play, shake, volume. Controls: every button.
 
 ## Pause, results and season
 - Pause: Options / Share / Esc / P. In practice Options still resets the ball.
