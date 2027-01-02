@@ -124,7 +124,18 @@ Shader "Crosse/WoodlandSurface"
                     }
                     p.xz+=bend*tip*fade;
                 }
-                o.ws=p; o.positionCS=TransformWorldToHClip(p);
+                o.ws=p;
+                // Gameplay cameras: keep the projected silhouette and lighting of
+                // each blade, but fit its depth between the 2 cm turf and 4 cm
+                // screen / 5 cm player rings. Cleats still occlude the sprites.
+                // Leave grazing close-ups and orthographic views alone.
+                if (_Grass > .5 && _V4 > .5 && _WorldSpaceCameraPos.y > 1.25 && unity_OrthoParams.w < .5)
+                {
+                    float3 ray = p - _WorldSpaceCameraPos;
+                    float lift = max(0, p.y - .023);
+                    p += ray * ((lift * .86) / max(.01, -ray.y));
+                }
+                o.positionCS=TransformWorldToHClip(p);
                 o.normal=TransformObjectToWorldNormal(input.normalOS);
                 o.fog=ComputeFogFactor(o.positionCS.z);
                 return o;

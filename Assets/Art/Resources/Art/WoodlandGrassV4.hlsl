@@ -30,8 +30,8 @@ float3 WoodlandV4Turf(float2 p)
 {
     float stripe=fmod(floor(clamp((p.y+_WoodlandPitch.w)/(_WoodlandPitch.w/8),0,15.99)),2);
     float patch=WoodlandV4Patch(p);
-    float3 c=lerp(float3(.072,.201,.039),float3(.145,.301,.062),patch);
-    return c*lerp(.979,1.021,stripe);
+    float3 c=lerp(float3(.096,.240,.043),float3(.149,.310,.064),patch);
+    return c*lerp(.917,1.083,stripe);
 }
 // Match the surface as a leaf approaches pixel size. Keep the root-to-tip
 // gradient in close views, where a curved blade actually spans several pixels.

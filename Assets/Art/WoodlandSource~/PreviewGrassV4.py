@@ -13,8 +13,8 @@ def smooth(a,b,x):
 def turf(x,z):
  patch=np.sin(x*.71+z*.38)*np.sin(z*.61-x*.29)*.5+.5
  stripe=np.floor(np.clip((z+hl)/(hl/8),0,15.99))%2
- c=np.array([.072,.201,.039])+patch[...,None]*np.array([.073,.100,.023])
- return c*(.979+.042*stripe[...,None])
+ c=np.array([.096,.240,.043])+patch[...,None]*np.array([.053,.070,.021])
+ return c*(.917+.166*stripe[...,None])
 
 tile=D.images.load(os.path.join(os.path.dirname(__file__),'../Resources/Art/WoodlandNap.png'))
 tile.colorspace_settings.name='Non-Color'
@@ -87,6 +87,9 @@ def geom_layer(blades,cam,time,pixels,layer):
  dz=cs[:,None]*width[:,None]*side+sw[:,None]*lean[:,None]*leanweights+windv[:,1,None]*tip**2
  v[:,:,0]=x[:,None]+dx*fade[:,None];v[:,:,1]=-(z[:,None]+dz*fade[:,None])
  v[:,:,2]=.023+height[:,None]*heights*(1-.87*comp[:,None])*fade[:,None]-.04*(1-fade[:,None])
+ if cam[2]>1.25:
+  ray=v-np.asarray(cam,dtype=np.float32)
+  v+=ray*(.86*np.maximum(0,v[:,:,2]-.023)/np.maximum(.01,-ray[:,:,2]))[:,:,None]
  contrast=.19+.81*(1-smooth(2.8,8.8,dist))
  tone=np.round(tone*255)/255
  value=-.26+.58*smooth(0,.94,tip)+.19*(tone[:,None]-.5)

@@ -2,6 +2,9 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · Woodland mowing bands and player ring clarity (ChatGPT, local review)
+- Brightened V4 turf, restored stronger mowing stripes and limited blade depth under player indicators at gameplay heights. No sprite, gameplay or geometry changes. Offline checks passed. Unity shader compilation and live camera verification pending.
+
 ## 2027-01-01 · Woodland Grass V4 soft turf (ChatGPT, local review)
 - Replaced high-frequency pitch noise with filtered directional grass texture. Reduced isolated highlights at gameplay distances and made the surface grain respond to the same breeze, compression and sweep as the blades. No changes to gameplay, field dimensions, geometry counts or pressure updates.
 - Updated offline camera renders and the pressure fixture to check the effect at player distance. Standalone art compile and 3v3–6v6 tests passed. Unity shader import, on-device appearance and GPU cost still need verification.

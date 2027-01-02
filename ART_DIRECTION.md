@@ -128,6 +128,11 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - PlayerPrefs `LacrosseWoodlandStyle=2` restores V2 on next match/scene construction; V3 is default when the sky resource and texture format are available. Existing `LacrosseWoodlandPreview=0` opt-out retained. Source sky generator and test/checklist: [WoodlandSource~](Assets/Art/WoodlandSource~/README.md).
 - Offline C# compiled against Unity reference assemblies with gameplay interface stubs; pressure harness passed all four pitch sizes. Actual URP shader compilation, visual/sole contact review, replay, and laptop profiling require Unity; the approved Blender previews are not gameplay.
 
+## Woodland Grass V4 — ring clarity and mowing bands (2027-01-01, local review)
+
+- Keep the short brushed texture. Lift the darker greens and restore contrast across the existing 16 mowing bands. Preserve the scenery, pitch, gameplay and indicator sprites.
+- In perspective views above 1.25 m, the grass shader compresses blade depth along the view ray to keep tips below the rings while preserving their projected shape. Ground-level views retain full depth. Check cleat overlap, crease edges, replay transitions and ring clarity on device.
+
 ## Woodland Grass V4 — soft turf revision (2027-01-01, local review)
 
 - At the behind-player camera's ~10 m cleat distance, the dense layer has faded out. The field should read as continuous short, brushed turf at this distance. Retain discrete curved blades up close. Follow Christian's recorded feedback on the bright isolated flecks in V4.
