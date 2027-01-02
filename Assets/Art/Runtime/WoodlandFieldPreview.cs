@@ -243,6 +243,14 @@ namespace Crosse
                 var grass=Mat(Color.white,0,1);
                 if(v4)
                 {
+                    // Shared, linear, mipmapped fibre data. Grey is neutral if the asset is absent.
+                    var nap=Resources.Load<Texture2D>("Art/WoodlandNap");
+                    if(nap!=null)
+                    {
+                        turf.SetTexture("_WoodlandNap",nap);
+                        stripe.SetTexture("_WoodlandNap",nap);
+                        apron.SetTexture("_WoodlandNap",nap);
+                    }
                     Vector3 origin=visuals.transform.position;
                     Shader.SetGlobalVector("_WoodlandPitch",new Vector4(origin.x,origin.z,hw,hl));
                     Shader.SetGlobalVector("_WoodlandMarkings",new Vector4(LacrosseMatch.GoalZ,LacrosseMatch.ArchR,LacrosseMatch.CreaseR,0));

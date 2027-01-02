@@ -8,6 +8,7 @@ Shader "Crosse/WoodlandSurface"
         _V3("Woodland V3", Float) = 0
         _V4("Woodland Grass V4", Float) = 0
         _GrassDetail("V4 near layer", Float) = 0
+        [NoScaleOffset] _WoodlandNap("Combed grass", 2D) = "gray" {}
         _Foliage("Forest palette", Float) = 0
     }
     SubShader
@@ -39,6 +40,8 @@ Shader "Crosse/WoodlandSurface"
                 float _GrassDetail;
                 float _Foliage;
             CBUFFER_END
+            TEXTURE2D(_WoodlandNap);
+            SAMPLER(sampler_WoodlandNap);
             TEXTURE2D(_WoodlandPressure);
             SAMPLER(sampler_WoodlandPressure);
             float4 _WoodlandPressureBounds;
@@ -72,14 +75,15 @@ Shader "Crosse/WoodlandSurface"
                     float compression=imprint.b*valid;
                     // Keep roots planted; supple midpoints and tips bow with wind and cleats.
                     // Pressure suppresses breeze, folds the blade and leaves temporary swept grain.
-                    float2 wind=WoodlandV4Wind(root.xz,_Time.y)*(1-.75*compression);
+                    float wave;
+                    float2 wind=WoodlandV4Wind(root.xz,_Time.y,wave)*(1-.75*compression);
                     p.xz+=(wind+.12*bend)*tip*tip;
                     p.y=root.y+(p.y-root.y)*(1-.87*compression);
                     p=lerp(root,p,fade);
                     p.y-=.04*(1-fade);
-                    float3 tint=WoodlandV4BladeColor(pitchSpace,input.color.r,tip);
+                    float3 tint=WoodlandV4BladeColor(pitchSpace,input.color.r,tip,d,wave);
                     // The roots darken under a cleat; the folded tips lose the sunlit highlight.
-                    tint*=1-.32*compression*lerp(.3,1,tip);
+                    tint*=1-.36*compression*lerp(.65,1,tip);
                     #ifdef UNITY_COLORSPACE_GAMMA
                     tint=LinearToSRGB(tint);
                     #endif
@@ -141,21 +145,22 @@ Shader "Crosse/WoodlandSurface"
                     bool inPitch=abs(pitchSpace.x)<=_WoodlandPitch.z && abs(pitchSpace.y)<=_WoodlandPitch.w;
                     if (_V4 > .5 && inPitch)
                     {
-                        // Coordinate the blade base and surface so distant turf keeps its
-                        // dimensional appearance. Grain tapers before reaching subpixels.
-                        color=WoodlandV4Turf(pitchSpace);
-                        float2 p=float2(pitchSpace.x*.91+pitchSpace.y*.42,pitchSpace.y*.91-pitchSpace.x*.42)*float2(32,65);
-                        float footprint=max(length(ddx(p)),length(ddy(p)));
-                        float grain=(noise(p)-.5)*(1-smoothstep(.65,2.3,footprint));
-                        float2 broad=pitchSpace*5.7;
-                        float clump=noise(broad)-.5;
-                        // A restrained, wide wind ripple is readable in broadcast even where the
-                        // geometric grass has faded. No hard streaks or animated mowing stripes.
-                        float wave=sin(dot(i.ws.xz,float2(.73,.43))-_Time.y*1.6);
-                        color*=1+grain*.38+clump*.23+wave*.022;
+                        // Linear RGB holds three sizes of combed grass. Let the texture
+                        // mips integrate distant fibres instead of resolving individual flecks.
                         float2 uv=PressureUV(i.ws.xz);
-                        float press=SAMPLE_TEXTURE2D(_WoodlandPressure,sampler_WoodlandPressure,uv).b*InPressureBounds(uv)*_WoodlandPressureActive;
-                        color*=1-.14*press;
+                        float3 imprint=SAMPLE_TEXTURE2D(_WoodlandPressure,sampler_WoodlandPressure,uv).rgb;
+                        float valid=InPressureBounds(uv)*_WoodlandPressureActive;
+                        float2 sweep=(imprint.rg*255-128)/127*valid;
+                        float press=imprint.b*valid;
+                        float wave=sin(dot(i.ws.xz,float2(.73,.43))-_Time.y*1.6);
+                        float2 brushed=pitchSpace-.085*sweep-.009*wave*(1-press)*float2(1,.45);
+                        float3 nap=SAMPLE_TEXTURE2D(_WoodlandNap,sampler_WoodlandNap,brushed/4.0).rgb-.5;
+                        // A second, rotated scale breaks up repeating patches at midfield.
+                        float2 wide=float2(.8*brushed.x+.6*brushed.y,.8*brushed.y-.6*brushed.x);
+                        float3 tuft=SAMPLE_TEXTURE2D(_WoodlandNap,sampler_WoodlandNap,wide/10.7).rgb-.5;
+                        float grain=dot(nap,float3(.23,.20,.12))+dot(tuft,float3(.10,.13,.20));
+                        color=WoodlandV4Turf(pitchSpace)*(1+grain+.047*wave);
+                        color*=1-.33*press+.075*dot(sweep,float2(.8,.6));
                         #ifdef UNITY_COLORSPACE_GAMMA
                         color=LinearToSRGB(color);
                         #endif
@@ -196,7 +201,7 @@ Shader "Crosse/WoodlandSurface"
                 half3 lit=color*(.58+.53*diffuse*l.shadowAttenuation*l.color);
                 if (_V3 > .5)
                 {
-                    if (_Grass>.5) diffuse=.82;
+                    if (_Grass>.5) diffuse=_V4>.5?saturate(l.direction.y):.82;
                     if (_Foliage>.5) diffuse=lerp(.42,diffuse,.58);
                     // Stable warm fill and softer shadow contrast; no change to the scene light.
                     lit=color*(half3(.67,.73,.68)+.47*diffuse*l.shadowAttenuation*l.color);

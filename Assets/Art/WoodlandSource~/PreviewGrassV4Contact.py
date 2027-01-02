@@ -1,4 +1,4 @@
-# Independent close-up of the real pressure fixture. No live gameplay claims.
+# Behind-player-distance crop of the real pressure fixture. No live gameplay claims.
 import os
 exec(open(os.path.join(os.path.dirname(__file__), 'PreviewGrassV4.py')).read().split('# Render actual existing')[0])
 # Keep the actual player's right cleat as a test fixture, isolate the grass around it.
@@ -29,23 +29,21 @@ for o in parts:
   for idx in poly.loop_indices:attr.data[idx].color=col
  attrs.active_color=attr
 # Tight crop with a few meters of real tile blades. Same channels and height as V4.
-pos=(7.30,-8.85,.52);target=(7.35,-10.10,.07)
-cam=camera('Pressure demonstration',pos,target,55)
+pos=(7.30,-1.60,5.4);target=(7.30,-10.10,.07)
+cam=camera('Pressure demonstration',pos,target,8)
 x,z=allblades[:,0],allblades[:,1]
 blades=allblades[(x>4.8)&(x<10)&(z>7.5)&(z<13)]
 first=raw[0];o=make_mesh('Actual V4 geometry',blades,pos,0,first['pixels'])
 o.data.color_attributes.active_color=o.data.color_attributes['V4Color']
 # Populate a fine ground mesh with the same Turf and pressure colors. This is the
 # isolated offline test's surface; in Unity the ground has no added geometry.
-xx=np.linspace(4.5,10.5,181,dtype=np.float32);zz=np.linspace(7,13,181,dtype=np.float32)
+xx=np.linspace(4.5,10.5,481,dtype=np.float32);zz=np.linspace(7,13,481,dtype=np.float32)
 X,Z=np.meshgrid(xx,zz);X=X.ravel();Z=Z.ravel();N=len(xx)
-verts=np.stack((X,-Z,np.zeros_like(X)),1)
+verts=np.stack((X,-Z,np.full_like(X,.02)),1)
 idx=np.arange((N-1)*(N-1),dtype=np.int32);i=idx%(N-1);j=idx//(N-1);k=j*N+i
 quads=np.stack((k,k+N,k+N+1,k+1),1)
 me=D.meshes.new('Fixture floor');me.from_pydata(verts,[],quads);me.update();floor=D.objects.new('V4 ground color',me);fixture.objects.link(floor)
 a=me.color_attributes.new(name='V4Floor',type='FLOAT_COLOR',domain='POINT');me.color_attributes.active_color=a
-base=turf(X,Z)
-grain=noise((X*.91+Z*.42)*32,(Z*.91-X*.42)*65)-.5;clump=noise(X*5.7,Z*5.7)-.5
 s.render.engine='BLENDER_WORKBENCH';s.render.resolution_x=720;s.render.resolution_y=450;s.render.resolution_percentage=100
 s.display.shading.light='FLAT'
 s.display.shading.color_type='VERTEX';s.display.shading.show_shadows=False;s.display.shading.show_cavity=False;s.display.shading.show_specular_highlight=False
@@ -59,9 +57,7 @@ for f in range(0,72,2):
  boot.location=(float(xp),-float(zp),float(h))
  v,c=geom(blades,pos,t,pixels)
  o.data.vertices.foreach_set('co',v.ravel());o.data.color_attributes['V4Color'].data.foreach_set('color',c.ravel());o.data.update()
- press=sample(X,Z,pixels)[:,2]
- wave=np.sin(X*.73+Z*.43-t*1.6)
- col=base*(1+grain[:,None]*.38+clump[:,None]*.23+wave[:,None]*.022)*(1-.14*press[:,None])
+ col=surface(X,Z,t,sample(X,Z,pixels))*daylight(X,Z)
  a.data.foreach_set('color',np.column_stack((col,np.ones(len(col),np.float32))).astype(np.float32).ravel());me.update()
  s.render.filepath=out+'/frames/%03d.png'%(f//2)
  bpy.ops.render.render(write_still=True)

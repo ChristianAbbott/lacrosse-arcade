@@ -30,20 +30,22 @@ float3 WoodlandV4Turf(float2 p)
 {
     float stripe=fmod(floor(clamp((p.y+_WoodlandPitch.w)/(_WoodlandPitch.w/8),0,15.99)),2);
     float patch=WoodlandV4Patch(p);
-    float3 c=lerp(float3(.085,.195,.037),float3(.132,.265,.063),patch);
-    c*=lerp(.96,1.055,stripe);
-    return c;
+    float3 c=lerp(float3(.072,.201,.039),float3(.145,.301,.062),patch);
+    return c*lerp(.979,1.021,stripe);
 }
-float3 WoodlandV4BladeColor(float2 p,float tone,float tip)
+// Match the surface as a leaf approaches pixel size. Keep the root-to-tip
+// gradient in close views, where a curved blade actually spans several pixels.
+float3 WoodlandV4BladeColor(float2 p,float tone,float tip,float distanceToEye,float wave)
 {
     float3 baseColor=WoodlandV4Turf(p);
-    float3 root=baseColor*float3(.79,.83,.70);
-    float3 top=baseColor*float3(1.62,1.56,1.31)+float3(.018,.012,.003);
-    return lerp(root,top,smoothstep(0,.83,tip))*lerp(.86,1.14,tone);
+    float close=1-smoothstep(2.8,8.8,distanceToEye);
+    float contrast=lerp(.19,1,close);
+    float value=lerp(-.26,.32,smoothstep(0,.94,tip))+(tone-.5)*.19;
+    return baseColor*(1+contrast*value+.047*wave);
 }
-float2 WoodlandV4Wind(float2 p,float time)
+float2 WoodlandV4Wind(float2 p,float time,out float swell)
 {
-    float swell=sin(dot(p,float2(.73,.43))-time*1.6);
+    swell=sin(dot(p,float2(.73,.43))-time*1.6);
     float cross=sin(dot(p,float2(-.38,.86))-time*1.17);
     float gust=.5+.5*sin(dot(p,float2(.21,.17))-time*.76);
     return float2(.012+.014*swell+.012*gust,.006+.010*cross+.006*gust);

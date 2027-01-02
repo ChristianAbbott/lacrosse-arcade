@@ -26,3 +26,9 @@ V4 retains the V3 environment and changes only the pitch appearance and visual s
 ### Additional V4 Unity validation (pending)
 
 Run the original checklist above with V4 and compare style 3 vs 4 and detail 0 vs 1. Check the real URP shader variant in day and night, the paint mask at every size, both gameplay cameras including orbit/replay, the unchanged surroundings/ball proxies and scoreboard, and stable scene teardown. Pay particular attention to player soles at jogging/sprint speed, planted cuts, shuffle and slides, goalies, dead-ball pickup, and recovery when the feet lift. Confirm no grass streaks after teleports or paused/replayed positions. Profile a full 6v6 match on the owner's laptop (CPU, render thread, GPU, draw calls, texture upload, frame time and thermal behaviour) before claiming a performance result.
+
+### V4 soft turf revision
+
+Run `python BakeWoodlandNap.py` with NumPy, SciPy and Pillow to regenerate the linear RGB texture. Keep mipmaps, trilinear filtering and repeat wrap on both axes. The two surface samples replace the two procedural noise evaluations. No extra geometry or pressure uploads. Check for repeat seams and shimmer while orbiting around midfield, with near detail on and off.
+
+The review scripts use the same source texture and C# mesh and contact exports as above. The static views sample the pitch on a 4096² grid with projected player shadows and approximate URP daylight. Camera presets include Solo, Behind, Broadcast and a low detail view. The isolated cleat fixture uses a narrow lens at the Behind camera's offset (8.5 m back, 5.4 m up) to show the pressure effect at the relevant fade distance. Workbench interpolates the floor samples. Neither renderer reproduces Unity texture compression, mip selection, shadows or frame timing exactly.

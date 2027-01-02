@@ -128,7 +128,13 @@ The approved field-player turnaround and helmet concepts are also recorded in th
 - PlayerPrefs `LacrosseWoodlandStyle=2` restores V2 on next match/scene construction; V3 is default when the sky resource and texture format are available. Existing `LacrosseWoodlandPreview=0` opt-out retained. Source sky generator and test/checklist: [WoodlandSource~](Assets/Art/WoodlandSource~/README.md).
 - Offline C# compiled against Unity reference assemblies with gameplay interface stubs; pressure harness passed all four pitch sizes. Actual URP shader compilation, visual/sole contact review, replay, and laptop profiling require Unity; the approved Blender previews are not gameplay.
 
-## Woodland Grass V4 — owner-approved fuller refinement (2027-01-01)
+## Woodland Grass V4 — soft turf revision (2027-01-01, local review)
+
+- At the behind-player camera's ~10 m cleat distance, the dense layer has faded out. The field should read as continuous short, brushed turf at this distance. Retain discrete curved blades up close. Follow Christian's recorded feedback on the bright isolated flecks in V4.
+- The linear 512² WoodlandNap texture holds fine fibres, tufts and soft swaths. The shader uses two overlapping scales, reduces individual leaf contrast over 2.8–8.8 m, and shades both sides like the pitch. The same wind and sole pressure move the underlying grain through the blade fades. Keep the existing blade counts, culling, field markings and pressure upload budget.
+- Before sign-off, check the real Unity Solo, Behind and Broadcast cameras in motion at target resolution. Check shimmer during orbits, lines, daylight, night, footprints, and GPU cost in 6v6.
+
+### Earlier V4 fuller refinement (2027-01-01)
 
 - Christian's four reference photos informed the maintained, living-grass look: 4–9 cm swept, curved leaf-shaped blades, darker roots, brighter tips, natural green variation, understated mowing stripes and gentle waves of wind. This is the next grass pass on the same Woodland V3 environment, **fuller offline preview approved by Christian; Unity testing pending**.
 - The initial V4 sparse, upright triangles were rejected as spiky. The fuller refinement uses narrow, swept profiles with 96 attempted base blades/m² on ~6 m tiles (five vertices / three triangles), plus 1,000 close blades/m² on ~3 m tiles (seven vertices / five triangles). Four shared mesh patterns per layer, smooth height/width fade at 21–34 m and 5–10 m respectively, and camera-translation-gated tile culling outside the fades. The close layer is intentionally restricted to a small camera neighbourhood; the full field never renders at this density. Grass uses the existing woodland light/haze and night path; no extra lights, individual grass objects, grass colliders or blade shadow casters.

@@ -2,6 +2,10 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · Woodland Grass V4 soft turf (ChatGPT, local review)
+- Replaced high-frequency pitch noise with filtered directional grass texture. Reduced isolated highlights at gameplay distances and made the surface grain respond to the same breeze, compression and sweep as the blades. No changes to gameplay, field dimensions, geometry counts or pressure updates.
+- Updated offline camera renders and the pressure fixture to check the effect at player distance. Standalone art compile and 3v3–6v6 tests passed. Unity shader import, on-device appearance and GPU cost still need verification.
+
 ## 2027-01-01 · Woodland Grass V4 fullness refinement (ChatGPT; owner-approved, Unity testing pending)
 - Owner found initial grass spiky. Curved, narrower blades and a dense, low-height near-camera carpet replace the upright triangles. The base layer uses 96 blades/m², the high-detail layer 1,000 blades/m², with its smaller tiles and 5–10 m fade to constrain submissions. Deeper turf base and soft tip shade variation blend the two layers. Tile visibility only recalculates after meaningful camera translation, without moving the camera. Ground pressure, field dimensions, layout, props and gameplay preserved.
 - Updated standalone geometry, pressure and 16-bit mesh tests pass for 3v3–6v6. Both runtime profiles are exported for the actual Blender preview. Unity shader compilation and real GPU profiling remain pending.
