@@ -6,6 +6,8 @@ Shader "Crosse/WoodlandSurface"
         _Turf("Turf texture", Float) = 0
         _Grass("Grass deformation", Float) = 0
         _V3("Woodland V3", Float) = 0
+        _V4("Woodland Grass V4", Float) = 0
+        _GrassDetail("V4 near layer", Float) = 0
         _Foliage("Forest palette", Float) = 0
     }
     SubShader
@@ -20,17 +22,21 @@ Shader "Crosse/WoodlandSurface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.5
+            #pragma multi_compile_instancing
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "StadiumNight.hlsl"
+            #include "WoodlandGrassV4.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Tint;
                 float _Turf;
                 float _Grass;
                 float _V3;
+                float _V4;
+                float _GrassDetail;
                 float _Foliage;
             CBUFFER_END
             TEXTURE2D(_WoodlandPressure);
@@ -41,14 +47,45 @@ Shader "Crosse/WoodlandSurface"
             float InPressureBounds(float2 uv) { return step(0,uv.x)*step(0,uv.y)*step(uv.x,1)*step(uv.y,1); }
             float4 _WoodlandFeet[28];
             int _WoodlandFootCount;
-            struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; float2 root:TEXCOORD1; };
+            struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; float2 root:TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 positionCS:SV_POSITION; float3 ws:TEXCOORD0; half3 normal:TEXCOORD1; half4 color:COLOR; half fog:TEXCOORD2; half bladeFade:TEXCOORD3; };
             Varyings vert(Attributes input)
             {
                 Varyings o;
+                UNITY_SETUP_INSTANCE_ID(input);
                 float3 p=TransformObjectToWorld(input.positionOS.xyz);
                 o.bladeFade=1;
-                if (_Grass > .5 && _V3 > .5)
+                o.color=input.color;
+                if (_Grass > .5 && _V4 > .5)
+                {
+                    float3 root=TransformObjectToWorld(float3(input.root.x,.023,input.root.y));
+                    float2 pitchSpace=root.xz-_WoodlandPitch.xy;
+                    float tip=input.uv.y;
+                    float d=distance(root,_WorldSpaceCameraPos);
+                    float fade=lerp(1-smoothstep(21,34,d),1-smoothstep(5,10,d),_GrassDetail);
+                    fade*=1-WoodlandV4Paint(pitchSpace);
+                    o.bladeFade=fade;
+                    float2 uv=PressureUV(root.xz);
+                    float4 imprint=SAMPLE_TEXTURE2D_LOD(_WoodlandPressure,sampler_WoodlandPressure,uv,0);
+                    float valid=InPressureBounds(uv)*_WoodlandPressureActive;
+                    float2 bend=(imprint.rg*255-128)/127*valid;
+                    float compression=imprint.b*valid;
+                    // Keep roots planted; supple midpoints and tips bow with wind and cleats.
+                    // Pressure suppresses breeze, folds the blade and leaves temporary swept grain.
+                    float2 wind=WoodlandV4Wind(root.xz,_Time.y)*(1-.75*compression);
+                    p.xz+=(wind+.12*bend)*tip*tip;
+                    p.y=root.y+(p.y-root.y)*(1-.87*compression);
+                    p=lerp(root,p,fade);
+                    p.y-=.04*(1-fade);
+                    float3 tint=WoodlandV4BladeColor(pitchSpace,input.color.r,tip);
+                    // The roots darken under a cleat; the folded tips lose the sunlit highlight.
+                    tint*=1-.32*compression*lerp(.3,1,tip);
+                    #ifdef UNITY_COLORSPACE_GAMMA
+                    tint=LinearToSRGB(tint);
+                    #endif
+                    o.color=half4(tint,1);
+                }
+                else if (_Grass > .5 && _V3 > .5)
                 {
                     // All vertices of a blade use the same root texel. No athlete loop.
                     float3 root=TransformObjectToWorld(float3(input.root.x,.023,input.root.y));
@@ -85,7 +122,7 @@ Shader "Crosse/WoodlandSurface"
                 }
                 o.ws=p; o.positionCS=TransformWorldToHClip(p);
                 o.normal=TransformObjectToWorldNormal(input.normalOS);
-                o.color=input.color; o.fog=ComputeFogFactor(o.positionCS.z);
+                o.fog=ComputeFogFactor(o.positionCS.z);
                 return o;
             }
             float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
@@ -100,7 +137,30 @@ Shader "Crosse/WoodlandSurface"
                 half3 color=(_Turf>.5?half3(1,1,1):i.color.rgb)*_Tint.rgb;
                 if (_Turf > .5)
                 {
-                    if (_V3 > .5)
+                    float2 pitchSpace=i.ws.xz-_WoodlandPitch.xy;
+                    bool inPitch=abs(pitchSpace.x)<=_WoodlandPitch.z && abs(pitchSpace.y)<=_WoodlandPitch.w;
+                    if (_V4 > .5 && inPitch)
+                    {
+                        // Coordinate the blade base and surface so distant turf keeps its
+                        // dimensional appearance. Grain tapers before reaching subpixels.
+                        color=WoodlandV4Turf(pitchSpace);
+                        float2 p=float2(pitchSpace.x*.91+pitchSpace.y*.42,pitchSpace.y*.91-pitchSpace.x*.42)*float2(32,65);
+                        float footprint=max(length(ddx(p)),length(ddy(p)));
+                        float grain=(noise(p)-.5)*(1-smoothstep(.65,2.3,footprint));
+                        float2 broad=pitchSpace*5.7;
+                        float clump=noise(broad)-.5;
+                        // A restrained, wide wind ripple is readable in broadcast even where the
+                        // geometric grass has faded. No hard streaks or animated mowing stripes.
+                        float wave=sin(dot(i.ws.xz,float2(.73,.43))-_Time.y*1.6);
+                        color*=1+grain*.38+clump*.23+wave*.022;
+                        float2 uv=PressureUV(i.ws.xz);
+                        float press=SAMPLE_TEXTURE2D(_WoodlandPressure,sampler_WoodlandPressure,uv).b*InPressureBounds(uv)*_WoodlandPressureActive;
+                        color*=1-.14*press;
+                        #ifdef UNITY_COLORSPACE_GAMMA
+                        color=LinearToSRGB(color);
+                        #endif
+                    }
+                    else if (_V3 > .5)
                     {
                         // Mip-friendly high frequency grain fades instead of shimmering at distance.
                         float2 p=i.ws.xz*31;

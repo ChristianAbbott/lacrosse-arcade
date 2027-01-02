@@ -2,6 +2,15 @@
 
 Newest first. Add a line for every change that affects play, code structure or art.
 
+## 2027-01-01 · Woodland Grass V4 fullness refinement (ChatGPT; owner-approved, Unity testing pending)
+- Owner found initial grass spiky. Curved, narrower blades and a dense, low-height near-camera carpet replace the upright triangles. The base layer uses 96 blades/m², the high-detail layer 1,000 blades/m², with its smaller tiles and 5–10 m fade to constrain submissions. Deeper turf base and soft tip shade variation blend the two layers. Tile visibility only recalculates after meaningful camera translation, without moving the camera. Ground pressure, field dimensions, layout, props and gameplay preserved.
+- Updated standalone geometry, pressure and 16-bit mesh tests pass for 3v3–6v6. Both runtime profiles are exported for the actual Blender preview. Unity shader compilation and real GPU profiling remain pending.
+
+## 2027-01-01 · Woodland Grass V4 (ChatGPT; local review, Unity testing pending)
+- Short blade layers with shared deterministic meshes, softened mowing stripes, patch colour, root-to-tip shading and subtle wind. Camera-distance fade and tile culling retain a low-cost base layer and a close detail layer. Existing field geometry, markings, woodland scenery, props, night lighting and gameplay stay intact.
+- Denser pressure map with time-smoothed directional, grounded sole sweeps and sparse active-cell recovery; no colliders or gameplay changes. No sweep from an airborne or teleported foot.
+- Style 4 is the new local default; style 3/2 and a low-density V4 switch remain available. Standalone pressure/geometry tests pass all pitch sizes, offline art C# compiles with Unity references and gameplay interface stubs. Real Unity and laptop profiling pending. Preview is a Blender render based on actual generated geometry and contact samples, not a screenshot.
+
 ## 2027-01-01 · His body stays in one piece on L2
 - Running sideways in the stance, the hips went along with the legs but the chest did not. With the ball the waist came up to 12.6 cm off the hips (1.7 in a normal run), and the jersey stuck out beside the shorts.
 - The upper body now sits on the hips wherever they go. Legs, hips, chest and head each turn a little less than the one below, and the turn is shared over the whole back, so the hem follows the shorts. Eyes and stick stay where they were. The waist is now at most 2.3 cm off, also in quick cuts.

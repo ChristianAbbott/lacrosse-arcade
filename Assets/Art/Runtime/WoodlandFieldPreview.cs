@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Crosse
 {
-    // Visual-only Woodland Field V3 preview. FieldBuilder remains responsible for physics,
+    // Visual-only Woodland Field V4 preview. FieldBuilder remains responsible for physics,
     // pitch dimensions, markings, goal positions and scoring. The old stadium can be restored.
     [DefaultExecutionOrder(11000)] // final visual feet and replay camera have been posed
     public sealed class WoodlandFieldPreview : MonoBehaviour
@@ -17,6 +17,14 @@ namespace Crosse
         readonly Vector4[] feet = new Vector4[28];
         readonly List<Transform> cleats = new(); // V2 fallback
         readonly List<MeshRenderer> grassTiles = new();
+        readonly List<MeshRenderer> detailTiles = new();
+        Camera lastCullView;
+        Vector3 lastCullPosition;
+        bool tileCullValid;
+        readonly Dictionary<Athlete, SoleHistory> soleHistory = new();
+        struct SoleHistory { public Vector3 LH, LT, RH, RT; }
+        bool v4;
+        Material detailGrass;
         readonly Dictionary<Athlete, Vector3> previousRoots = new();
         WoodlandPressureMap pressure;
         Texture2D pressureTexture, skyTexture;
@@ -78,10 +86,15 @@ namespace Crosse
                 TickPressure();
                 // Skip submitting distant chunks altogether, beyond the shader's soft fade.
                 // No change to camera state; uses the final camera pose even during replays.
-                foreach(var tile in grassTiles)
+                Vector3 eye=view!=null?view.transform.position:Vector3.zero;
+                // Static field tiles: update only after camera translation of 25 cm.
+                // The extra 1 m cull padding covers this interval; orbit/rotation alone
+                // is handled by Unity frustum culling and the per-vertex shader fade.
+                if(!tileCullValid || view!=lastCullView || (eye-lastCullPosition).sqrMagnitude>=.0625f)
                 {
-                    bool visible=view==null || tile.bounds.SqrDistance(view.transform.position)<29f*29f;
-                    if(tile.enabled!=visible) tile.enabled=visible;
+                    CullTiles(grassTiles,view!=null,eye,v4?WoodlandGrassV4.BaseFadeEnd+1:29);
+                    if(v4) CullTiles(detailTiles,view!=null,eye,WoodlandGrassV4.DetailFadeEnd+1);
+                    tileCullValid=true;lastCullView=view;lastCullPosition=eye;
                 }
                 return;
             }
@@ -94,6 +107,14 @@ namespace Crosse
             }
             Shader.SetGlobalVectorArray("_WoodlandFeet",feet);
             Shader.SetGlobalInt("_WoodlandFootCount",count);
+        }
+        static void CullTiles(List<MeshRenderer> tiles,bool hasView,Vector3 eye,float distance)
+        {
+            foreach(var tile in tiles)
+            {
+                bool visible=!hasView || tile.bounds.SqrDistance(eye)<distance*distance;
+                if(tile.enabled!=visible) tile.enabled=visible;
+            }
         }
         // Day or night can change at any time, also from the pause menu.
         void TickNight()
@@ -112,9 +133,9 @@ namespace Crosse
             if(pressure==null || pressureTexture==null) return;
             // Freeze while paused and in replay. Position history is cleared so a restart
             // or teleport cannot paint a streak over the pitch.
-            if(Time.deltaTime<=0 || active.Loading)
+            if(Time.deltaTime<=0 || active.Loading || active.Replaying)
             {
-                previousRoots.Clear(); pressureElapsed=0;
+                previousRoots.Clear(); soleHistory.Clear(); pressureElapsed=0;
                 return;
             }
             pressureElapsed+=Time.deltaTime;
@@ -125,18 +146,20 @@ namespace Crosse
             float ground=visuals.transform.position.y;
             foreach(var a in active.athletes)
             {
-                if(a==null || a.Out || a.facingRoot==null || !a.gameObject.activeInHierarchy) continue;
+                if(a==null) continue;
+                if(a.Out || a.facingRoot==null || !a.gameObject.activeInHierarchy)
+                { previousRoots.Remove(a); soleHistory.Remove(a); continue; }
                 Vector3 at=a.Pos;
                 Vector3 move=previousRoots.TryGetValue(a,out var last)?at-last:Vector3.zero;
                 previousRoots[a]=at;
-                if(move.sqrMagnitude>1.44f) move=Vector3.zero;
+                if(move.sqrMagnitude>1.44f) { move=Vector3.zero; soleHistory.Remove(a); }
                 if(players!=null && players.TrySolePoints(a,out var lh,out var lt,out var rh,out var rt))
                 {
-                    Stamp(lh,ground,move); Stamp(lt,ground,move);
-                    Stamp(rh,ground,move); Stamp(rt,ground,move);
+                    StampSoles(a,new SoleHistory{LH=lh,LT=lt,RH=rh,RT=rt},ground,move);
                 }
                 else // primitive or dress still loading: use the actual legacy sole, never the athlete root
                 {
+                    soleHistory.Remove(a);
                     foreach(string side in SolePaths)
                     {
                         var f=a.facingRoot.Find(side);
@@ -150,20 +173,36 @@ namespace Crosse
             }
             pressure.Encode(); pressureTexture.LoadRawTextureData(pressure.Pixels);pressureTexture.Apply(false,false);
         }
+        void StampSoles(Athlete a,SoleHistory now,float ground,Vector3 travel)
+        {
+            if(v4 && soleHistory.TryGetValue(a,out var old))
+            {
+                StampSweep(old.LH,now.LH,ground,travel); StampSweep(old.LT,now.LT,ground,travel);
+                StampSweep(old.RH,now.RH,ground,travel); StampSweep(old.RT,now.RT,ground,travel);
+            }
+            else
+            {
+                Stamp(now.LH,ground,travel); Stamp(now.LT,ground,travel);
+                Stamp(now.RH,ground,travel); Stamp(now.RT,ground,travel);
+            }
+            if(v4) soleHistory[a]=now;
+        }
+        void StampSweep(Vector3 old,Vector3 point,float ground,Vector3 rootTravel)
+        {
+            // A grounded slip is swept; airborne/teleported samples are not.
+            pressure.SweepContact(old.x,old.z,old.y-ground,point.x,point.z,point.y-ground,rootTravel.x,rootTravel.z);
+        }
         static readonly string[] SolePaths={"LegL/Cleat","LegR/Cleat"};
         void Stamp(Vector3 point,float ground,Vector3 travel)
         {
-            float height=point.y-ground;
-            // A contact is strongest when actually planted; don't stamp elevated running feet.
-            if(height>.13f || height<-.22f) return;
-            pressure.Stamp(point.x,point.z,1-Mathf.Clamp01((height-.025f)/.105f),travel.x,travel.z);
+            pressure.StampContact(point.x,point.z,point.y-ground,travel.x,travel.z);
         }
         void BuildPressure(float hw,float hl)
         {
             Vector3 at=visuals.transform.position;
             float x=at.x-hw-.5f,z=at.z-hl-.5f,width=2*hw+1,length=2*hl+1;
-            pressure=new WoodlandPressureMap(x,z,width,length);
-            pressureTexture=new Texture2D(WoodlandPressureMap.Size,WoodlandPressureMap.Size,TextureFormat.RGBA32,false,true)
+            pressure=new WoodlandPressureMap(x,z,width,length,v4);
+            pressureTexture=new Texture2D(pressure.Resolution,pressure.Resolution,TextureFormat.RGBA32,false,true)
             {name="Woodland pressure (visual only)",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
             pressureTexture.LoadRawTextureData(pressure.Pixels);pressureTexture.Apply(false,false);
             Shader.SetGlobalVector("_WoodlandPressureBounds",new Vector4(x,z,1/width,1/length));
@@ -182,7 +221,7 @@ namespace Crosse
         Material Mat(Color c, float turf=0, float grass=0)
         {
             var m=new Material(surface); m.SetColor("_Tint",c);m.SetFloat("_Turf",turf);m.SetFloat("_Grass",grass);
-            m.SetFloat("_V3",v3?1:0);ownedMaterials.Add(m);return m;
+            m.SetFloat("_V3",v3?1:0);m.SetFloat("_V4",v4?1:0);ownedMaterials.Add(m);return m;
         }
         void TryBuild(LacrosseMatch match)
         {
@@ -191,8 +230,10 @@ namespace Crosse
             active=match;
             try
             {
-                v3=PlayerPrefs.GetInt("LacrosseWoodlandStyle",3)>=3 && skyTexture!=null &&
+                v3=PlayerPrefs.GetInt("LacrosseWoodlandStyle",4)>=3 && skyTexture!=null &&
                     SystemInfo.SupportsTextureFormat(TextureFormat.RGBA32);
+                v4=v3 && PlayerPrefs.GetInt("LacrosseWoodlandStyle",4)>=4;
+                // Keep the V3 root name: Surroundings finds the existing props and tree ball proxies by it.
                 visuals=new GameObject(v3?"Woodland V3 visual environment":"Woodland V2 visual environment");
                 visuals.transform.SetParent(world,false);
                 float hw=LacrosseMatch.HalfWid,hl=LacrosseMatch.HalfLen;
@@ -200,6 +241,15 @@ namespace Crosse
                 var stripe=Mat(v3?new Color(.46f,.64f,.31f):new Color(.47f,.73f,.26f),1);
                 var apron=Mat(v3?new Color(.34f,.49f,.26f):new Color(.32f,.56f,.20f),1);
                 var grass=Mat(Color.white,0,1);
+                if(v4)
+                {
+                    Vector3 origin=visuals.transform.position;
+                    Shader.SetGlobalVector("_WoodlandPitch",new Vector4(origin.x,origin.z,hw,hl));
+                    Shader.SetGlobalVector("_WoodlandMarkings",new Vector4(LacrosseMatch.GoalZ,LacrosseMatch.ArchR,LacrosseMatch.CreaseR,0));
+                    grass.enableInstancing=true;
+                    detailGrass=Mat(Color.white,0,1);
+                    detailGrass.SetFloat("_GrassDetail",1); detailGrass.enableInstancing=true;
+                }
                 var leaves=Mat(Color.white);
                 var foliage=v3?Mat(Color.white):leaves;
                 if(v3)
@@ -212,7 +262,7 @@ namespace Crosse
                 BuildTrees(hw,hl,random,foliage);
                 propMaterial=leaves;
                 community=new WoodlandCommunityProps(visuals.transform,hw,hl,leaves,ownedMeshes);
-                BuildGrass(hw,hl,random,grass);
+                if(v4) BuildGrassV4(hw,hl,grass); else BuildGrass(hw,hl,random,grass);
                 // Commit visual changes only after resources and meshes have been constructed.
                 foreach(Transform child in world)
                 {
@@ -300,6 +350,61 @@ namespace Crosse
             }
             return false;
         }
+        void BuildGrassV4(float hw,float hl,Material grass)
+        {
+            // Dense close grass uses smaller tiles. Retain the light large-tile base
+            // layer for gameplay and do not submit detail tiles beyond the close range.
+            BuildGrassV4Layer(hw,hl,grass,false);
+            if(PlayerPrefs.GetInt("LacrosseWoodlandGrassDetail",1)!=0)
+                BuildGrassV4Layer(hw,hl,detailGrass,true);
+        }
+        void BuildGrassV4Layer(float hw,float hl,Material grass,bool detail)
+        {
+            int nx=WoodlandGrassV4.Tiles(hw,detail),nz=WoodlandGrassV4.Tiles(hl,detail);
+            float width=2*hw/nx,length=2*hl/nz;
+            var patterns=new Mesh[WoodlandGrassV4.Patterns];
+            for(int j=0;j<patterns.Length;j++) patterns[j]=GrassMeshV4(width,length,j,detail);
+            for(int z=0;z<nz;z++) for(int x=0;x<nx;x++)
+            {
+                int pattern=WoodlandGrassV4.Pattern(x,z);
+                var obj=ApprovedArtMesh.Place(detail?"V4 near blades":"V4 meadow tile",visuals.transform,
+                    patterns[pattern],grass);
+                obj.transform.localPosition=new Vector3(-hw+x*width,0,-hl+z*length);
+                var renderer=obj.GetComponent<MeshRenderer>();
+                renderer.shadowCastingMode=ShadowCastingMode.Off;
+                (detail?detailTiles:grassTiles).Add(renderer);
+            }
+        }
+        Mesh GrassMeshV4(float width,float length,int pattern,bool detail)
+        {
+            var blades=WoodlandGrassV4.Build(width,length,pattern,detail);
+            var profile=WoodlandGrassV4.Profile(detail); var triangles=WoodlandGrassV4.Triangles(detail);
+            int count=blades.Length, stride=profile.Length;
+            var v=new List<Vector3>(count*stride);var uv=new List<Vector2>(count*stride);
+            var roots=new List<Vector2>(count*stride);var colors=new List<Color32>(count*stride);
+            var t=new List<int>(count*triangles.Length);
+            foreach(var b in blades)
+            {
+                var side=new Vector3(Mathf.Sin(b.Angle),0,Mathf.Cos(b.Angle));
+                var forward=new Vector3(-side.z,0,side.x);
+                var p=new Vector3(b.X,WoodlandGrassV4.RootY,b.Z);
+                var c=new Color32((byte)Mathf.RoundToInt(b.Tone*255),0,0,255);
+                int k=v.Count;
+                foreach(var q in profile)
+                {
+                    v.Add(p+side*b.Width*q.Side+Vector3.up*b.Height*q.Height+forward*b.Lean*q.Lean);
+                    uv.Add(new Vector2(.5f+.5f*q.Side,q.Tip));
+                    roots.Add(new Vector2(b.X,b.Z));colors.Add(c);
+                }
+                foreach(int index in triangles) t.Add(k+index);
+            }
+            var mesh=new Mesh{name=detail?"Woodland V4 near pattern":"Woodland V4 base pattern"};
+            ownedMeshes.Add(mesh);mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetUVs(1,roots);
+            mesh.SetColors(colors);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+            var bounds=mesh.bounds;bounds.Expand(.58f);mesh.bounds=bounds;
+            mesh.UploadMeshData(true); // shared immutable geometry, do not retain CPU mesh data
+            return mesh;
+        }
         void BuildGrass(float hw,float hl,System.Random r,Material mat)
         {
             // Tiled, cullable micro-geometry; budget scales with pitch area, no grass colliders.
@@ -350,8 +455,8 @@ namespace Crosse
             foreach(var p in hidden)if(p.Key!=null)p.Key.enabled=p.Value;
             if(night!=null){night.Remove();night=null;}
             treeRenderers.Clear();skyMaterial=propMaterial=null;nightFailed=false;
-            replaced.Clear();hidden.Clear();cleats.Clear();community=null;grassTiles.Clear();
-            previousRoots.Clear();pressure=null;pressureElapsed=0;players=null;
+            replaced.Clear();hidden.Clear();cleats.Clear();community=null;grassTiles.Clear();detailTiles.Clear(); detailGrass=null;tileCullValid=false;lastCullView=null;
+            previousRoots.Clear();soleHistory.Clear();pressure=null;pressureElapsed=0;players=null;
             Shader.SetGlobalFloat("_WoodlandPressureActive",0);
             Shader.SetGlobalTexture("_WoodlandPressure",Texture2D.blackTexture);
             if(pressureTexture!=null)Destroy(pressureTexture); pressureTexture=null;
